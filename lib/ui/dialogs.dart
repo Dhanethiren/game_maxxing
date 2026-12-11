@@ -330,6 +330,7 @@ Future<int> showDailyReward(BuildContext context) async {
     OfferVariant.calm => l.dailyDoubleCalm,
   };
   var answered = false;
+  var busy = false;
 
   final claimed = await _softDialog<int>(context, dismissible: false, (
     context,
@@ -397,6 +398,10 @@ Future<int> showDailyReward(BuildContext context) async {
           icon: Icons.play_circle_outline_rounded,
           onPressed: app.offers.ads.isReady
               ? () async {
+                  // One tap only: a quick double tap must not claim the
+                  // plain reward while the ad for the doubled one plays.
+                  if (busy) return;
+                  busy = true;
                   answered = true;
                   await app.offers.recordAnswer(decision, accepted: true);
                   final earned = await app.offers.watchAd();
@@ -412,6 +417,8 @@ Future<int> showDailyReward(BuildContext context) async {
           label: l.claimCoins(base),
           outlined: true,
           onPressed: () async {
+            if (busy) return;
+            busy = true;
             final coins = await app.profile.claimDaily();
             if (context.mounted) Navigator.pop(context, coins);
           },

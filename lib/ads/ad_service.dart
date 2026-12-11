@@ -66,25 +66,91 @@ abstract class AdService {
   }
 }
 
+/// Load state of one cached full-screen ad. Google's guidance when you cache
+/// ads yourself: replace them before they are an hour old, and limit retries
+/// after failed loads instead of requesting again and again.
+class _Cache<T extends AdWithoutView> {
+  T? ad;
+  DateTime? loadedAt;
+  bool loading = false;
+  int failures = 0;
+  DateTime? lastAttempt;
+
+  static const maxAge = Duration(minutes: 55);
+  static const maxRetries = 6;
+
+  /// The cached ad if it is still fresh; a stale one is thrown away.
+  T? get fresh {
+    final a = ad, at = loadedAt;
+    if (a != null && (at == null || DateTime.now().difference(at) > maxAge)) {
+      a.dispose();
+      ad = null;
+    }
+    return ad;
+  }
+
+  T? take() {
+    final a = fresh;
+    ad = null;
+    return a;
+  }
+
+  /// Whether a new load may start now: not already loading, nothing cached,
+  /// and either under the retry limit or a while after the last attempt.
+  bool get mayLoad {
+    if (loading || fresh != null) return false;
+    if (failures < maxRetries) return true;
+    final last = lastAttempt;
+    return last == null ||
+        DateTime.now().difference(last) > const Duration(minutes: 2);
+  }
+
+  void onLoaded(T a) {
+    ad = a;
+    loadedAt = DateTime.now();
+    loading = false;
+    failures = 0;
+  }
+
+  /// Back off after a failure (2 s, 4 s ... 64 s) for up to [maxRetries]
+  /// tries; after that, the next request for an ad tries again.
+  void onFailed(void Function() retry) {
+    loading = false;
+    failures++;
+    if (failures <= maxRetries) {
+      Timer(Duration(seconds: 2 << (failures - 1).clamp(0, 5)), retry);
+    }
+  }
+}
+
 /// Real ads through Google AdMob, including the Google consent form (UMP),
 /// which is required for players in the EU/UK.
 class AdMobService implements AdService {
-  RewardedAd? _rewarded;
-  InterstitialAd? _interstitial;
-  bool _loadingRewarded = false;
-  bool _loadingInterstitial = false;
+  final _rewarded = _Cache<RewardedAd>();
+  final _interstitial = _Cache<InterstitialAd>();
   bool _canRequestAds = false;
-  int _retryRewarded = 0;
-  int _retryInterstitial = 0;
+  bool _started = false;
+
+  /// Some ad networks report the reward just after the ad closes.
+  static const _lateRewardGrace = Duration(milliseconds: 600);
 
   @override
-  bool get isReady => _rewarded != null;
+  bool get isReady {
+    if (_rewarded.fresh == null) _loadRewarded();
+    return _rewarded.fresh != null;
+  }
 
   @override
-  bool get interstitialReady => _interstitial != null;
+  bool get interstitialReady {
+    if (_interstitial.fresh == null) _loadInterstitial();
+    return _interstitial.fresh != null;
+  }
 
   @override
   Future<void> init() async {
+    // Consent from an earlier session: start loading ads straight away while
+    // the consent status is refreshed (Google's recommended order).
+    if (await ConsentInformation.instance.canRequestAds()) await _start();
     final done = Completer<void>();
     ConsentInformation.instance.requestConsentInfoUpdate(
       ConsentRequestParameters(),
@@ -96,55 +162,45 @@ class AdMobService implements AdService {
       },
     );
     await done.future;
-    _canRequestAds = await ConsentInformation.instance.canRequestAds();
-    if (!_canRequestAds) return;
-    await MobileAds.instance.initialize();
+    if (await ConsentInformation.instance.canRequestAds()) await _start();
+  }
+
+  Future<void> _start() async {
+    _canRequestAds = true;
+    if (!_started) {
+      _started = true;
+      await MobileAds.instance.initialize();
+    }
     _loadRewarded();
     _loadInterstitial();
   }
 
-  // Back off after failures: 2s, 4s, 8s ... up to 64s.
-  static Duration _backoff(int retry) =>
-      Duration(seconds: 2 << retry.clamp(0, 5));
-
   void _loadRewarded() {
-    if (_loadingRewarded || _rewarded != null || !_canRequestAds) return;
-    _loadingRewarded = true;
+    if (!_canRequestAds || !_rewarded.mayLoad) return;
+    _rewarded
+      ..loading = true
+      ..lastAttempt = DateTime.now();
     RewardedAd.load(
       adUnitId: AdIds.rewarded,
       request: const AdRequest(),
       rewardedAdLoadCallback: RewardedAdLoadCallback(
-        onAdLoaded: (ad) {
-          _rewarded = ad;
-          _loadingRewarded = false;
-          _retryRewarded = 0;
-        },
-        onAdFailedToLoad: (_) {
-          _loadingRewarded = false;
-          Timer(_backoff(_retryRewarded++), _loadRewarded);
-        },
+        onAdLoaded: _rewarded.onLoaded,
+        onAdFailedToLoad: (_) => _rewarded.onFailed(_loadRewarded),
       ),
     );
   }
 
   void _loadInterstitial() {
-    if (_loadingInterstitial || _interstitial != null || !_canRequestAds) {
-      return;
-    }
-    _loadingInterstitial = true;
+    if (!_canRequestAds || !_interstitial.mayLoad) return;
+    _interstitial
+      ..loading = true
+      ..lastAttempt = DateTime.now();
     InterstitialAd.load(
       adUnitId: AdIds.interstitial,
       request: const AdRequest(),
       adLoadCallback: InterstitialAdLoadCallback(
-        onAdLoaded: (ad) {
-          _interstitial = ad;
-          _loadingInterstitial = false;
-          _retryInterstitial = 0;
-        },
-        onAdFailedToLoad: (_) {
-          _loadingInterstitial = false;
-          Timer(_backoff(_retryInterstitial++), _loadInterstitial);
-        },
+        onAdLoaded: _interstitial.onLoaded,
+        onAdFailedToLoad: (_) => _interstitial.onFailed(_loadInterstitial),
       ),
     );
   }
@@ -157,61 +213,90 @@ class AdMobService implements AdService {
   @override
   Future<void> showPrivacyOptions() async {
     final done = Completer<void>();
-    await ConsentForm.showPrivacyOptionsForm((_) => done.complete());
+    await ConsentForm.showPrivacyOptionsForm((_) {
+      if (!done.isCompleted) done.complete();
+    });
     await done.future;
-    _canRequestAds = await ConsentInformation.instance.canRequestAds();
-    _loadRewarded();
-    _loadInterstitial();
+    if (await ConsentInformation.instance.canRequestAds()) {
+      await _start();
+    } else {
+      _canRequestAds = false;
+    }
   }
 
   @override
   Future<bool> showRewarded() async {
-    final ad = _rewarded;
+    final ad = _rewarded.take();
     if (ad == null) {
       _loadRewarded();
       return false;
     }
-    _rewarded = null;
     final result = Completer<bool>();
     var earned = false;
+    void finish(bool value) {
+      if (!result.isCompleted) result.complete(value);
+    }
+
     ad.fullScreenContentCallback = FullScreenContentCallback(
       onAdDismissedFullScreenContent: (ad) {
         ad.dispose();
-        if (!result.isCompleted) result.complete(earned);
+        if (earned) {
+          finish(true);
+        } else {
+          Timer(_lateRewardGrace, () => finish(earned));
+        }
         _loadRewarded();
       },
       onAdFailedToShowFullScreenContent: (ad, _) {
         ad.dispose();
-        if (!result.isCompleted) result.complete(false);
+        finish(false);
         _loadRewarded();
       },
     );
-    await ad.show(onUserEarnedReward: (_, _) => earned = true);
+    try {
+      await ad.show(onUserEarnedReward: (_, _) => earned = true);
+    } catch (e) {
+      // Never leave the game waiting on an ad that could not open.
+      debugPrint('Rewarded ad failed to show: $e');
+      ad.dispose();
+      finish(false);
+      _loadRewarded();
+    }
     return result.future;
   }
 
   @override
   Future<void> showInterstitial() async {
-    final ad = _interstitial;
+    final ad = _interstitial.take();
     if (ad == null) {
       _loadInterstitial();
       return;
     }
-    _interstitial = null;
     final closed = Completer<void>();
+    void finish() {
+      if (!closed.isCompleted) closed.complete();
+    }
+
     ad.fullScreenContentCallback = FullScreenContentCallback(
       onAdDismissedFullScreenContent: (ad) {
         ad.dispose();
-        if (!closed.isCompleted) closed.complete();
+        finish();
         _loadInterstitial();
       },
       onAdFailedToShowFullScreenContent: (ad, _) {
         ad.dispose();
-        if (!closed.isCompleted) closed.complete();
+        finish();
         _loadInterstitial();
       },
     );
-    await ad.show();
+    try {
+      await ad.show();
+    } catch (e) {
+      debugPrint('Interstitial failed to show: $e');
+      ad.dispose();
+      finish();
+      _loadInterstitial();
+    }
     return closed.future;
   }
 }

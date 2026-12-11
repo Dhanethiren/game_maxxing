@@ -8,6 +8,9 @@ import 'game_theme.dart';
 import 'widgets.dart';
 
 /// Theme shop: spend coins on new colour themes, or watch an ad for coins.
+/// Ignores a second tap on "free coins" while its ad is playing.
+bool _freeAdPlaying = false;
+
 class ThemesScreen extends StatelessWidget {
   const ThemesScreen({super.key});
 
@@ -82,7 +85,14 @@ class ThemesScreen extends StatelessWidget {
                               color: const Color(0xFFE9B53F),
                               onPressed: freeLeft > 0 && app.offers.ads.isReady
                                   ? () async {
-                                      final earned = await app.offers.watchAd();
+                                      if (_freeAdPlaying) return;
+                                      _freeAdPlaying = true;
+                                      final bool earned;
+                                      try {
+                                        earned = await app.offers.watchAd();
+                                      } finally {
+                                        _freeAdPlaying = false;
+                                      }
                                       if (earned) {
                                         await app.profile.useFreeCoinAd();
                                         await app.profile.addCoins(

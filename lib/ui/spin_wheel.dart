@@ -53,6 +53,7 @@ class _SpinDialogState extends State<_SpinDialog>
   double _from = 0, _to = 0;
   int? _prize;
   bool _spinning = false;
+  bool _adPlaying = false; // ignores a second tap while the ad plays
   int _lastTick = 0;
 
   static const _segments = 8;
@@ -84,9 +85,15 @@ class _SpinDialogState extends State<_SpinDialog>
 
   Future<void> _spin({required bool extra}) async {
     final app = AppScope.read(context);
-    if (_spinning) return;
+    if (_spinning || _adPlaying) return;
     if (extra) {
-      final earned = await app.offers.watchAd();
+      _adPlaying = true;
+      final bool earned;
+      try {
+        earned = await app.offers.watchAd();
+      } finally {
+        _adPlaying = false;
+      }
       if (!earned || !mounted) return;
     }
     final segment = Progression.spinSegment(_random);

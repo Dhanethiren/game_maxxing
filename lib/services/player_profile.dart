@@ -231,13 +231,36 @@ class PlayerProfile extends ChangeNotifier {
       'journeyStars',
       jsonEncode({for (final e in all.entries) '${e.key}': e.value}),
     );
-    if (firstTime) await _set('journeyLevel', level + 1);
-    await _set('journeyStreak', streak + 1);
+    if (firstTime) {
+      await _set('journeyLevel', level + 1);
+      await _set('journeyStreak', streak + 1);
+    }
     await addCoins(coins);
     return coins;
   }
 
-  Future<void> failLevel() => _set('journeyStreak', 0);
+  /// A lost level ends the win streak, unless it was a replay of a level
+  /// already completed (replays neither raise nor reset the streak).
+  Future<void> failLevel([int? level]) async {
+    if (level != null && level < journeyLevel) return;
+    await _set('journeyStreak', 0);
+  }
+
+  // ------------------------------------------------------ gentle assistance
+  /// Classic games in a row that ended well under the player's best.
+  int get poorGames => _int('poorGames');
+
+  /// 0-2: how much the dealer should help in the next Classic game. A run of
+  /// poor games is when players are most likely to quit, so the next deals
+  /// lean a little kinder (engagement-based difficulty adjustment: up to 9%
+  /// more engagement in Electronic Arts games, Xue et al., WWW 2017).
+  int get assistLevel => min(poorGames ~/ 2, 2);
+
+  Future<void> recordClassicResult(int score) async {
+    final best = bestScore;
+    final poor = best >= 200 && score < best * 0.5;
+    await _set('poorGames', poor ? poorGames + 1 : 0);
+  }
 
   // ----------------------------------------------------------- daily spin
   bool get freeSpinAvailable =>

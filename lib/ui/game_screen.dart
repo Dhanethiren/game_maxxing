@@ -109,6 +109,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
         (widget.level != null ? GameState(level: widget.level) : null) ??
         (widget.resume ? GameState.fromJson(app.profile.savedGame) : null) ??
         GameState();
+    if (!_journey && widget.game == null) game.assist = app.profile.assistLevel;
     _lastEventId = game.lastEvent?.id ?? 0;
     game.addListener(_onGameChanged);
     app.profile.onGameStarted();
@@ -510,7 +511,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   Future<void> _finishGame() async {
     final p = app.profile;
     if (_journey) {
-      await p.failLevel();
+      await p.failLevel(game.level!.number);
       await _endOfGameBookkeeping(saveScore: false);
       _coinsEarned = 0;
       _doubleDecision = null;
@@ -523,6 +524,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       return;
     }
     await p.clearSavedGame();
+    await p.recordClassicResult(game.score); // before the best changes
     _newBest = await p.submitScore(game.score);
     _coinsEarned = Progression.coinsForGame(game.score, game.linesClearedTotal);
     await p.addCoins(_coinsEarned);
@@ -661,6 +663,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     });
     _lossAnim.value = 0;
     _reviewTimer?.cancel();
+    if (!_journey) game.assist = app.profile.assistLevel;
     game.newGame();
   }
 

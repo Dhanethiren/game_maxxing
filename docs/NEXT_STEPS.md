@@ -15,7 +15,9 @@ Still to do, in this order:
    - Consider a "recovering" penalty for recently repeated wordings
      (Yancey & Settles, KDD 2020: repeated messages lose effect).
    - If access is denied: rely on published findings only and say so.
-2. **Retention changes backed by peer-reviewed research.**
+2. **DONE (v1.7.0):** streak repair, replay-neutral Journey streak and the
+   gentle dealer after poor games. Remaining ideas below.
+   **Retention changes backed by peer-reviewed research.**
    - Soften login-streak breaks: one missed day should not reset to day 1
      (Silverman & Barasch, *J. Consumer Research*, on broken streaks).
    - Only first-time Journey wins should raise the win-streak bonus.
@@ -23,6 +25,7 @@ Still to do, in this order:
      difficulty adjustment (EA, WWW 2017), and the rewarded-ad findings
      (ISR "Flow of the Game": ads help most at challenging moments; offer
      frequency has an inverse-U effect on engagement).
-3. **Final build and report.** Run all tests, build the release APK/AAB
+3. **DONE (v1.7.0)**, and the launch checklist is in `docs/LAUNCH_STEPS.md`.
+   **Final build and report.** Run all tests, build the release APK/AAB
    (`--obfuscate --split-debug-info=build/debug-info`), push, send the APK,
    and summarise with sources.

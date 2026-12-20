@@ -62,6 +62,11 @@ class Progression {
   }
 
   /// Which streak day can be claimed today, or null if already claimed.
+  ///
+  /// One missed day does not break the streak: broken streaks make people
+  /// disengage, and the effect is weaker when a streak can be repaired
+  /// (Silverman & Barasch, Journal of Consumer Research, 2023). Two or more
+  /// missed days start again from day 1.
   static int? claimableStreakDay({
     required int? lastClaimDay,
     required int streak,
@@ -69,7 +74,10 @@ class Progression {
   }) {
     final today = dayKey(now);
     if (lastClaimDay == today) return null;
-    if (lastClaimDay != null && lastClaimDay == _previousDay(today)) {
+    final yesterday = _previousDay(today);
+    if (lastClaimDay != null &&
+        (lastClaimDay == yesterday ||
+            lastClaimDay == _previousDay(yesterday))) {
       return streak % dailyRewards.length + 1;
     }
     return 1; // first claim, or the streak was broken

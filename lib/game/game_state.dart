@@ -129,6 +129,11 @@ class GameState extends ChangeNotifier {
   int perfectClears = 0;
   int revivesUsed = 0;
   bool isGameOver = false;
+
+  /// 0-2: how much the dealer helps after a run of poor games (see
+  /// PlayerProfile.assistLevel). It changes the odds only: the dealer never
+  /// chooses a hand to make the player lose, at any level.
+  int assist = 0;
   int _movesSinceClear = 0;
   int _eventId = 0;
 
@@ -250,14 +255,15 @@ class GameState extends ChangeNotifier {
   /// towards smaller and line-completing pieces so the game stays relaxing.
   void _dealTray() {
     final fill = board.fillRatio;
-    final crowded = fill > 0.55;
+    final crowded = fill > 0.55 - 0.08 * assist;
     for (var attempt = 0; attempt < 30; attempt++) {
       for (var i = 0; i < traySize; i++) {
         final maxSize = attempt >= 20 ? 3 : (crowded && i == 0 ? 4 : 99);
         tray[i] = _generator.next(maxSize: maxSize);
       }
       // Sometimes swap one piece for one that can finish a line right now.
-      if (fill > 0.25 && _random.nextDouble() < (crowded ? 0.6 : 0.3)) {
+      final helpChance = (crowded ? 0.6 : 0.3) + 0.15 * assist;
+      if (fill > 0.25 && _random.nextDouble() < helpChance) {
         final helpful = _findHelpfulPiece();
         if (helpful != null) tray[_random.nextInt(traySize)] = helpful;
       }

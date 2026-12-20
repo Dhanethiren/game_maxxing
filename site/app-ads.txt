@@ -1,0 +1,4 @@
+# Replace this line with the exact line AdMob shows you
+# (AdMob > Apps > View all apps > app-ads.txt > How to set up app-ads.txt).
+# It looks like:
+# google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0

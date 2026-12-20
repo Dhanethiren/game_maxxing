@@ -3,7 +3,11 @@
 Status on 2026-12-11. Bug review fixes are done and pushed (commit d2d5a2a).
 Still to do, in this order:
 
-1. **Validate the ad-offer model on real human data.**
+1. **DONE (2026-12-20):** on real effect sizes from 22,086 Upworthy tests the
+   compact model ties the old larger one (31.6/32.9/34.2% vs 31.5/32.8/34.2%
+   accepted over 10/30/100 offers; random 30.1-30.3%, best possible 37.6%),
+   so it was not enlarged. Regression test: `test/real_data_test.dart`.
+   **Validate the ad-offer model on real human data.**
    - Needs network access to `osf.io`, `api.osf.io`, `files.osf.io`
      (approval card in the session) to download the Upworthy Research
      Archive (Matias et al., *Scientific Data* 2021): real clicks on 32,487

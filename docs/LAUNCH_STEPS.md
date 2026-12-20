@@ -99,10 +99,15 @@ tell Claude "build the release" (or follow step 8 yourself).
 
 ## E. After launch
 
-16. Watch **Android vitals** weekly (crash rate under 1.09%, ANR under
+16. Optional, once you have players: the on-device model can only learn
+    from one player's few answers. Learning the best wording across *all*
+    players (for example Firebase Remote Config A/B testing) can close more
+    of the gap shown in `test/real_data_test.dart`. It needs a privacy
+    policy and Data safety update, so ask Claude to add it when you're ready.
+17. Watch **Android vitals** weekly (crash rate under 1.09%, ANR under
     0.47%) and **reply to reviews**.
-17. Link AdMob to the published app (AdMob → App settings → link to Play)
+18. Link AdMob to the published app (AdMob → App settings → link to Play)
     so the app-ads.txt check passes.
-18. Later, for more reach: Play Games Services + achievements (IDs are
+19. Later, for more reach: Play Games Services + achievements (IDs are
     ready), and the App Store (see `docs/APP_STORE.md`: needs an Apple
     developer account, US$99/year, and a Mac or a Mac build service).

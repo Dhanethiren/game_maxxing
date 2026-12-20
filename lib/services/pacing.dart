@@ -47,6 +47,12 @@ class Pacer {
   /// style is great in one mood and poor in another. They match the larger
   /// linear model this replaced (within a point) and beat random wording by
   /// 4 to 8 points.
+  ///
+  /// Checked on real data too (test/real_data_test.dart): with the effect
+  /// sizes of 22,086 real wording tests (Upworthy Research Archive), it ties
+  /// the larger model at 10, 30 and 100 offers per player and gains 2-4
+  /// points over random wording. The limit is how few answers one player
+  /// gives, not model size, so a bigger on-device model would not help.
   static const double _sharpen = 4;
 
   /// Consecutive "no" answers before a slot may rest, and the yes-rate under

@@ -10,7 +10,7 @@ class L10nId extends L10n {
   L10nId([String locale = 'id']) : super(locale);
 
   @override
-  String get appTitle => 'Calm Grid';
+  String get appTitle => 'Block Cubs';
 
   @override
   String get close => 'Tutup';
@@ -111,7 +111,7 @@ class L10nId extends L10n {
   String get privacyOptions => 'Opsi privasi';
 
   @override
-  String get rateGame => 'Beri rating Calm Grid';
+  String get rateGame => 'Beri rating Block Cubs';
 
   @override
   String dayStreak(int days) {
@@ -346,6 +346,9 @@ class L10nId extends L10n {
   String get inUse => 'Dipakai';
 
   @override
+  String get free => 'Gratis';
+
+  @override
   String get use => 'Pakai';
 
   @override
@@ -505,7 +508,7 @@ class L10nId extends L10n {
   String get achStreak7Desc => 'Masuk 7 hari berturut-turut';
 
   @override
-  String get couldNotStart => 'Calm Grid gagal dibuka:';
+  String get couldNotStart => 'Block Cubs gagal dibuka:';
 
   @override
   String get somethingWrong =>

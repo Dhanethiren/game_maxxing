@@ -1,6 +1,6 @@
 {
   "@@locale": "ja",
-  "appTitle": "Calm Grid",
+  "appTitle": "Block Cubs",
   "close": "閉じる",
   "back": "戻る",
   "ok": "OK",
@@ -31,7 +31,7 @@
   "music": "音楽",
   "vibrate": "振動",
   "privacyOptions": "プライバシー設定",
-  "rateGame": "Calm Gridを評価",
+  "rateGame": "Block Cubsを評価",
   "dayStreak": "{days}日連続",
   "rewardCollected": "今日の報酬は受け取り済みです。明日また来ると{day}日目の報酬がもらえます。",
   "dailyReward": "デイリー報酬",
@@ -94,6 +94,7 @@
   "freeCoinsOffer": "短い広告を見て{coins}コインを無料でゲット（今日はあと{left}回）",
   "freeCoinsTomorrow": "無料コインは明日また受け取れます",
   "inUse": "使用中",
+  "free": "無料",
   "use": "使う",
   "themeDawn": "ラベンダーの夜明け",
   "themeOcean": "穏やかな海",
@@ -141,6 +142,6 @@
   "achGems50Desc": "ジェムを合計50個集める",
   "achStreak7": "毎日の習慣",
   "achStreak7Desc": "7日連続でログイン",
-  "couldNotStart": "Calm Gridを起動できませんでした：",
+  "couldNotStart": "Block Cubsを起動できませんでした：",
   "somethingWrong": "問題が発生しました（開発者向けにスクリーンショットを撮ってください）"
 }

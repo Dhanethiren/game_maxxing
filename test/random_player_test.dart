@@ -1,8 +1,9 @@
 import 'dart:math';
 
-import 'package:calm_grid/game/game_state.dart';
-import 'package:calm_grid/main.dart';
-import 'package:calm_grid/ui/board_painter.dart';
+import 'package:block_cubs/ui/home_screen.dart';
+import 'package:block_cubs/game/game_state.dart';
+import 'package:block_cubs/main.dart';
+import 'package:block_cubs/ui/board_painter.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -30,7 +31,7 @@ void main() {
         }
       }
 
-      await tester.pumpWidget(CalmGridApp(services: services));
+      await tester.pumpWidget(BlockCubsApp(services: services));
       await wait();
       var best = 0, coins = 0, xp = 0, level = 1, topSeen = 0, stuck = 0;
 
@@ -71,7 +72,7 @@ void main() {
           } else if (roll < 8) {
             // The app is closed and opened again.
             await tester.pumpWidget(const SizedBox());
-            await tester.pumpWidget(CalmGridApp(services: services));
+            await tester.pumpWidget(BlockCubsApp(services: services));
             await wait();
             done['reopen'] = (done['reopen'] ?? 0) + 1;
             acted = true;
@@ -104,7 +105,7 @@ void main() {
           acted = roll < 70
               ? await tap('Play level ${p.journeyLevel}')
               : await _back(tester, wait);
-        } else if (find.text('Calm Grid').evaluate().isNotEmpty) {
+        } else if (find.byType(GameLogo).evaluate().isNotEmpty) {
           if (find.textContaining('Claim').evaluate().isNotEmpty) {
             await tester.tap(find.textContaining('Claim').last);
             await wait();

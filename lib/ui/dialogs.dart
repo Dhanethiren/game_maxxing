@@ -6,6 +6,8 @@ import '../audio/sound_service.dart';
 import '../services/reward_offers.dart';
 import '../services/achievements.dart';
 import '../services/progression.dart';
+import 'cub_art.dart';
+import 'game_icons.dart';
 import 'widgets.dart';
 
 Future<T?> _softDialog<T>(
@@ -17,7 +19,7 @@ Future<T?> _softDialog<T>(
     context: context,
     barrierDismissible: dismissible,
     barrierLabel: context.l10n.close,
-    barrierColor: Colors.black.withValues(alpha: 0.35),
+    barrierColor: const Color(0xFF1C0F33).withValues(alpha: 0.6),
     transitionDuration: const Duration(milliseconds: 260),
     pageBuilder: (context, _, _) => builder(context),
     transitionBuilder: (context, anim, _, child) => FadeTransition(
@@ -34,37 +36,37 @@ Future<T?> _softDialog<T>(
 }
 
 class _DialogCard extends StatelessWidget {
-  const _DialogCard({required this.children});
+  const _DialogCard({required this.title, this.hero, required this.children});
+  final String title;
+  final Widget? hero;
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
-    final theme = AppScope.of(context).theme;
     final s = uiScale(context);
     return Center(
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: 380 * s),
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(20),
           child: Material(
-            color: theme.card,
-            borderRadius: BorderRadius.circular(28 * s),
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(22 * s, 24 * s, 22 * s, 18 * s),
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Buttons share one comfortable width.
-                    for (final child in children)
-                      child is SoftButton
-                          ? ConstrainedBox(
-                              constraints: BoxConstraints(minWidth: 220 * s),
-                              child: child,
-                            )
-                          : child,
-                  ],
-                ),
+            color: Colors.transparent,
+            child: RibbonPanel(
+              title: title,
+              hero: hero,
+              scrollable: true,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Buttons share one comfortable width.
+                  for (final child in children)
+                    child is SoftButton
+                        ? ConstrainedBox(
+                            constraints: BoxConstraints(minWidth: 220 * s),
+                            child: child,
+                          )
+                        : child,
+                ],
               ),
             ),
           ),
@@ -74,15 +76,8 @@ class _DialogCard extends StatelessWidget {
   }
 }
 
-Widget _title(BuildContext context, String text) => Text(
-  text,
-  textAlign: TextAlign.center,
-  style: TextStyle(
-    fontSize: 26 * uiScale(context),
-    fontWeight: FontWeight.w800,
-    color: AppScope.of(context).theme.text,
-  ),
-);
+Widget _cub(BuildContext context, int color, CubMood mood) =>
+    PeekingCub(color: AppScope.of(context).theme.blocks[color], mood: mood);
 
 Widget _body(BuildContext context, String text) => Text(
   text,
@@ -124,15 +119,9 @@ Future<bool> showReviveOffer(
     context,
     dismissible: false,
     (context) => _DialogCard(
+      title: title,
+      hero: _cub(context, 2, CubMood.awake),
       children: [
-        Icon(
-          Icons.favorite_rounded,
-          color: AppScope.of(context).theme.accent,
-          size: 44,
-        ),
-        const SizedBox(height: 8),
-        _title(context, title),
-        const SizedBox(height: 10),
         _body(context, body),
         const SizedBox(height: 22),
         SoftButton(
@@ -162,9 +151,9 @@ Future<PauseChoice> showPauseMenu(BuildContext context) async {
   final choice = await _softDialog<PauseChoice>(
     context,
     (context) => _DialogCard(
+      title: context.l10n.paused,
+      hero: _cub(context, 0, CubMood.asleep),
       children: [
-        _title(context, context.l10n.paused),
-        const SizedBox(height: 18),
         SoftButton(
           label: context.l10n.resume,
           icon: Icons.play_arrow_rounded,
@@ -202,9 +191,8 @@ Future<bool> confirmDiscard(
   final yes = await _softDialog<bool>(
     context,
     (context) => _DialogCard(
+      title: title,
       children: [
-        _title(context, title),
-        const SizedBox(height: 10),
         _body(context, body),
         const SizedBox(height: 20),
         SoftButton(
@@ -300,9 +288,8 @@ Future<void> showSettings(BuildContext context) async {
   await _softDialog<void>(
     context,
     (context) => _DialogCard(
+      title: context.l10n.settings,
       children: [
-        _title(context, context.l10n.settings),
-        const SizedBox(height: 18),
         const _SettingsToggles(),
         if (privacy) ...[
           const SizedBox(height: 16),
@@ -342,15 +329,9 @@ Future<int> showDailyReward(BuildContext context) async {
     await _softDialog<void>(
       context,
       (context) => _DialogCard(
+        title: context.l10n.dayStreak(app.profile.dailyStreak),
+        hero: _cub(context, 2, CubMood.joy),
         children: [
-          Icon(
-            Icons.local_fire_department_rounded,
-            color: const Color(0xFFF08A5D),
-            size: 48 * uiScale(context),
-          ),
-          const SizedBox(height: 8),
-          _title(context, context.l10n.dayStreak(app.profile.dailyStreak)),
-          const SizedBox(height: 8),
           _body(
             context,
             context.l10n.rewardCollected(app.profile.dailyStreak % 7 + 1),
@@ -379,68 +360,18 @@ Future<int> showDailyReward(BuildContext context) async {
   final claimed = await _softDialog<int>(context, dismissible: false, (
     context,
   ) {
-    final theme = AppScope.of(context).theme;
     final s = uiScale(context);
     return _DialogCard(
+      title: l.dailyReward,
+      hero: _cub(context, 2, CubMood.joy),
       children: [
-        _title(context, l.dailyReward),
-        const SizedBox(height: 6),
         _body(context, l.dailyRewardHint),
         const SizedBox(height: 16),
         Wrap(
           alignment: WrapAlignment.center,
           spacing: 6 * s,
           runSpacing: 6 * s,
-          children: [
-            for (var d = 1; d <= 7; d++)
-              Container(
-                width: 58 * s, // 4 + 3 per row
-                padding: EdgeInsets.symmetric(vertical: 6 * s),
-                decoration: BoxDecoration(
-                  color: d == day
-                      ? theme.accent
-                      : (d < day
-                            ? theme.accent.withValues(alpha: 0.25)
-                            : theme.emptyCell),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: theme.accent.withValues(alpha: 0.3),
-                  ),
-                ),
-                child: Column(
-                  children: [
-                    Text(
-                      l.dayShort(d),
-                      style: TextStyle(
-                        fontSize: 11 * s,
-                        fontWeight: FontWeight.w700,
-                        color: d == day
-                            ? onColor(theme.accent)
-                            : theme.textSoft,
-                      ),
-                    ),
-                    Icon(
-                      d < day
-                          ? Icons.check_rounded
-                          : (d == 7 ? Icons.redeem_rounded : Icons.circle),
-                      size: 16 * s,
-                      color: d == day
-                          ? onColor(theme.accent)
-                          : const Color(0xFFF2C14E),
-                    ),
-                    Text(
-                      '${Progression.dailyRewards[d - 1]}',
-                      style: TextStyle(
-                        fontSize: 11 * s,
-                        color: d == day
-                            ? onColor(theme.accent)
-                            : theme.textSoft,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-          ],
+          children: [for (var d = 1; d <= 7; d++) _DayTile(day: d, today: day)],
         ),
         const SizedBox(height: 20),
         SoftButton(
@@ -486,6 +417,80 @@ Future<int> showDailyReward(BuildContext context) async {
   return claimed ?? 0;
 }
 
+/// One day of the login calendar. Day 7 is wide and golden: the big one.
+class _DayTile extends StatelessWidget {
+  const _DayTile({required this.day, required this.today});
+  final int day;
+  final int today;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = AppScope.of(context).theme;
+    final s = uiScale(context);
+    final now = day == today, past = day < today, big = day == 7;
+    final color = now
+        ? theme.ribbon
+        : big
+        ? const Color(0xFFFFD35C)
+        : (theme.dark
+              ? shiftColor(theme.card, 0.07)
+              : Color.lerp(theme.emptyCell, Colors.white, 0.35)!);
+    final ink = now || big ? onColor(color) : theme.text;
+    return Opacity(
+      opacity: past ? 0.6 : 1,
+      child: Container(
+        width: (big ? 128 : 60) * s,
+        height: 78 * s,
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(14 * s),
+          border: Border.all(
+            color: now ? const Color(0xFFFFC928) : shiftColor(color, -0.14),
+            width: (now ? 3 : 2) * s,
+          ),
+          boxShadow: [
+            BoxShadow(color: shiftColor(color, -0.2), offset: Offset(0, 3 * s)),
+          ],
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              context.l10n.dayShort(day),
+              style: TextStyle(
+                fontSize: 12 * s,
+                height: 1.1,
+                fontWeight: FontWeight.w700,
+                color: ink,
+              ),
+            ),
+            SizedBox(height: 2 * s),
+            past
+                ? Icon(
+                    Icons.check_circle_rounded,
+                    size: 28 * s,
+                    color: const Color(0xFF2E9E57),
+                  )
+                : GameIconView(
+                    big ? GameIcon.gift : GameIcon.coin,
+                    size: (big ? 34 : 28) * s,
+                  ),
+            Text(
+              '${Progression.dailyRewards[day - 1]}',
+              style: TextStyle(
+                fontSize: 13 * s,
+                height: 1.2,
+                fontWeight: FontWeight.w700,
+                color: ink,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 // -------------------------------------------------------------------- goals
 
 /// Today's three goals with progress bars.
@@ -495,9 +500,8 @@ Future<void> showGoals(BuildContext context) {
   return _softDialog<void>(
     context,
     (context) => _DialogCard(
+      title: context.l10n.todaysGoals,
       children: [
-        _title(context, context.l10n.todaysGoals),
-        const SizedBox(height: 6),
         _body(context, context.l10n.goalsHint),
         const SizedBox(height: 16),
         for (final m in missions) _MissionRow(m),
@@ -537,13 +541,13 @@ class _MissionRow extends StatelessWidget {
       padding: EdgeInsets.only(bottom: 14 * s),
       child: Row(
         children: [
-          Icon(
-            mission.done
-                ? Icons.check_circle_rounded
-                : Icons.radio_button_unchecked_rounded,
-            color: mission.done ? theme.accent : theme.textSoft,
-            size: 22 * s,
-          ),
+          mission.done
+              ? Icon(
+                  Icons.check_circle_rounded,
+                  color: const Color(0xFF2E9E57),
+                  size: 32 * s,
+                )
+              : GameIconView(GameIcon.target, size: 32 * s),
           SizedBox(width: 10 * s),
           Expanded(
             child: Column(
@@ -554,20 +558,17 @@ class _MissionRow extends StatelessWidget {
                   style: TextStyle(fontSize: 14 * s, color: theme.text),
                 ),
                 SizedBox(height: 4 * s),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(
-                    value: mission.fraction,
-                    minHeight: 5 * s,
-                    backgroundColor: theme.textSoft.withValues(alpha: 0.22),
-                    color: theme.accent,
-                  ),
+                ToyProgress(
+                  value: mission.fraction,
+                  onCard: true,
+                  height: 15 * s,
+                  color: const Color(0xFF43C463),
                 ),
               ],
             ),
           ),
           SizedBox(width: 10 * s),
-          Icon(Icons.circle, color: const Color(0xFFF2C14E), size: 14 * s),
+          GameIconView(GameIcon.coin, size: 20 * s),
           SizedBox(width: 4 * s),
           Text(
             '${mission.reward}',
@@ -592,9 +593,8 @@ Future<void> showAchievements(BuildContext context) {
     final theme = AppScope.of(context).theme;
     final s = uiScale(context);
     return _DialogCard(
+      title: context.l10n.achievements,
       children: [
-        _title(context, context.l10n.achievements),
-        const SizedBox(height: 4),
         _body(
           context,
           context.l10n.achievementsSummary(
@@ -609,15 +609,16 @@ Future<void> showAchievements(BuildContext context) {
             padding: EdgeInsets.only(bottom: 10 * s),
             child: Row(
               children: [
-                Icon(
-                  have.contains(a.id)
-                      ? Icons.emoji_events_rounded
-                      : Icons.lock_outline_rounded,
-                  color: have.contains(a.id)
-                      ? const Color(0xFFF2C14E)
-                      : theme.textSoft,
-                  size: 24 * s,
-                ),
+                have.contains(a.id)
+                    ? GameIconView(GameIcon.trophy, size: 30 * s)
+                    : SizedBox(
+                        width: 30 * s,
+                        child: Icon(
+                          Icons.lock_rounded,
+                          color: theme.textSoft,
+                          size: 24 * s,
+                        ),
+                      ),
                 SizedBox(width: 10 * s),
                 Expanded(
                   child: Column(

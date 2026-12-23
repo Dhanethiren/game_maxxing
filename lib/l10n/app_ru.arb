@@ -1,6 +1,6 @@
 {
   "@@locale": "ru",
-  "appTitle": "Calm Grid",
+  "appTitle": "Block Cubs",
   "close": "Закрыть",
   "back": "Назад",
   "ok": "ОК",
@@ -31,7 +31,7 @@
   "music": "Музыка",
   "vibrate": "Вибрация",
   "privacyOptions": "Настройки конфиденциальности",
-  "rateGame": "Оценить Calm Grid",
+  "rateGame": "Оценить Block Cubs",
   "dayStreak": "{days, plural, one{{days} день подряд} few{{days} дня подряд} many{{days} дней подряд} other{{days} дня подряд}}",
   "rewardCollected": "Сегодняшняя награда получена. Возвращайтесь завтра за наградой дня {day}.",
   "dailyReward": "Ежедневная награда",
@@ -94,6 +94,7 @@
   "freeCoinsOffer": "Посмотрите короткую рекламу и получите {coins, plural, one{{coins} бесплатную монету} few{{coins} бесплатные монеты} many{{coins} бесплатных монет} other{{coins} бесплатные монеты}} (осталось сегодня: {left})",
   "freeCoinsTomorrow": "Бесплатные монеты вернутся завтра",
   "inUse": "Выбрана",
+  "free": "Бесплатно",
   "use": "Выбрать",
   "themeDawn": "Лавандовый рассвет",
   "themeOcean": "Спокойный океан",
@@ -141,6 +142,6 @@
   "achGems50Desc": "Соберите всего 50 кристаллов",
   "achStreak7": "Ежедневная привычка",
   "achStreak7Desc": "Заходите 7 дней подряд",
-  "couldNotStart": "Не удалось запустить Calm Grid:",
+  "couldNotStart": "Не удалось запустить Block Cubs:",
   "somethingWrong": "Что-то пошло не так (сделайте скриншот для разработчика)"
 }

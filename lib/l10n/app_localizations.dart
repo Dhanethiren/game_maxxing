@@ -115,7 +115,7 @@ abstract class L10n {
   /// Game name. Keep it as is in every language.
   ///
   /// In en, this message translates to:
-  /// **'Calm Grid'**
+  /// **'Block Cubs'**
   String get appTitle;
 
   /// No description provided for @close.
@@ -301,7 +301,7 @@ abstract class L10n {
   /// No description provided for @rateGame.
   ///
   /// In en, this message translates to:
-  /// **'Rate Calm Grid'**
+  /// **'Rate Block Cubs'**
   String get rateGame;
 
   /// No description provided for @dayStreak.
@@ -676,6 +676,12 @@ abstract class L10n {
   /// **'In use'**
   String get inUse;
 
+  /// No description provided for @free.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get free;
+
   /// No description provided for @use.
   ///
   /// In en, this message translates to:
@@ -961,7 +967,7 @@ abstract class L10n {
   /// No description provided for @couldNotStart.
   ///
   /// In en, this message translates to:
-  /// **'Calm Grid could not start:'**
+  /// **'Block Cubs could not start:'**
   String get couldNotStart;
 
   /// No description provided for @somethingWrong.

@@ -1,8 +1,8 @@
-import 'package:calm_grid/ads/ad_policy.dart';
-import 'package:calm_grid/game/game_state.dart';
-import 'package:calm_grid/game/piece.dart';
-import 'package:calm_grid/services/player_profile.dart';
-import 'package:calm_grid/services/progression.dart';
+import 'package:block_cubs/ads/ad_policy.dart';
+import 'package:block_cubs/game/game_state.dart';
+import 'package:block_cubs/game/piece.dart';
+import 'package:block_cubs/services/player_profile.dart';
+import 'package:block_cubs/services/progression.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

@@ -1,4 +1,4 @@
-# Calm Grid sound pack
+# Block Cubs sound pack
 
 All 26 audio files live in `assets/sounds/`. Every one is synthesised from
 scratch by our own engine (`tool/sound/synth_core.js`). How each sound is
@@ -7,7 +7,7 @@ original and royalty-free.
 
 ## Tweak them by ear: the Sound Studio
 
-The easiest way to change sounds is the **Calm Grid Sound Studio** page
+The easiest way to change sounds is the **Sound Studio** (titled "Calm Grid Sound Studio", the game's old name) page
 (https://claude.ai/artifact/GNfJrf6d4XQab2hjd22jnh). It lets you:
 - play every sound,
 - move plain-language sliders (tone, length, echo, loudness, in-game

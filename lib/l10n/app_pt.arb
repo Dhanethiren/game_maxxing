@@ -1,6 +1,6 @@
 {
   "@@locale": "pt",
-  "appTitle": "Calm Grid",
+  "appTitle": "Block Cubs",
   "close": "Fechar",
   "back": "Voltar",
   "ok": "OK",
@@ -31,7 +31,7 @@
   "music": "Música",
   "vibrate": "Vibração",
   "privacyOptions": "Opções de privacidade",
-  "rateGame": "Avaliar o Calm Grid",
+  "rateGame": "Avaliar o Block Cubs",
   "dayStreak": "{days, plural, =1{Sequência de 1 dia} other{Sequência de {days} dias}}",
   "rewardCollected": "A recompensa de hoje já foi coletada. Volte amanhã para a do dia {day}.",
   "dailyReward": "Recompensa diária",
@@ -94,6 +94,7 @@
   "freeCoinsOffer": "Assista a um anúncio curto e ganhe {coins} moedas grátis (restam {left} hoje)",
   "freeCoinsTomorrow": "As moedas grátis voltam amanhã",
   "inUse": "Em uso",
+  "free": "Grátis",
   "use": "Usar",
   "themeDawn": "Aurora Lavanda",
   "themeOcean": "Oceano Calmo",
@@ -141,6 +142,6 @@
   "achGems50Desc": "Colete 50 gemas no total",
   "achStreak7": "Hábito diário",
   "achStreak7Desc": "Entre 7 dias seguidos",
-  "couldNotStart": "Não foi possível iniciar o Calm Grid:",
+  "couldNotStart": "Não foi possível iniciar o Block Cubs:",
   "somethingWrong": "Algo deu errado (tire um print para o desenvolvedor)"
 }

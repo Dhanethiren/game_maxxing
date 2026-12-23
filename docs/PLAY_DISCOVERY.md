@@ -67,7 +67,7 @@ as directional):*
   description all influence that.
 - **Being clearly in the right neighbourhood helps.** The model links apps
   through shared users and features, so an accurate category, tags and
-  wording help Play show Calm Grid to people who like block puzzles.
+  wording help Play show Block Cubs to people who like block puzzles.
 
 ## 3. The other official levers
 
@@ -90,7 +90,7 @@ as directional):*
 | Change | Why (from the evidence above) |
 |---|---|
 | **In-App Review prompt** after happy moments: a new best score, or a 3-star Journey level. Only for players with 5+ games who installed 2+ days ago, at most once every 120 days, after the result screen settles. No reward is ever given for rating (that's prohibited). | Ratings feed search ranking, and recent ratings weigh most. This follows Google's In-App Review rules exactly. |
-| **"Rate Calm Grid" button in Settings** opens the store page. | Google says not to put the review card behind a button. |
+| **"Rate Block Cubs" button in Settings** opens the store page. | Google says not to put the review card behind a button. |
 | **15 achievements** (+25 coins each), viewable from Goals. Each has a stable ID ready to map to Play Games achievements. | Level Up needs at least 10 Play Games achievements, which unlock the You tab, Play Points quests and search-filter discovery. They also add mid-term goals, which supports engagement. |
 | **Tablets and foldables can rotate** and use the landscape layout. Phones stay portrait. The fixed portrait lock was removed from the manifest. | Large-screen-optimised apps rank higher on tablets. Both orientations and no letterboxing are core criteria. |
 | **Tablet store screenshots**, portrait and landscape (`store/screenshots_tablet/`). | Tablet listings show tablet screenshots, and they show the large-screen layout. |
@@ -99,7 +99,7 @@ as directional):*
 
 ## 5. Store listing text (updated)
 
-- **Title (23/30):** `Calm Grid: Block Puzzle`
+- **Title (24/30):** `Block Cubs: Block Puzzle`
 - **Short description (78/80):** `Relaxing block puzzle game. No timer, no rush: fill lines and clear the board.`
 - **Category:** Games → **Puzzle**.
 - **Tags (max 5):** pick the five most accurate from Play Console's list.
@@ -107,7 +107,7 @@ as directional):*
   tags. Use only ones a new player would agree describe the game.
 - **Full description:**
 
-  > Calm Grid is a relaxing block puzzle game for quiet moments. Drag blocks
+  > Block Cubs is a relaxing block puzzle game for quiet moments. Drag blocks
   > onto the 8×8 grid, complete a row or column, and watch it clear with a
   > soft chime. There's no timer and no rush: play at your own pace.
   >
@@ -120,7 +120,7 @@ as directional):*
   > and win-streak bonuses.
   >
   > MADE TO HELP YOU UNWIND
-  > • Soft colours and hand-crafted tiles
+  > • Bear-cub blocks that wake up in your hand and doze off when you place them
   > • Gentle pentatonic sounds that rise with every combo, and calm music you
   >   can turn off
   > • Plays offline: no Wi-Fi needed
@@ -132,7 +132,7 @@ as directional):*
   > • Six colour themes, including a dark Midnight theme
   >
   > Works on phones and tablets, in portrait and landscape on tablets.
-  > Calm Grid is supported by ads. Most of them are your choice: watch one to
+  > Block Cubs is supported by ads. Most of them are your choice: watch one to
   > continue a run or double your coins.
 
 ## 6. Your Play Console checklist for discovery
@@ -165,9 +165,9 @@ as directional):*
 
 | Change | What it means for us | Source |
 |---|---|---|
-| **Battery quality is enforced** (since 1 March 2026). Apps that often hold a partial wake lock for 2+ hours with the screen off (more than 5% of sessions over 28 days) **may be excluded from recommendations** and get a **warning on the listing**. Audio playback is exempt. | Calm Grid holds **no** wake locks: audio uses `stayAwake: false` (the audioplayers default, checked in the plugin source) and the music pauses when the app goes to the background. Keep it that way: never add a "keep screen on" or background job without checking this metric. | [Android Developers Blog, March 2026](https://android-developers.googleblog.com/2026/03/battery-technical-quality-enforcement.html), [Nov 2025](https://android-developers.googleblog.com/2025/11/raising-bar-on-battery-performance.html) |
+| **Battery quality is enforced** (since 1 March 2026). Apps that often hold a partial wake lock for 2+ hours with the screen off (more than 5% of sessions over 28 days) **may be excluded from recommendations** and get a **warning on the listing**. Audio playback is exempt. | Block Cubs holds **no** wake locks: audio uses `stayAwake: false` (the audioplayers default, checked in the plugin source) and the music pauses when the app goes to the background. Keep it that way: never add a "keep screen on" or background job without checking this metric. | [Android Developers Blog, March 2026](https://android-developers.googleblog.com/2026/03/battery-technical-quality-enforcement.html), [Nov 2025](https://android-developers.googleblog.com/2025/11/raising-bar-on-battery-performance.html) |
 | **Ads SDK start-up no longer blocks the main thread** by default from Google Mobile Ads SDK 24.0.0 (fewer ANRs). | We ship SDK **25.5.0** (through google_mobile_ads 9.2.0), and the game only starts ads after the first frame is on screen. ANRs feed the "bad behaviour" threshold (0.47%). | [AdMob: optimize initialization](https://developers.google.com/admob/android/optimize-initialization), [SDK 24.0.0 announcement](https://developers.google.com/ads/blog/posts/2025/02/announcing-android-google-mobile-ads) |
-| **Mobile games appear on Google Play Games for PC by default** (you can opt out). A game gets the "Playable" badge only if it's stable, runs at 30+ fps and works with a mouse; untested games show only when searched by name. | Calm Grid works with a mouse (drag uses pointer events) and uses the tablet layout in a wide window. **Leave PC enabled** and test with the Google Play Games on PC Developer Emulator to earn the "Playable" badge: it's a free extra storefront. | [Android Developers Blog, 2025](https://android-developers.googleblog.com/2025/03/making-google-play-best-place-to-grow-pc-games.html), [Windows compatibility](https://support.google.com/googleplay/answer/15809091?hl=en), [Emulator](https://developer.android.com/games/playgames/emulator) |
+| **Mobile games appear on Google Play Games for PC by default** (you can opt out). A game gets the "Playable" badge only if it's stable, runs at 30+ fps and works with a mouse; untested games show only when searched by name. | Block Cubs works with a mouse (drag uses pointer events) and uses the tablet layout in a wide window. **Leave PC enabled** and test with the Google Play Games on PC Developer Emulator to earn the "Playable" badge: it's a free extra storefront. | [Android Developers Blog, 2025](https://android-developers.googleblog.com/2025/03/making-google-play-best-place-to-grow-pc-games.html), [Windows compatibility](https://support.google.com/googleplay/answer/15809091?hl=en), [Emulator](https://developer.android.com/games/playgames/emulator) |
 | **Languages**: Play Console suggests the languages most likely to increase installs, comparing your installs per language with similar apps. | Done: the game now speaks 11 languages (see below), so a listing in those languages leads to a game in the same language. | [Translate and localize](https://support.google.com/googleplay/android-developer/answer/9844778?hl=en) |
 | **App size**: Google's own analysis found about **1% fewer installs per extra 6 MB** for apps under 100 MB, and a bigger effect in emerging markets. | The sound pack is 4.9 MB of WAV. Compressing it would save about 3–4 MB (well under 1% of installs) but adds a delay before every sound and gaps in looping music on iOS, so we keep WAV. Revisit only if the app grows a lot. | [Google Play Developers (Medium)](https://medium.com/googleplaydev/shrinking-apks-growing-installs-5d3fcba23ce2) |
 

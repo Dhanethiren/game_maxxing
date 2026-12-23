@@ -1,19 +1,20 @@
 import 'dart:math';
 
-import 'package:calm_grid/ads/ad_service.dart';
-import 'package:calm_grid/app/app_scope.dart';
-import 'package:calm_grid/audio/sound_service.dart';
-import 'package:calm_grid/game/game_state.dart';
-import 'package:calm_grid/game/level.dart';
-import 'package:calm_grid/l10n/l10n.dart';
-import 'package:calm_grid/main.dart';
-import 'package:calm_grid/services/pacing.dart';
-import 'package:calm_grid/services/player_profile.dart';
-import 'package:calm_grid/services/reward_offers.dart';
-import 'package:calm_grid/services/review_prompter.dart';
-import 'package:calm_grid/ui/board_painter.dart';
-import 'package:calm_grid/ui/game_screen.dart';
-import 'package:calm_grid/ui/widgets.dart';
+import 'package:block_cubs/ui/home_screen.dart';
+import 'package:block_cubs/ads/ad_service.dart';
+import 'package:block_cubs/app/app_scope.dart';
+import 'package:block_cubs/audio/sound_service.dart';
+import 'package:block_cubs/game/game_state.dart';
+import 'package:block_cubs/game/level.dart';
+import 'package:block_cubs/l10n/l10n.dart';
+import 'package:block_cubs/main.dart';
+import 'package:block_cubs/services/pacing.dart';
+import 'package:block_cubs/services/player_profile.dart';
+import 'package:block_cubs/services/reward_offers.dart';
+import 'package:block_cubs/services/review_prompter.dart';
+import 'package:block_cubs/ui/board_painter.dart';
+import 'package:block_cubs/ui/game_screen.dart';
+import 'package:block_cubs/ui/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -74,9 +75,9 @@ void main() {
     testWidgets('home and game fit without overflow on $name', (tester) async {
       setScreen(tester, size);
       final services = makeServices();
-      await tester.pumpWidget(CalmGridApp(services: services));
+      await tester.pumpWidget(BlockCubsApp(services: services));
       await tester.pump();
-      expect(find.text('Calm Grid'), findsOneWidget);
+      expect(find.byType(GameLogo), findsOneWidget);
       expect(find.text('Classic'), findsOneWidget);
       expect(find.textContaining('Journey'), findsOneWidget);
       for (final label in ['Daily', 'Spin', 'Goals', 'Themes']) {
@@ -205,7 +206,7 @@ void main() {
     final i = game.tray.indexWhere((p) => p != null);
     game.place(i, 0, 0);
     await services.profile.saveGame(game.toJson());
-    await tester.pumpWidget(CalmGridApp(services: services));
+    await tester.pumpWidget(BlockCubsApp(services: services));
     await tester.pump();
     expect(find.text('Continue Classic'), findsOneWidget);
     expect(find.text('New Classic game'), findsOneWidget);
@@ -262,7 +263,7 @@ void main() {
   ) async {
     setScreen(tester, const Size(390, 844));
     final services = makeServices();
-    await tester.pumpWidget(CalmGridApp(services: services));
+    await tester.pumpWidget(BlockCubsApp(services: services));
     await tester.pump();
     await tester.tap(find.text('Spin'));
     await tester.pump(const Duration(seconds: 1));
@@ -296,7 +297,7 @@ void main() {
   ) async {
     setScreen(tester, const Size(390, 844));
     final services = makeServices();
-    await tester.pumpWidget(CalmGridApp(services: services));
+    await tester.pumpWidget(BlockCubsApp(services: services));
     await tester.pump();
 
     await tester.tap(find.text('Goals'));

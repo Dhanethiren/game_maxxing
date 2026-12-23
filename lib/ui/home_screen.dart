@@ -5,15 +5,16 @@ import 'package:material_ui/material_ui.dart';
 import '../app/app_scope.dart';
 import '../game/game_state.dart';
 import '../l10n/l10n.dart';
-import 'block_painter.dart';
+import 'cub_art.dart';
 import 'dialogs.dart';
+import 'game_icons.dart';
 import 'game_screen.dart';
 import 'journey_screen.dart';
 import 'spin_wheel.dart';
 import 'themes_screen.dart';
 import 'widgets.dart';
 
-/// Main menu, laid out like the genre leaders: brand on top, the two mode
+/// Main menu, laid out like the genre leaders: brand and mascots on top, the two mode
 /// buttons as the only big actions (in the thumb zone), and everything else as
 /// small icons along the bottom. It always fits on one screen, with sizes
 /// taken from the screen's own proportions.
@@ -120,8 +121,10 @@ class _HomeScreenState extends State<HomeScreen> {
     final w = min(maxWidth, 440 * s);
     // Proportions from the screen itself, clamped for tiny phones
     // and tablets.
-    final logo = (h * 0.16).clamp(64.0, 150.0);
-    final title = (w * 0.11).clamp(30.0, 50.0);
+    final title = min(w * 0.155, h * 0.1).clamp(38.0, 84.0);
+    // The mascots take what is left after everything that has a fixed size.
+    final rest = h * 0.91 - title * 1.2 - 325 * s;
+    final logo = min(h * 0.2, rest).clamp(44.0, 200.0);
     final buttonWidth = min(w - 48, 340 * s);
 
     return Center(
@@ -144,38 +147,27 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
             const Spacer(flex: 3),
-            _Logo(size: logo),
-            SizedBox(height: h * 0.025),
-            Text(
-              context.l10n.appTitle,
-              style: TextStyle(
-                fontSize: title,
-                height: 1,
-                fontWeight: FontWeight.w900,
-                letterSpacing: -0.5,
-                color: theme.text,
-                shadows: titleShadows(theme),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: GameLogo(size: title),
               ),
             ),
-            SizedBox(height: h * 0.014),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.emoji_events_rounded,
-                  color: const Color(0xFFF2C14E),
-                  size: 20 * s,
+            SizedBox(height: h * 0.02),
+            // Only the mascots are redrawn while they hop.
+            RepaintBoundary(child: _CubTrio(height: logo)),
+            SizedBox(height: h * 0.02),
+            HudPill(
+              icon: GameIcon.trophy,
+              child: Text(
+                '${p.bestScore}',
+                style: TextStyle(
+                  fontSize: 18 * s,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
                 ),
-                SizedBox(width: 6 * s),
-                Text(
-                  '${p.bestScore}',
-                  style: TextStyle(
-                    fontSize: 18 * s,
-                    fontWeight: FontWeight.w700,
-                    color: theme.textSoft,
-                  ),
-                ),
-              ],
+              ),
             ),
             const Spacer(flex: 4),
             SizedBox(
@@ -186,6 +178,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     : context.l10n.classic,
                 icon: Icons.play_arrow_rounded,
                 large: true,
+                color: const Color(0xFF2FA84F),
                 onPressed: () => _play(resume: p.hasSavedGame),
               ),
             ),
@@ -196,7 +189,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 label: context.l10n.journeyLevel(p.journeyLevel),
                 icon: Icons.map_rounded,
                 large: true,
-                outlined: true,
+                color: const Color(0xFFF7A11B),
                 onPressed: () => _open(const JourneyScreen()),
               ),
             ),
@@ -208,8 +201,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: Text(
                         context.l10n.newClassicGame,
                         style: TextStyle(
-                          color: theme.textSoft,
-                          fontSize: 14 * s,
+                          color: theme.text,
+                          fontSize: 15 * s,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     )
@@ -220,7 +214,7 @@ class _HomeScreenState extends State<HomeScreen> {
               children: [
                 Expanded(
                   child: _FeatureIcon(
-                    icon: Icons.redeem_rounded,
+                    icon: GameIcon.gift,
                     label: context.l10n.daily,
                     badge: p.claimableDailyDay() != null,
                     onTap: () => showDailyReward(context),
@@ -228,7 +222,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 Expanded(
                   child: _FeatureIcon(
-                    icon: Icons.donut_large_rounded,
+                    icon: GameIcon.wheel,
                     label: context.l10n.spin,
                     badge: p.freeSpinAvailable,
                     onTap: () => showDailySpin(context),
@@ -236,7 +230,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 Expanded(
                   child: _FeatureIcon(
-                    icon: Icons.flag_rounded,
+                    icon: GameIcon.target,
                     label: context.l10n.goals,
                     badge: false,
                     onTap: () => showGoals(context),
@@ -244,7 +238,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 Expanded(
                   child: _FeatureIcon(
-                    icon: Icons.palette_rounded,
+                    icon: GameIcon.palette,
                     label: context.l10n.themes,
                     badge: false,
                     onTap: () => _open(const ThemesScreen()),
@@ -260,7 +254,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-/// Small raised round icon with a label and an optional "ready" dot.
+/// Chunky picture button with a label and an optional "ready" dot.
 class _FeatureIcon extends StatelessWidget {
   const _FeatureIcon({
     required this.icon,
@@ -269,7 +263,7 @@ class _FeatureIcon extends StatelessWidget {
     required this.onTap,
   });
 
-  final IconData icon;
+  final GameIcon icon;
   final String label;
   final bool badge;
   final VoidCallback onTap;
@@ -279,7 +273,7 @@ class _FeatureIcon extends StatelessWidget {
     final app = AppScope.of(context);
     final theme = app.theme;
     final s = uiScale(context);
-    final size = 54 * s;
+    final size = 58 * s;
     return Semantics(
       button: true,
       label: label,
@@ -298,53 +292,46 @@ class _FeatureIcon extends StatelessWidget {
                   width: size,
                   height: size,
                   decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.white.withValues(
-                          alpha: theme.dark ? 0.18 : 0.98,
-                        ),
-                        theme.card.withValues(alpha: theme.dark ? 0.6 : 0.85),
-                      ],
-                    ),
+                    borderRadius: BorderRadius.circular(18 * s),
+                    color: theme.card,
                     border: Border.all(
-                      color: Colors.white.withValues(
-                        alpha: theme.dark ? 0.18 : 0.7,
-                      ),
+                      color: theme.dark
+                          ? shiftColor(theme.card, 0.14)
+                          : Colors.white,
+                      width: 3 * s,
                     ),
-                    boxShadow: liftShadow(theme.accent, strength: 0.6),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Color.lerp(theme.accent, theme.ink, 0.45)!,
+                        offset: Offset(0, 4 * s),
+                      ),
+                    ],
                   ),
-                  child: Icon(icon, color: theme.accent, size: 26 * s),
+                  child: Center(child: GameIconView(icon, size: 38 * s)),
                 ),
                 if (badge)
                   Positioned(
-                    right: 1,
-                    top: 1,
+                    right: -4 * s,
+                    top: -4 * s,
                     child: Container(
-                      width: 13 * s,
-                      height: 13 * s,
+                      width: 18 * s,
+                      height: 18 * s,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFEE6C4D),
+                        color: const Color(0xFFE53950),
                         shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 2),
+                        border: Border.all(color: Colors.white, width: 2.5),
                       ),
                     ),
                   ),
               ],
             ),
-            SizedBox(height: 6 * s),
+            SizedBox(height: 8 * s),
             FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
                 label,
                 maxLines: 1,
-                style: TextStyle(
-                  fontSize: 12.5 * s,
-                  fontWeight: FontWeight.w700,
-                  color: theme.textSoft,
-                ),
+                style: gameText(13.5 * s, ink: theme.ink, outline: 0.1),
               ),
             ),
           ],
@@ -354,19 +341,81 @@ class _FeatureIcon extends StatelessWidget {
   }
 }
 
-/// A small cluster of blocks that gently bobs: the game's logo.
-class _Logo extends StatefulWidget {
-  const _Logo({required this.size});
+/// The game's name in big toy letters, each in its own colour and tilt.
+class GameLogo extends StatelessWidget {
+  const GameLogo({super.key, required this.size});
+
+  static const name = 'Block Cubs';
+  static const _colors = [
+    Color(0xFFFFFFFF),
+    Color(0xFFFFFFFF),
+    Color(0xFFFFFFFF),
+    Color(0xFFFFFFFF),
+    Color(0xFFFFFFFF),
+    Color(0xFFFFFFFF),
+    Color(0xFFFFD23C),
+    Color(0xFFFFD23C),
+    Color(0xFFFFD23C),
+    Color(0xFFFFD23C),
+  ];
+
   final double size;
 
   @override
-  State<_Logo> createState() => _LogoState();
+  Widget build(BuildContext context) {
+    final ink = AppScope.of(context).theme.dark
+        ? const Color(0xFF6B35B8)
+        : AppScope.of(context).theme.ink;
+    return Semantics(
+      label: name,
+      header: true,
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < name.length; i++)
+            name[i] == ' '
+                ? SizedBox(width: size * 0.2)
+                : Transform.translate(
+                    // A gentle arch, with every other letter nudged.
+                    offset: Offset(
+                      0,
+                      size * 0.012 * (i - 4.5) * (i - 4.5) -
+                          size * (i.isEven ? 0.02 : -0.02),
+                    ),
+                    child: Transform.rotate(
+                      angle: (i - 4.5) * 0.026 + (i.isEven ? -0.03 : 0.03),
+                      child: Text(
+                        name[i],
+                        textScaler: TextScaler.noScaling,
+                        style: gameText(
+                          size,
+                          ink: ink,
+                          fill: _colors[i],
+                        ).copyWith(fontFamily: 'Fredoka'),
+                      ),
+                    ),
+                  ),
+        ],
+      ),
+    );
+  }
 }
 
-class _LogoState extends State<_Logo> with SingleTickerProviderStateMixin {
+/// Three cubs that take turns hopping: the game's mascots.
+class _CubTrio extends StatefulWidget {
+  const _CubTrio({required this.height});
+  final double height;
+
+  @override
+  State<_CubTrio> createState() => _CubTrioState();
+}
+
+class _CubTrioState extends State<_CubTrio>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: const Duration(seconds: 4),
+    duration: const Duration(milliseconds: 4200),
   )..repeat();
 
   @override
@@ -375,59 +424,56 @@ class _LogoState extends State<_Logo> with SingleTickerProviderStateMixin {
     super.dispose();
   }
 
+  Widget _cub(int i, double size, Color color, CubMood mood) {
+    final cub = CubView(size: size, color: color, mood: mood, blinkOffset: i);
+    return AnimatedBuilder(
+      animation: _c,
+      child: cub,
+      builder: (context, child) {
+        // Each cub gets a third of the cycle: squash, hop, land.
+        final t = ((_c.value * 3 - i) % 3).clamp(0.0, 1.0);
+        final asleep = mood == CubMood.asleep;
+        final hop = asleep ? 0.0 : sin(pi * t) * (t < 1 ? 1 : 0);
+        final breathe = sin(_c.value * 2 * pi * (asleep ? 1 : 2) + i);
+        final squash = 1 + 0.02 * breathe + 0.05 * hop;
+        return Transform.translate(
+          offset: Offset(0, -hop * size * 0.16),
+          child: Transform(
+            alignment: Alignment.bottomCenter,
+            transform: Matrix4.diagonal3Values(2 - squash, squash, 1),
+            child: child,
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final theme = AppScope.of(context).theme;
-    final dpr = MediaQuery.devicePixelRatioOf(context);
-    const cells = [
-      (0, 0, 0),
-      (0, 1, 0),
-      (1, 1, 4),
-      (1, 2, 2),
-      (2, 0, 1),
-      (2, 1, 3),
-      (2, 2, 6),
-    ];
-    return SizedBox.square(
-      dimension: widget.size,
-      child: AnimatedBuilder(
-        animation: _c,
-        builder: (context, _) => CustomPaint(
-          painter: _LogoPainter(cells, theme.blocks, _c.value, dpr),
-        ),
+    final blocks = AppScope.of(context).theme.blocks;
+    final h = widget.height, big = h * 0.72, small = h * 0.5;
+    return SizedBox(
+      height: h,
+      width: big + small * 2,
+      child: Stack(
+        alignment: Alignment.bottomCenter,
+        children: [
+          Positioned(
+            left: small * 0.1,
+            bottom: 0,
+            child: _cub(0, small, blocks[3], CubMood.awake),
+          ),
+          Positioned(
+            right: small * 0.1,
+            bottom: 0,
+            child: _cub(2, small, blocks[6], CubMood.asleep),
+          ),
+          Positioned(
+            bottom: 0,
+            child: _cub(1, big, CubArt.hero, CubMood.awake),
+          ),
+        ],
       ),
     );
   }
-}
-
-class _LogoPainter extends CustomPainter {
-  _LogoPainter(this.cells, this.colors, this.t, this.dpr);
-  final List<(int, int, int)> cells;
-  final List<Color> colors;
-  final double t;
-  final double dpr;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final cell = size.width / 3;
-    for (final (i, (r, c, k)) in cells.indexed) {
-      final bob = sin((t + i * 0.13) * 2 * pi) * cell * 0.05;
-      final gap = cell * 0.08;
-      BlockArt.draw(
-        canvas,
-        Rect.fromLTWH(
-          c * cell + gap / 2,
-          r * cell + gap / 2 + bob,
-          cell - gap,
-          cell - gap,
-        ),
-        colors[k],
-        dpr,
-        variant: i,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_LogoPainter old) => old.t != t || old.colors != colors;
 }

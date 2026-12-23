@@ -3,17 +3,18 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
-/// Draws the blocks as hand-crafted tiles: bevelled edges lit from the top
-/// left, a flat inset face, fine grain and hairline scratches, and small
-/// per-tile differences (tone, grain, bevel) so no two neighbours look
-/// machine-identical.
+import 'cub_art.dart';
+
+/// Draws the blocks as chunky vinyl toys: a rounded body lit from above, a
+/// thick darker base, a soft highlight and fine grain, with small per-tile
+/// differences so no two neighbours look machine-identical.
 ///
 /// Each (colour, size, variant) is drawn once into an image and reused, so
 /// the board stays smooth even on low-end phones.
 class BlockArt {
   static final _cache = <(int, int, int), ui.Image>{};
 
-  /// Number of hand-made variations per colour.
+  /// Number of variations per colour.
   static const variants = 4;
 
   static Color _shift(Color c, double lightness) {
@@ -27,104 +28,94 @@ class BlockArt {
   static void paint(Canvas canvas, Rect rect, Color base, [int variant = 0]) {
     final r = Random(variant * 7919 + base.toARGB32());
     final w = rect.width;
-    // Each variant has a slightly different tone and bevel depth.
-    final color = _shift(base, (r.nextDouble() - 0.5) * 0.045);
-    final bevel = w * (0.11 + r.nextDouble() * 0.025);
-    final outer = RRect.fromRectAndRadius(rect, Radius.circular(w * 0.15));
+    final color = _shift(base, (r.nextDouble() - 0.5) * 0.03);
+    final radius = Radius.circular(w * 0.25);
+    final outer = RRect.fromRectAndRadius(rect, radius);
+    final lip = w * 0.1;
+    final top = RRect.fromRectAndRadius(
+      Rect.fromLTRB(rect.left, rect.top, rect.right, rect.bottom - lip),
+      radius,
+    );
+    final warm = Color.lerp(color, const Color(0xFF5A1040), 0.34)!;
 
     canvas
       ..save()
-      ..clipRRect(outer);
-    canvas.drawRect(rect, Paint()..color = _shift(color, -0.10));
+      ..clipRRect(outer)
+      // The base: the toy's thick lower edge.
+      ..drawRect(rect, Paint()..color = warm)
+      ..drawRRect(
+        top,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            stops: const [0, 0.5, 1],
+            colors: [
+              Color.lerp(color, Colors.white, 0.34)!,
+              Color.lerp(color, Colors.white, 0.08)!,
+              color,
+            ],
+          ).createShader(top.outerRect),
+      );
 
-    // Four bevel faces, lit from the top left.
-    final l = rect.left, t = rect.top, rr = rect.right, b = rect.bottom;
-    void face(List<Offset> pts, double light) => canvas.drawPath(
-      Path()..addPolygon(pts, true),
-      Paint()..color = _shift(color, light),
+    // Soft highlight along the top edge.
+    final shine = RRect.fromRectAndCorners(
+      Rect.fromLTRB(
+        rect.left + w * 0.09,
+        rect.top + w * 0.06,
+        rect.right - w * 0.09,
+        rect.top + w * (0.3 + r.nextDouble() * 0.04),
+      ),
+      topLeft: Radius.circular(w * 0.18),
+      topRight: Radius.circular(w * 0.18),
+      bottomLeft: Radius.circular(w * 0.12),
+      bottomRight: Radius.circular(w * 0.12),
     );
-    face([
-      Offset(l, t),
-      Offset(rr, t),
-      Offset(rr - bevel, t + bevel),
-      Offset(l + bevel, t + bevel),
-    ], 0.12);
-    face([
-      Offset(l, t),
-      Offset(l + bevel, t + bevel),
-      Offset(l + bevel, b - bevel),
-      Offset(l, b),
-    ], 0.06);
-    face([
-      Offset(rr, t),
-      Offset(rr, b),
-      Offset(rr - bevel, b - bevel),
-      Offset(rr - bevel, t + bevel),
-    ], -0.07);
-    face([
-      Offset(l, b),
-      Offset(l + bevel, b - bevel),
-      Offset(rr - bevel, b - bevel),
-      Offset(rr, b),
-    ], -0.15);
-
-    // Flat inset face with a very gentle top-to-bottom shade.
-    final inner = rect.deflate(bevel);
     canvas.drawRRect(
-      RRect.fromRectAndRadius(inner, Radius.circular(w * 0.06)),
+      shine,
       Paint()
         ..shader = LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [_shift(color, 0.035), _shift(color, -0.02)],
-        ).createShader(inner),
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.white.withValues(alpha: 0.55),
+            Colors.white.withValues(alpha: 0.02),
+          ],
+        ).createShader(shine.outerRect),
     );
 
-    // Grain: fine light and dark speckles, like glazed clay.
+    // Grain: a matte, touchable surface instead of plain gradients.
     final speck = Paint();
-    final count = (w * w / 18).clamp(40, 900).toInt();
+    final count = (w * w / 26).clamp(30, 600).toInt();
     for (var i = 0; i < count; i++) {
       final dark = r.nextBool();
       speck.color = (dark ? Colors.black : Colors.white).withValues(
-        alpha: 0.025 + r.nextDouble() * (dark ? 0.04 : 0.06),
+        alpha: 0.02 + r.nextDouble() * 0.045,
       );
       final size = w * (0.006 + r.nextDouble() * 0.012);
       canvas.drawRect(
         Rect.fromLTWH(
-          l + r.nextDouble() * w,
-          t + r.nextDouble() * w,
+          rect.left + r.nextDouble() * w,
+          rect.top + r.nextDouble() * w,
           size,
           size,
         ),
         speck,
       );
     }
-    // A couple of faint hairline scratches on the face.
-    final scratch = Paint()
-      ..strokeWidth = w * 0.008
-      ..strokeCap = StrokeCap.round
-      ..color = Colors.white.withValues(alpha: 0.10);
-    for (var i = 0; i < 2; i++) {
-      final start =
-          inner.topLeft +
-          Offset(r.nextDouble() * inner.width, r.nextDouble() * inner.height);
-      final len = w * (0.08 + r.nextDouble() * 0.12);
-      final angle = -0.6 + r.nextDouble() * 0.5;
-      canvas.drawLine(
-        start,
-        start + Offset(cos(angle), sin(angle)) * len,
-        scratch,
-      );
-    }
     canvas.restore();
 
-    // Thin darker outline so tiles read crisply on light backgrounds.
+    // Thin darker outline so blocks read crisply on every board.
     canvas.drawRRect(
-      outer.deflate(w * 0.006),
+      outer.deflate(w * 0.01),
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = w * 0.012
-        ..color = _shift(color, -0.22).withValues(alpha: 0.35),
+        ..strokeWidth = w * 0.02
+        ..color = Color.lerp(
+          color,
+          const Color(0xFF2A0A2E),
+          0.55,
+        )!.withValues(alpha: 0.55),
     );
   }
 
@@ -186,6 +177,8 @@ class PieceArt extends StatelessWidget {
     required this.cellSize,
     this.opacity = 1,
     this.lift = 1,
+    this.face,
+    this.mood = CubMood.awake,
   });
 
   final List<(int, int)> cells;
@@ -196,6 +189,10 @@ class PieceArt extends StatelessWidget {
   /// Height of the soft shadow under the piece: 0 = none, 1 = resting in the
   /// tray, 2 = picked up.
   final double lift;
+
+  /// The cell with the cub's face, if any.
+  final (int, int)? face;
+  final CubMood mood;
 
   @override
   Widget build(BuildContext context) {
@@ -213,6 +210,8 @@ class PieceArt extends StatelessWidget {
         opacity,
         MediaQuery.devicePixelRatioOf(context),
         lift,
+        face,
+        mood,
       ),
     );
   }
@@ -226,6 +225,8 @@ class _PiecePainter extends CustomPainter {
     this.opacity,
     this.dpr,
     this.lift,
+    this.face,
+    this.mood,
   );
 
   final List<(int, int)> cells;
@@ -234,6 +235,8 @@ class _PiecePainter extends CustomPainter {
   final double opacity;
   final double dpr;
   final double lift;
+  final (int, int)? face;
+  final CubMood mood;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -251,11 +254,23 @@ class _PiecePainter extends CustomPainter {
               cell - gap,
               cell - gap,
             ),
-            Radius.circular(cell * 0.22),
+            Radius.circular(cell * 0.25),
           ),
           shadow,
         );
       }
+    }
+    if (face case (final r, final c)) {
+      CubArt.ears(
+        canvas,
+        Rect.fromLTWH(
+          c * cell + gap / 2,
+          r * cell + gap / 2,
+          cell - gap,
+          cell - gap,
+        ),
+        color,
+      );
     }
     for (final (r, c) in cells) {
       BlockArt.draw(
@@ -272,6 +287,20 @@ class _PiecePainter extends CustomPainter {
         variant: BlockArt.variantFor(r, c),
       );
     }
+    if (face case (final r, final c)) {
+      CubArt.drawFace(
+        canvas,
+        Rect.fromLTWH(
+          c * cell + gap / 2,
+          r * cell + gap / 2,
+          cell - gap,
+          cell - gap,
+        ),
+        mood,
+        dpr,
+        opacity: opacity,
+      );
+    }
   }
 
   @override
@@ -280,5 +309,7 @@ class _PiecePainter extends CustomPainter {
       old.cell != cell ||
       old.opacity != opacity ||
       old.lift != lift ||
+      old.face != face ||
+      old.mood != mood ||
       old.cells != cells;
 }

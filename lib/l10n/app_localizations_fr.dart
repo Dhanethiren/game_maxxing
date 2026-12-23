@@ -10,7 +10,7 @@ class L10nFr extends L10n {
   L10nFr([String locale = 'fr']) : super(locale);
 
   @override
-  String get appTitle => 'Calm Grid';
+  String get appTitle => 'Block Cubs';
 
   @override
   String get close => 'Fermer';
@@ -112,7 +112,7 @@ class L10nFr extends L10n {
   String get privacyOptions => 'Options de confidentialité';
 
   @override
-  String get rateGame => 'Noter Calm Grid';
+  String get rateGame => 'Noter Block Cubs';
 
   @override
   String dayStreak(int days) {
@@ -360,6 +360,9 @@ class L10nFr extends L10n {
   String get inUse => 'Utilisé';
 
   @override
+  String get free => 'Gratuit';
+
+  @override
   String get use => 'Utiliser';
 
   @override
@@ -543,7 +546,7 @@ class L10nFr extends L10n {
   String get achStreak7Desc => 'Venez jouer 7 jours d\'affilée';
 
   @override
-  String get couldNotStart => 'Calm Grid n\'a pas pu démarrer :';
+  String get couldNotStart => 'Block Cubs n\'a pas pu démarrer :';
 
   @override
   String get somethingWrong =>

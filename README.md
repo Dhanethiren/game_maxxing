@@ -1,4 +1,4 @@
-# Calm Grid
+# Block Cubs
 
 A calm, no-timer block puzzle made to help people unwind. Drag pieces onto an
 8×8 grid and fill rows or columns to clear them.
@@ -6,7 +6,7 @@ A calm, no-timer block puzzle made to help people unwind. Drag pieces onto an
 **Features**
 - **Two modes**:
   - **Classic**: endless, chase your best score.
-  - **Journey**: levels with score or gem goals, pre-built boards, 1–3 stars
+  - **Journey**: a road map from level 1 at the bottom upwards, score or gem goals, 1–3 stars
     and a win-streak bonus.
 - **Home screen**: Classic and Journey buttons, best score, level, coins, the
   daily reward, the daily spin and today's goals.
@@ -18,7 +18,7 @@ A calm, no-timer block puzzle made to help people unwind. Drag pieces onto an
   - a daily spin wheel,
   - 3 daily goals,
   - levels and XP,
-  - coins and 6 unlockable colour themes,
+  - coins and 6 painted themes (3 free, 3 to unlock),
   - auto-saving after every move.
 - **Ads**:
   - opt-in rewarded ads for revive, double coins, double daily reward, an
@@ -55,7 +55,7 @@ lib/
   l10n/                      translations: app_<language>.arb (11 languages) + helpers
 assets/sounds/               generated sound effects and music
 tool/sound/                  sound engine + sounds.config.js, renderer, checker, Sound Studio page
-tool/generate_icons.py       draws the app icon and store graphics (Pillow)
+tool/generate_icons.js       draws the app icon and store graphics (Playwright)
 tool/preflight.py            release checklist: run before every Play upload
 store/                       Play Store icon, feature graphic and screenshots
 docs/PLAY_STORE.md           policy audit, launch steps, form answers, legal risk
@@ -128,7 +128,7 @@ python3 tool/preflight.py
    * Create a GDPR consent message in AdMob → *Privacy & messaging*. The code
      already shows it.
    * Never tap your own live ads. Add your phone as a test device.
-2. **Package name:** `com.gamemaxxing.calm_grid` (in
+2. **Package name:** `com.gamemaxxing.block_cubs` (in
    `android/app/build.gradle.kts`). It can't be changed after the first upload,
    so change it now if you want a different one.
 3. **Upload key:** create it once and keep it safe. If you lose it, you can't
@@ -151,7 +151,7 @@ python3 tool/preflight.py
    The output is `build/app/outputs/bundle/release/app-release.aab`. Keep a
    copy of `build/debug-info` for every release: `flutter symbolize` needs
    it to turn crash reports back into readable stack traces.
-5. **App icon:** already drawn by `tool/generate_icons.py` (adaptive icon
+5. **App icon:** already drawn by `tool/generate_icons.js` (adaptive icon
    plus the 512 px store icon).
 6. **Play Console forms:**
    * *Ads:* yes, contains ads.

@@ -64,7 +64,7 @@ icon = os.path.join(ROOT, 'android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.p
 with open(icon, 'rb') as f:
     md5 = hashlib.md5(f.read()).hexdigest()
 check('App icon is not the Flutter default', md5 != FLUTTER_DEFAULT_ICON_MD5,
-      'Run python3 tool/generate_icons.py')
+      'Run node tool/generate_icons.js')
 check('Adaptive icon present', os.path.exists(os.path.join(
     ROOT, 'android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml')))
 

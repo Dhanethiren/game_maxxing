@@ -34,6 +34,17 @@ class Piece {
   int get cols => cells.map((c) => c.col).reduce(max) + 1;
   int get size => cells.length;
 
+  /// The cell that carries the cub's face: the most central one with nothing
+  /// above it, so its ears always have room.
+  Cell get faceCell {
+    final midR = (rows - 1) / 2, midC = (cols - 1) / 2;
+    double distance(Cell c) =>
+        (c.row - midR) * (c.row - midR) + (c.col - midC) * (c.col - midC);
+    return cells
+        .where((c) => !cells.contains(Cell(c.row - 1, c.col)))
+        .reduce((a, b) => distance(b) < distance(a) ? b : a);
+  }
+
   Map<String, dynamic> toJson() => {
     'c': [
       for (final c in cells) [c.row, c.col],

@@ -1,4 +1,4 @@
-package com.gamemaxxing.calm_grid
+package com.gamemaxxing.block_cubs
 
 import android.app.ActivityManager
 import android.app.AlertDialog
@@ -26,7 +26,7 @@ class MainActivity : FlutterActivity() {
     private fun collectCrashReport(): String? {
         val parts = mutableListOf<String>()
 
-        val file = File(filesDir, CalmGridApplication.CRASH_FILE)
+        val file = File(filesDir, BlockCubsApplication.CRASH_FILE)
         if (file.exists()) {
             parts += file.readText()
             file.delete()
@@ -67,7 +67,7 @@ class MainActivity : FlutterActivity() {
             setPadding(48, 24, 48, 24)
         }
         AlertDialog.Builder(this)
-            .setTitle("Calm Grid closed unexpectedly last time")
+            .setTitle("Block Cubs closed unexpectedly last time")
             .setView(ScrollView(this).apply { addView(text) })
             .setPositiveButton("Share report") { _, _ ->
                 val send = Intent(Intent.ACTION_SEND).apply {

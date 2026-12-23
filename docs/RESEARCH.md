@@ -1,13 +1,13 @@
 # Design research: lessons from famous casual games
 
-The design of Calm Grid is based **only on famous, chart-topping casual
+The design of Block Cubs is based **only on famous, chart-topping casual
 games**. Each lesson below names the game it comes from and how we applied it.
 Wherever possible the sources are the games' own store listings, developer
 statements, or major trade press covering those games.
 
 | Game | Why it counts |
 |---|---|
-| **Block Blast!** (Hungry Studio) | Most downloaded game of 2025 (about 356M installs, AppMagic). The closest relative to Calm Grid. |
+| **Block Blast!** (Hungry Studio) | Most downloaded game of 2025 (about 356M installs, AppMagic). The closest relative to Block Cubs. |
 | **Royal Match** (Dream Games) | Top-grossing mobile game of 2025 (about $1.37B, AppMagic). |
 | **Candy Crush Saga** (King) | The longest-running top-grossing casual puzzle game. |
 | **Woodoku** (Tripledot) | One of the most popular "calm" block puzzles. |
@@ -102,5 +102,5 @@ Block Blast and Woodoku run on a huge range of devices, and so must we:
 
 These sources describe *what* famous games do, not exact numbers behind it.
 Store listings and reviews change over time, and several design write-ups are
-third-party analyses. Once Calm Grid is live, tune the ad limits and rewards
+third-party analyses. Once Block Cubs is live, tune the ad limits and rewards
 against its own retention data, with D7 retention as the guardrail.

@@ -15,7 +15,9 @@ import '../services/achievements.dart';
 import '../services/progression.dart';
 import 'block_painter.dart';
 import 'board_painter.dart';
+import 'cub_art.dart';
 import 'dialogs.dart';
+import 'game_icons.dart';
 import 'effects.dart';
 import 'widgets.dart';
 
@@ -93,6 +95,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   bool _prewarmed = false;
   Timer? _reviewTimer;
   Map<Cell, int> _clearing = {};
+  Set<Cell> _wokenCubs = const {};
   Cell? _clearOrigin;
   Set<Cell> _settling = {};
   double _shakeAmp = 0;
@@ -219,6 +222,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
             c,
       ];
       _clearing = e.clearedColors;
+      _wokenCubs = e.wokenCubs;
       _clearOrigin = e.origin;
       _clearAnim.forward(from: 0);
       app.sound.clear(lines: e.lines, combo: e.combo, perfect: e.perfect);
@@ -909,6 +913,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       },
       child: Scaffold(
         body: ThemedBackground(
+          quiet: true,
           child: SafeArea(
             child: Stack(
               key: _stackKey,
@@ -1055,25 +1060,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                     duration: const Duration(milliseconds: 450),
                     builder: (context, v, _) => Text(
                       '${v.round()}',
-                      style: TextStyle(
-                        fontSize: 38 * s,
-                        height: 1.1,
-                        fontWeight: FontWeight.w900,
-                        color: theme.text,
-                        shadows: [
-                          Shadow(
-                            color: Colors.white.withValues(
-                              alpha: theme.dark ? 0.15 : 0.9,
-                            ),
-                            offset: const Offset(0, 1.5),
-                          ),
-                          Shadow(
-                            color: theme.accent.withValues(alpha: 0.25),
-                            offset: const Offset(0, 4),
-                            blurRadius: 8,
-                          ),
-                        ],
-                      ),
+                      style: gameText(40 * s, ink: theme.ink),
                     ),
                   ),
                   if (_journey)
@@ -1082,27 +1069,24 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
-                          Icons.emoji_events_rounded,
-                          size: 15 * s,
-                          color: const Color(0xFFF2C14E),
-                        ),
+                        GameIconView(GameIcon.trophy, size: 19 * s),
                         SizedBox(width: 4 * s),
                         if (_beatBest && game.bestBefore! > 0)
                           Text(
                             context.l10n.newBest,
                             style: TextStyle(
-                              fontSize: 14 * s,
-                              fontWeight: FontWeight.w800,
-                              color: theme.accent,
+                              fontSize: 16 * s,
+                              fontWeight: FontWeight.w700,
+                              color: theme.text,
                             ),
                           )
                         else
                           Text(
                             '${max(app.profile.bestScore, game.score)}',
                             style: TextStyle(
-                              fontSize: 14 * s,
-                              color: theme.textSoft,
+                              fontSize: 16 * s,
+                              fontWeight: FontWeight.w700,
+                              color: theme.text,
                             ),
                           ),
                       ],
@@ -1119,11 +1103,10 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                     children: [
                       Text(
                         '×${game.combo}',
-                        style: TextStyle(
-                          fontSize: 20 * s,
-                          height: 1.1,
-                          fontWeight: FontWeight.w900,
-                          color: theme.accent,
+                        style: gameText(
+                          22 * s,
+                          ink: theme.ink,
+                          fill: const Color(0xFFFFD23C),
                         ),
                       ),
                       SizedBox(height: 3 * s),
@@ -1139,7 +1122,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                               height: 6 * s,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: theme.accent.withValues(
+                                color: theme.text.withValues(
                                   alpha: i < game.comboMovesLeft ? 1 : 0.22,
                                 ),
                               ),
@@ -1170,7 +1153,11 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
           children: [
             Text(
               '${context.l10n.levelLabel(level.number)}  ·  ',
-              style: TextStyle(fontSize: 14 * s, color: theme.textSoft),
+              style: TextStyle(
+                fontSize: 15 * s,
+                fontWeight: FontWeight.w700,
+                color: theme.text,
+              ),
             ),
             if (gems) ...[
               CustomPaint(
@@ -1182,7 +1169,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
             Text(
               '$done / ${level.target}',
               style: TextStyle(
-                fontSize: 14 * s,
+                fontSize: 15 * s,
                 fontWeight: FontWeight.w700,
                 color: theme.text,
               ),
@@ -1190,20 +1177,14 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
           ],
         ),
         SizedBox(height: 4 * s),
-        SizedBox(
-          width: 120 * s,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(end: game.goalProgress),
-              duration: const Duration(milliseconds: 400),
-              builder: (context, v, _) => LinearProgressIndicator(
-                value: v,
-                minHeight: 6 * s,
-                backgroundColor: theme.textSoft.withValues(alpha: 0.22),
-                color: gems ? const Color(0xFF5BC8F5) : theme.accent,
-              ),
-            ),
+        TweenAnimationBuilder<double>(
+          tween: Tween(end: game.goalProgress),
+          duration: const Duration(milliseconds: 400),
+          builder: (context, v, _) => ToyProgress(
+            value: v,
+            width: 150 * s,
+            height: 13 * s,
+            color: gems ? const Color(0xFF38B6F0) : const Color(0xFF43C463),
           ),
         ),
       ],
@@ -1227,6 +1208,8 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       settling: _settling,
       settleProgress: _settleAnim.isAnimating ? _settleAnim.value : 1,
       gems: game.gems,
+      cubs: game.cubs,
+      wokenCubs: _wokenCubs,
       sweepRows: _sweepRows,
       sweepCols: _sweepCols,
       lossProgress: _lossAnim.value,
@@ -1244,8 +1227,18 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
         children: [
           DecoratedBox(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(side * 0.04),
-              boxShadow: liftShadow(app.theme.accent, strength: 1.3),
+              borderRadius: BorderRadius.circular(side * 0.048),
+              boxShadow: [
+                BoxShadow(
+                  color: shiftColor(app.theme.board, -0.3),
+                  offset: Offset(0, side * 0.016),
+                ),
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.2),
+                  blurRadius: 20,
+                  offset: Offset(0, side * 0.035),
+                ),
+              ],
             ),
             child: RepaintBoundary(
               child: CustomPaint(
@@ -1273,8 +1266,10 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
               sub: praise.combo >= 2
                   ? context.l10n.comboSub(praise.combo)
                   : null,
-              color: app.theme.accent,
-              outline: app.theme.dark ? app.theme.backgroundTop : Colors.white,
+              color: praise.lines >= 3 || praise.perfect
+                  ? const Color(0xFFFFD23C)
+                  : Colors.white,
+              outline: app.theme.ink,
               // Bigger words for bigger clears: 4 lines and up grow to 40.
               fontSize:
                   (praise.perfect
@@ -1350,10 +1345,15 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                 child: AnimatedOpacity(
                   duration: const Duration(milliseconds: 200),
                   opacity: fits ? 1 : 0.35,
-                  child: PieceArt(
-                    cells: [for (final c in piece.cells) (c.row, c.col)],
-                    color: app.theme.blocks[piece.colorIndex],
-                    cellSize: trayCell,
+                  child: Blinking(
+                    offset: index,
+                    builder: (_, closed) => PieceArt(
+                      cells: [for (final c in piece.cells) (c.row, c.col)],
+                      color: app.theme.blocks[piece.colorIndex],
+                      cellSize: trayCell,
+                      face: (piece.faceCell.row, piece.faceCell.col),
+                      mood: closed ? CubMood.blink : CubMood.awake,
+                    ),
                   ),
                 ),
               ),
@@ -1410,6 +1410,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
             color: app.theme.blocks[piece.colorIndex],
             cellSize: cell,
             lift: 2,
+            face: (piece.faceCell.row, piece.faceCell.col),
           ),
         ),
       ),
@@ -1452,9 +1453,9 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
         child: Text(
           context.l10n.dragHint,
           style: TextStyle(
-            fontSize: 16 * s,
-            color: app.theme.textSoft,
-            fontWeight: FontWeight.w600,
+            fontSize: 17 * s,
+            color: app.theme.text,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),
@@ -1473,7 +1474,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       _ => l.doubleCoinsQuick,
     };
     return Container(
-      color: Colors.black.withValues(alpha: 0.25),
+      color: const Color(0xFF1C0F33).withValues(alpha: 0.55),
       child: Center(
         child: SingleChildScrollView(
           padding: EdgeInsets.all(20 * s),
@@ -1485,24 +1486,21 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
               curve: Curves.easeOutBack,
               builder: (context, v, child) =>
                   Transform.scale(scale: v, child: child),
-              child: Panel(
-                solid: true,
-                padding: EdgeInsets.fromLTRB(22 * s, 26 * s, 22 * s, 20 * s),
+              child: RibbonPanel(
+                title: _journey && _levelWon
+                    ? l.levelComplete(game.level!.number)
+                    : l.noMoreMoves,
+                color: _levelWon || _newBest ? const Color(0xFF2FA84F) : null,
+                hero: PeekingCub(
+                  color: CubArt.hero,
+                  mood: _levelWon || _newBest ? CubMood.joy : CubMood.asleep,
+                ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (_journey)
                       ..._levelResultHeader(s)
                     else ...[
-                      Text(
-                        l.noMoreMoves,
-                        style: TextStyle(
-                          fontSize: 28 * s,
-                          fontWeight: FontWeight.w800,
-                          color: theme.text,
-                        ),
-                      ),
-                      SizedBox(height: 4 * s),
                       Text(
                         _newBest ? l.newBest : l.wellPlayed,
                         style: TextStyle(
@@ -1520,10 +1518,11 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                         curve: Curves.easeOutCubic,
                         builder: (context, v, _) => Text(
                           '${v.round()}',
-                          style: TextStyle(
-                            fontSize: 54 * s,
-                            fontWeight: FontWeight.w900,
-                            color: theme.accent,
+                          style: gameText(
+                            58 * s,
+                            ink: theme.ink,
+                            fill: const Color(0xFFFFD23C),
+                            outline: 0.055,
                           ),
                         ),
                       ),
@@ -1545,11 +1544,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(
-                            Icons.circle,
-                            color: const Color(0xFFF2C14E),
-                            size: 20 * s,
-                          ),
+                          GameIconView(GameIcon.coin, size: 32 * s),
                           SizedBox(width: 6 * s),
                           Text(
                             '+${_coinsDoubled ? _coinsEarned * 2 : _coinsEarned}',
@@ -1596,6 +1591,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                       SoftButton(
                         minWidth: 230,
                         label: l.nextLevel,
+                        color: const Color(0xFF2FA84F),
                         icon: Icons.arrow_forward_rounded,
                         large: true,
                         onPressed: _nextLevel,
@@ -1604,6 +1600,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                       SoftButton(
                         minWidth: 230,
                         label: l.tryAgain,
+                        color: const Color(0xFF2FA84F),
                         icon: Icons.replay_rounded,
                         large: true,
                         onPressed: _playAgain,
@@ -1630,18 +1627,6 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     final theme = app.theme;
     final level = game.level!;
     return [
-      Text(
-        _levelWon
-            ? context.l10n.levelComplete(level.number)
-            : context.l10n.noMoreMoves,
-        textAlign: TextAlign.center,
-        style: TextStyle(
-          fontSize: 26 * s,
-          fontWeight: FontWeight.w800,
-          color: theme.text,
-        ),
-      ),
-      SizedBox(height: 10 * s),
       if (_levelWon)
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -1653,12 +1638,9 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                 curve: Curves.elasticOut,
                 builder: (context, v, _) => Transform.scale(
                   scale: i < _stars ? v : 1,
-                  child: Icon(
-                    Icons.star_rounded,
-                    size: (i == 1 ? 58 : 46) * s,
-                    color: i < _stars
-                        ? const Color(0xFFF2C14E)
-                        : theme.emptyCell,
+                  child: GameIconView(
+                    i < _stars ? GameIcon.star : GameIcon.starEmpty,
+                    size: (i == 1 ? 76 : 58) * s,
                   ),
                 ),
               ),
@@ -1737,7 +1719,7 @@ class _NoMovesBanner extends StatelessWidget {
             context.l10n.noMoreMoves,
             style: TextStyle(
               fontSize: fontSize,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
               color: color,
             ),
           ),

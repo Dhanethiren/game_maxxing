@@ -1,10 +1,10 @@
 import 'dart:math';
 
-import 'package:calm_grid/ads/ad_service.dart';
-import 'package:calm_grid/game/game_state.dart';
-import 'package:calm_grid/services/pacing.dart';
-import 'package:calm_grid/services/player_profile.dart';
-import 'package:calm_grid/services/reward_offers.dart';
+import 'package:block_cubs/ads/ad_service.dart';
+import 'package:block_cubs/game/game_state.dart';
+import 'package:block_cubs/services/pacing.dart';
+import 'package:block_cubs/services/player_profile.dart';
+import 'package:block_cubs/services/reward_offers.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Runs [n] answers from a simulated player who says yes to style s with

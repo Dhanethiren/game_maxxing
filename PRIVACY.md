@@ -1,8 +1,8 @@
-# Privacy Policy: Calm Grid
+# Privacy Policy: Block Cubs
 
 _Last updated: [DATE]_
 
-This policy describes how **Calm Grid** ("the app"), published by **[YOUR NAME
+This policy describes how **Block Cubs** ("the app"), published by **[YOUR NAME
 OR STUDIO]**, handles information.
 
 ## What the app stores on your device

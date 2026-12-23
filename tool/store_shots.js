@@ -6,7 +6,8 @@
  *   node tool/store_shots.js            # every set (about 2 minutes)
  *   node tool/store_shots.js phone      # one set
  *   node tool/store_shots.js check out/ # results, revive and pause screens,
- *                                       # in a light and a dark theme
+ *                                       # themes, map, spin, small and wide
+ *   node tool/store_shots.js check out/ '^t_|map'   # only matching names
  *
  * Needs Playwright with Chromium. Order matters: stores show the first
  * images most, so gameplay comes first.
@@ -40,11 +41,12 @@ const save = (rows, tray, extra) => JSON.stringify({
 const PLAY = save(
   ['........', '.....2..', '....22..', '1...2.55', '11.33.5.', '01.3346.', '0044.466', '00.41166'],
   [piece(['##', '##'], 0), piece(['#..', '###'], 3), piece(['###'], 5)],
+  { cubs: [[1, 5], [3, 0], [4, 3], [5, 6], [6, 1], [7, 5], [3, 6]] },
 );
 const OCEAN = save(
   ['........', '..4.....', '.44...1.', '.4..5511', '22.6651.', '2.36.00.', '233.4400', '.35544.1'],
   [piece(['#', '#', '#'], 6), piece(['##', '#.'], 3), piece(['.#.', '###'], 2)],
-  { score: 2460 },
+  { score: 2460, cubs: [[1, 2], [2, 6], [4, 0], [4, 4], [6, 4], [7, 2], [5, 5]] },
 );
 // Nothing in the tray fits. `revives: 1` skips the revive pop-up.
 const FULL = ['0.1.2.3.', '.4.5.6.0', '1.2.3.4.', '.5.6.0.1', '2.3.4.5.', '.6.0.1.2', '3.4.5.6.', '.0.1.2.3'];
@@ -81,6 +83,27 @@ const CHECK = ['dawn', 'night'].flatMap((theme) => [
   { name: `${theme}_settings`, data: { theme }, go: button(/Settings/) },
 ]);
 
+// Every theme's home and board, small phones, and the map in each land.
+for (const theme of ['dawn', 'ocean', 'forest', 'sunset', 'night', 'sakura']) {
+  const own = { theme, ownedThemes: 'dawn,ocean,forest,sunset,night,sakura' };
+  CHECK.push({ name: `t_${theme}_home`, data: own, go: async () => {} });
+  CHECK.push({ name: `t_${theme}_game`, data: { ...own, savedGame: PLAY }, go: button(/Continue Classic/) });
+}
+const stars = JSON.stringify(Object.fromEntries([...Array(70)].map((_, i) => [i + 1, 1 + (i * 5) % 3])));
+for (const level of [1, 6, 11, 21, 31, 41, 51]) {
+  CHECK.push({ name: `map_${level}`, data: { journeyLevel: level, journeyStars: stars, journeyWinStreak: level > 20 ? 3 : 0 }, go: button(/Journey/) });
+}
+CHECK.push({ name: 'spin_won', data: {}, go: async (p) => { await button(/^Spin/)(p); await p.getByRole('button', { name: /^Spin/ }).last().click(); await p.waitForTimeout(4700); } });
+CHECK.push({ name: 'themes', data: {}, go: button(/Themes/) });
+const SMALL = { w: 320, h: 568, dpr: 1 }, WIDE = { w: 1100, h: 700, dpr: 1 };
+for (const [k, set] of [['small', SMALL], ['wide', WIDE]]) {
+  CHECK.push({ name: `${k}_home`, set, data: { savedGame: PLAY }, go: async () => {} });
+  CHECK.push({ name: `${k}_game`, set, data: { savedGame: PLAY }, go: button(/Continue Classic/) });
+  CHECK.push({ name: `${k}_map`, set, data: {}, go: button(/Journey/) });
+  CHECK.push({ name: `${k}_spin`, set, data: {}, go: button(/^Spin/) });
+  CHECK.push({ name: `${k}_daily`, set, data: {}, go: button(/Daily/) });
+}
+
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json' };
 function serve() {
   return http.createServer((q, r) => {
@@ -94,13 +117,13 @@ function serve() {
 }
 
 (async () => {
-  const [which, checkDir] = process.argv.slice(2);
+  const [which, checkDir, only] = process.argv.slice(2);
   const srv = serve();
   await new Promise((ok) => srv.once('listening', ok));
   const url = `http://127.0.0.1:${srv.address().port}/`;
   const browser = await chromium.launch();
   const jobs = which === 'check'
-    ? CHECK.map((s) => ({ ...s, set: { w: 390, h: 760, dpr: 1 }, file: path.join(checkDir || 'build/shots', `${s.name}.png`) }))
+    ? CHECK.filter((s) => !only || new RegExp(only).test(s.name)).map((s) => ({ set: { w: 390, h: 760, dpr: 1 }, ...s, file: path.join(checkDir || 'build/shots', `${s.name}.png`) }))
     : Object.entries(SETS).filter(([k]) => !which || k === which)
         .flatMap(([, set]) => STORE.map((s) => ({ ...s, set, file: path.join(repo, set.dir, `${set.prefix}_${s.name}.png`) })));
   let failed = 0;

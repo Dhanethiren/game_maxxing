@@ -3,6 +3,8 @@ import 'dart:math';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'widgets.dart';
+
 class _Particle {
   _Particle(this.pos, this.vel, this.color, this.size, this.life, this.spin);
   Offset pos;
@@ -161,17 +163,14 @@ class _EffectsPainter extends CustomPainter {
       final tp = TextPainter(
         text: TextSpan(
           text: t.text,
-          style: TextStyle(
-            fontSize: t.fontSize * pop,
-            fontWeight: FontWeight.w800,
-            color: t.color.withValues(alpha: alpha.clamp(0, 1)),
-            shadows: [
-              Shadow(
-                color: Colors.black.withValues(alpha: 0.18 * alpha.clamp(0, 1)),
-                blurRadius: 4,
-                offset: const Offset(0, 1.5),
-              ),
-            ],
+          style: gameText(
+            t.fontSize * pop,
+            ink: Color.lerp(
+              t.color,
+              const Color(0xFF1C1230),
+              0.55,
+            )!.withValues(alpha: alpha.clamp(0, 1)),
+            fill: Colors.white.withValues(alpha: alpha.clamp(0, 1)),
           ),
         ),
         textDirection: TextDirection.ltr,

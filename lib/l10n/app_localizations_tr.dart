@@ -10,7 +10,7 @@ class L10nTr extends L10n {
   L10nTr([String locale = 'tr']) : super(locale);
 
   @override
-  String get appTitle => 'Calm Grid';
+  String get appTitle => 'Block Cubs';
 
   @override
   String get close => 'Kapat';
@@ -111,7 +111,7 @@ class L10nTr extends L10n {
   String get privacyOptions => 'Gizlilik seçenekleri';
 
   @override
-  String get rateGame => 'Calm Grid\'i değerlendir';
+  String get rateGame => 'Block Cubs\'i değerlendir';
 
   @override
   String dayStreak(int days) {
@@ -347,6 +347,9 @@ class L10nTr extends L10n {
   String get inUse => 'Kullanımda';
 
   @override
+  String get free => 'Ücretsiz';
+
+  @override
   String get use => 'Kullan';
 
   @override
@@ -506,7 +509,7 @@ class L10nTr extends L10n {
   String get achStreak7Desc => '7 gün üst üste giriş yap';
 
   @override
-  String get couldNotStart => 'Calm Grid başlatılamadı:';
+  String get couldNotStart => 'Block Cubs başlatılamadı:';
 
   @override
   String get somethingWrong =>

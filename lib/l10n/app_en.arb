@@ -1,7 +1,7 @@
 {
   "@@locale": "en",
 
-  "appTitle": "Calm Grid",
+  "appTitle": "Block Cubs",
   "@appTitle": {"description": "Game name. Keep it as is in every language."},
   "close": "Close",
   "back": "Back",
@@ -39,7 +39,7 @@
   "music": "Music",
   "vibrate": "Vibrate",
   "privacyOptions": "Privacy options",
-  "rateGame": "Rate Calm Grid",
+  "rateGame": "Rate Block Cubs",
 
   "dayStreak": "{days, plural, =1{1-day streak} other{{days}-day streak}}",
   "@dayStreak": {"placeholders": {"days": {"type": "int"}}},
@@ -134,6 +134,7 @@
   "@freeCoinsOffer": {"placeholders": {"coins": {"type": "int"}, "left": {"type": "int"}}},
   "freeCoinsTomorrow": "Free coins are back tomorrow",
   "inUse": "In use",
+  "free": "Free",
   "use": "Use",
   "themeDawn": "Lavender Dawn",
   "themeOcean": "Ocean Calm",
@@ -194,6 +195,6 @@
   "achStreak7": "Daily habit",
   "achStreak7Desc": "Reach a 7-day login streak",
 
-  "couldNotStart": "Calm Grid could not start:",
+  "couldNotStart": "Block Cubs could not start:",
   "somethingWrong": "Something went wrong (screenshot this for the developer)"
 }

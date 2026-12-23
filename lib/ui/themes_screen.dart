@@ -4,7 +4,10 @@ import '../app/app_scope.dart';
 import '../l10n/l10n.dart';
 import '../audio/sound_service.dart';
 import 'block_painter.dart';
+import 'cub_art.dart';
+import 'game_icons.dart';
 import 'game_theme.dart';
+import 'scenery.dart';
 import 'widgets.dart';
 
 /// Theme shop: spend coins on new colour themes, or watch an ad for coins.
@@ -43,16 +46,11 @@ class ThemesScreen extends StatelessWidget {
                             tooltip: context.l10n.back,
                             onPressed: () => Navigator.of(context).pop(),
                           ),
-                          SizedBox(width: 12 * s),
-                          Text(
-                            context.l10n.themes,
-                            style: TextStyle(
-                              fontSize: 26 * s,
-                              fontWeight: FontWeight.w800,
-                              color: theme.text,
+                          Expanded(
+                            child: Center(
+                              child: RibbonTitle(context.l10n.themes),
                             ),
                           ),
-                          const Spacer(),
                           const CoinChip(),
                         ],
                       ),
@@ -64,6 +62,8 @@ class ThemesScreen extends StatelessWidget {
                       child: Panel(
                         child: Row(
                           children: [
+                            GameIconView(GameIcon.coin, size: 40 * s),
+                            SizedBox(width: 10 * s),
                             Expanded(
                               child: Text(
                                 freeLeft > 0
@@ -144,64 +144,97 @@ class _ThemeCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20 * s),
-        border: Border.all(
-          color: selected ? app.theme.accent : Colors.transparent,
-          width: 3,
-        ),
+        color: selected ? const Color(0xFFFFC928) : Colors.white,
+        borderRadius: BorderRadius.circular(24 * s),
+        boxShadow: [
+          BoxShadow(
+            color: selected
+                ? const Color(0xFFB86400)
+                : Color.lerp(app.theme.accent, app.theme.ink, 0.45)!,
+            offset: Offset(0, 5 * s),
+          ),
+        ],
       ),
+      padding: EdgeInsets.all(4 * s),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(17 * s),
-        child: DecoratedBox(
-          decoration: t.background,
-          child: Padding(
-            padding: EdgeInsets.all(10 * s),
-            child: Column(
-              children: [
-                Expanded(child: _Preview(t)),
-                SizedBox(height: 8 * s),
-                Text(
-                  t.nameIn(context.l10n),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 15 * s,
-                    fontWeight: FontWeight.w700,
-                    color: t.text,
+        borderRadius: BorderRadius.circular(20 * s),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: RepaintBoundary(
+                child: CustomPaint(painter: SceneryPainter(t)),
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.all(10 * s),
+              child: Column(
+                children: [
+                  Expanded(child: Center(child: _Preview(t))),
+                  SizedBox(height: 6 * s),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      t.nameIn(context.l10n),
+                      maxLines: 1,
+                      style: gameText(17 * s, ink: t.ink, outline: 0.09),
+                    ),
+                  ),
+                  SizedBox(height: 6 * s),
+                  SizedBox(
+                    width: double.infinity,
+                    child: selected
+                        ? SoftButton(
+                            label: context.l10n.inUse,
+                            icon: Icons.check_rounded,
+                            outlined: true,
+                            onPressed: null,
+                          )
+                        : owned
+                        ? SoftButton(
+                            label: context.l10n.use,
+                            color: const Color(0xFF2FA84F),
+                            onPressed: () => p.selectTheme(t.id),
+                          )
+                        : SoftButton(
+                            label: '${t.price}',
+                            picture: GameIcon.coin,
+                            color: const Color(0xFF7A45E6),
+                            onPressed: affordable
+                                ? () async {
+                                    if (await p.buyTheme(t.id, t.price)) {
+                                      app.sound.play(Sfx.levelup);
+                                      await p.selectTheme(t.id);
+                                    }
+                                  }
+                                : null,
+                          ),
+                  ),
+                ],
+              ),
+            ),
+            if (t.price == 0)
+              Positioned(
+                left: 0,
+                top: 10 * s,
+                child: Container(
+                  padding: EdgeInsets.fromLTRB(9 * s, 2 * s, 11 * s, 3 * s),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE53950),
+                    borderRadius: BorderRadius.horizontal(
+                      right: Radius.circular(11 * s),
+                    ),
+                  ),
+                  child: Text(
+                    context.l10n.free,
+                    style: TextStyle(
+                      fontSize: 13 * s,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
-                SizedBox(height: 8 * s),
-                SizedBox(
-                  width: double.infinity,
-                  child: selected
-                      ? SoftButton(
-                          label: context.l10n.inUse,
-                          color: t.accent,
-                          onPressed: null,
-                        )
-                      : owned
-                      ? SoftButton(
-                          label: context.l10n.use,
-                          color: t.accent,
-                          onPressed: () => p.selectTheme(t.id),
-                        )
-                      : SoftButton(
-                          label: '${t.price}',
-                          icon: Icons.circle,
-                          color: t.accent,
-                          onPressed: affordable
-                              ? () async {
-                                  if (await p.buyTheme(t.id, t.price)) {
-                                    app.sound.play(Sfx.levelup);
-                                    await p.selectTheme(t.id);
-                                  }
-                                }
-                              : null,
-                        ),
-                ),
-              ],
-            ),
-          ),
+              ),
+          ],
         ),
       ),
     );
@@ -227,6 +260,12 @@ class _PreviewPainter extends CustomPainter {
   final GameTheme t;
   final double dpr;
 
+  static const _cubs = {
+    (0, 2): CubMood.asleep,
+    (1, 1): CubMood.awake,
+    (3, 0): CubMood.joy,
+    (2, 3): CubMood.asleep,
+  };
   static const _pattern = [
     [0, -1, 2, 2],
     [0, 1, 1, -1],
@@ -236,11 +275,19 @@ class _PreviewPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final cell = size.width / 4;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(cell * 0.3)),
-      Paint()..color = t.board,
+    final frame = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      Radius.circular(size.width * 0.09),
     );
+    canvas
+      ..drawRRect(frame, Paint()..color = shiftColor(t.board, -0.22))
+      ..drawRRect(
+        frame.deflate(1.5),
+        Paint()..color = Color.lerp(t.board, Colors.white, 0.5)!,
+      )
+      ..drawRRect(frame.deflate(4), Paint()..color = t.board);
+    canvas.translate(6, 6);
+    final cell = (size.width - 12) / 4;
     final gap = cell * 0.08;
     for (var r = 0; r < 4; r++) {
       for (var c = 0; c < 4; c++) {
@@ -264,6 +311,9 @@ class _PreviewPainter extends CustomPainter {
             dpr,
             variant: BlockArt.variantFor(r, c),
           );
+          if (_cubs[(r, c)] case final mood?) {
+            CubArt.drawFace(canvas, rect, mood, dpr);
+          }
         }
       }
     }

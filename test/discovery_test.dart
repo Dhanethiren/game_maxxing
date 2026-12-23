@@ -1,8 +1,8 @@
-import 'package:calm_grid/game/game_state.dart';
-import 'package:calm_grid/game/piece.dart';
-import 'package:calm_grid/services/achievements.dart';
-import 'package:calm_grid/services/player_profile.dart';
-import 'package:calm_grid/services/review_prompter.dart';
+import 'package:block_cubs/game/game_state.dart';
+import 'package:block_cubs/game/piece.dart';
+import 'package:block_cubs/services/achievements.dart';
+import 'package:block_cubs/services/player_profile.dart';
+import 'package:block_cubs/services/review_prompter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 PlaceEvent ev({int lines = 0, int combo = 0, bool perfect = false}) =>

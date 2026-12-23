@@ -2,19 +2,19 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
-import 'package:calm_grid/ads/ad_service.dart';
-import 'package:calm_grid/app/app_scope.dart';
-import 'package:calm_grid/game/game_state.dart';
-import 'package:calm_grid/game/level.dart';
-import 'package:calm_grid/game/piece.dart';
-import 'package:calm_grid/l10n/l10n.dart';
-import 'package:calm_grid/main.dart';
-import 'package:calm_grid/services/achievements.dart';
-import 'package:calm_grid/services/progression.dart';
-import 'package:calm_grid/ui/dialogs.dart';
-import 'package:calm_grid/ui/game_screen.dart';
-import 'package:calm_grid/ui/game_theme.dart';
-import 'package:calm_grid/ui/widgets.dart';
+import 'package:block_cubs/ads/ad_service.dart';
+import 'package:block_cubs/app/app_scope.dart';
+import 'package:block_cubs/game/game_state.dart';
+import 'package:block_cubs/game/level.dart';
+import 'package:block_cubs/game/piece.dart';
+import 'package:block_cubs/l10n/l10n.dart';
+import 'package:block_cubs/main.dart';
+import 'package:block_cubs/services/achievements.dart';
+import 'package:block_cubs/services/progression.dart';
+import 'package:block_cubs/ui/dialogs.dart';
+import 'package:block_cubs/ui/game_screen.dart';
+import 'package:block_cubs/ui/game_theme.dart';
+import 'package:block_cubs/ui/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -100,7 +100,7 @@ void main() {
       useLocale(tester, locale);
       final l = lookupL10n(locale);
       final services = makeServices();
-      await tester.pumpWidget(CalmGridApp(services: services));
+      await tester.pumpWidget(BlockCubsApp(services: services));
       await tester.pump();
       expect(find.text(l.classic), findsOneWidget);
 

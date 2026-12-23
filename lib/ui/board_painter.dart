@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../game/board.dart';
 import '../game/piece.dart';
 import 'block_painter.dart';
+import 'cub_art.dart';
 import 'game_theme.dart';
 import 'widgets.dart';
 
@@ -21,6 +22,8 @@ class BoardVisuals {
     this.settling = const {},
     this.settleProgress = 1,
     this.gems = const {},
+    this.cubs = const {},
+    this.wokenCubs = const {},
     this.sweepRows = const [],
     this.sweepCols = const [],
     this.lossProgress = 0,
@@ -46,6 +49,10 @@ class BoardVisuals {
 
   /// Blocks holding a gem (Journey gem levels).
   final Set<Cell> gems;
+
+  /// Blocks with a cub's face, asleep; and those whose line just cleared.
+  final Set<Cell> cubs;
+  final Set<Cell> wokenCubs;
 
   /// Full rows / columns being cleared: a band of light sweeps along them.
   final List<int> sweepRows;
@@ -138,7 +145,12 @@ class BoardPainter extends CustomPainter {
             dpr,
             variant: BlockArt.variantFor(r, c),
           );
-          if (visuals.gems.contains(pos)) paintGem(canvas, cellRect(r, c));
+          if (visuals.gems.contains(pos)) {
+            paintGem(canvas, cellRect(r, c));
+          } else if (visuals.cubs.contains(pos)) {
+            // It wakes up: something good is about to happen.
+            CubArt.drawFace(canvas, cellRect(r, c), CubMood.awake, dpr);
+          }
           continue;
         }
         if (value != null) {
@@ -172,6 +184,16 @@ class BoardPainter extends CustomPainter {
           }
           if (visuals.gems.contains(pos)) {
             paintGem(canvas, cellRect(r, c, scale));
+          } else if (visuals.cubs.contains(pos)) {
+            CubArt.drawFace(
+              canvas,
+              rect,
+              visuals.settling.contains(pos) && visuals.settleProgress < 0.7
+                  ? CubMood.awake
+                  : CubMood.asleep,
+              dpr,
+              opacity: 1 - visuals.lossProgress * 0.25,
+            );
           }
         } else if (ghostColor != null && visuals.ghost.contains(pos)) {
           BlockArt.draw(
@@ -266,10 +288,13 @@ class BoardPainter extends CustomPainter {
         opacity: 1 - local * 0.5,
         variant: BlockArt.variantFor(pos.row, pos.col),
       );
+      if (visuals.wokenCubs.contains(pos)) {
+        CubArt.drawFace(canvas, rect, CubMood.joy, dpr);
+      }
       final flash = (1 - local * 2.5).clamp(0.0, 1.0);
       if (flash > 0) {
         canvas.drawRRect(
-          RRect.fromRectAndRadius(rect, Radius.circular(rect.width * 0.22)),
+          RRect.fromRectAndRadius(rect, Radius.circular(rect.width * 0.25)),
           Paint()..color = Colors.white.withValues(alpha: 0.75 * flash),
         );
       }
@@ -286,54 +311,35 @@ class BoardPainter extends CustomPainter {
       final canvas = Canvas(recorder)..scale(px / size.width);
       final outer = RRect.fromRectAndRadius(
         Offset.zero & size,
-        Radius.circular(cell * 0.35),
+        Radius.circular(cell * 0.4),
       );
-      final light = theme.dark ? 0.06 : 0.0;
-      // Frame: lit from the top.
-      canvas.drawRRect(
-        outer,
-        Paint()
-          ..shader = LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Colors.white.withValues(alpha: theme.dark ? 0.14 : 0.85),
-              theme.board.withValues(alpha: theme.dark ? 0.2 : 0.55),
-            ],
-          ).createShader(outer.outerRect),
-      );
-      // Well: slightly darker, with an inner shadow along the top edge.
-      final well = RRect.fromRectAndRadius(
-        Rect.fromLTWH(
-          pad * 0.55,
-          pad * 0.55,
-          size.width - pad * 1.1,
-          size.height - pad * 1.1,
-        ),
-        Radius.circular(cell * 0.28),
-      );
-      canvas.drawRRect(
-        well,
-        Paint()
-          ..color = shiftColor(
-            theme.backgroundTop,
-            theme.dark ? 0.04 : -0.04,
-          ).withValues(alpha: theme.dark ? 0.55 : 0.6),
-      );
+      // Chunky frame: dark outline, light rim, then the coloured tray.
       canvas
-        ..save()
-        ..clipRRect(well)
+        ..drawRRect(outer, Paint()..color = shiftColor(theme.board, -0.22))
         ..drawRRect(
-          well.shift(Offset(0, -cell * 0.08)).inflate(cell * 0.06),
+          outer.deflate(pad * 0.18),
           Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = cell * 0.18
-            ..color = Colors.black.withValues(alpha: theme.dark ? 0.35 : 0.08)
-            ..maskFilter = MaskFilter.blur(BlurStyle.normal, cell * 0.08),
+            ..shader = LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Color.lerp(
+                  theme.board,
+                  Colors.white,
+                  theme.dark ? 0.32 : 0.72,
+                )!,
+                Color.lerp(
+                  theme.board,
+                  Colors.white,
+                  theme.dark ? 0.16 : 0.42,
+                )!,
+              ],
+            ).createShader(outer.outerRect),
         )
-        ..restore();
-      // Empty cells: sunken (shadow at the top, light at the bottom).
-      final radius = Radius.circular(cell * 0.2);
+        ..drawRRect(outer.deflate(pad * 0.62), Paint()..color = theme.board);
+      // Empty cells: pressed into the tray (shadow above, light below).
+      final radius = Radius.circular(cell * 0.24);
+      final shade = shiftColor(theme.board, theme.dark ? -0.06 : -0.09);
       for (var r = 0; r < n; r++) {
         for (var c = 0; c < n; c++) {
           final rect = Rect.fromLTWH(
@@ -343,29 +349,20 @@ class BoardPainter extends CustomPainter {
             cell - gap,
           );
           final rr = RRect.fromRectAndRadius(rect, radius);
-          canvas.drawRRect(
-            rr.shift(Offset(0, cell * 0.035)),
-            Paint()
-              ..color = Colors.white.withValues(alpha: theme.dark ? 0.06 : 0.7),
-          );
-          canvas.drawRRect(rr, Paint()..color = theme.emptyCell);
-          // Inner shadow along the top edge: the cell looks pressed in.
-          canvas.drawRRect(
-            rr,
-            Paint()
-              ..shader = LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                stops: const [0, 0.45],
-                colors: [
-                  shiftColor(
-                    theme.accent,
-                    -0.3,
-                  ).withValues(alpha: theme.dark ? 0.35 : 0.13 + light),
-                  Colors.transparent,
-                ],
-              ).createShader(rect),
-          );
+          canvas
+            ..drawRRect(rr, Paint()..color = shade)
+            ..drawRRect(
+              RRect.fromRectAndRadius(
+                Rect.fromLTRB(
+                  rect.left + cell * 0.02,
+                  rect.top + cell * 0.07,
+                  rect.right - cell * 0.02,
+                  rect.bottom,
+                ),
+                radius,
+              ),
+              Paint()..color = theme.emptyCell,
+            );
         }
       }
       return recorder.endRecording().toImageSync(px, px);

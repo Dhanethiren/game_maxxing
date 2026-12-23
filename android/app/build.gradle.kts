@@ -15,7 +15,7 @@ plugins {
 }
 
 android {
-    namespace = "com.gamemaxxing.calm_grid"
+    namespace = "com.gamemaxxing.block_cubs"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -26,7 +26,7 @@ android {
 
     defaultConfig {
         // The Play Store package name. It can never change after the first upload.
-        applicationId = "com.gamemaxxing.calm_grid"
+        applicationId = "com.gamemaxxing.block_cubs"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

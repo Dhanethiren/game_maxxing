@@ -34,21 +34,21 @@ void main() {
       _report(details.exception, details.stack);
     };
     // Draw something straight away. Everything that can fail loads after.
-    runApp(const CalmGridApp());
+    runApp(const BlockCubsApp());
   }, _report);
 }
 
-class CalmGridApp extends StatefulWidget {
-  const CalmGridApp({super.key, this.services});
+class BlockCubsApp extends StatefulWidget {
+  const BlockCubsApp({super.key, this.services});
 
   /// Injected in tests.
   final AppServices? services;
 
   @override
-  State<CalmGridApp> createState() => _CalmGridAppState();
+  State<BlockCubsApp> createState() => _BlockCubsAppState();
 }
 
-class _CalmGridAppState extends State<CalmGridApp> {
+class _BlockCubsAppState extends State<BlockCubsApp> {
   AppServices? _services;
   String? _bootError;
   AppLifecycleListener? _lifecycle;

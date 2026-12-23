@@ -212,7 +212,9 @@ class PlayerProfile extends ChangeNotifier {
   String get selectedTheme => _str('theme') ?? 'dawn';
 
   Set<String> get ownedThemes => {
+    // The free themes (price 0 in GameTheme.all).
     'dawn',
+    'ocean',
     'night',
     ...?_str('ownedThemes')?.split(','),
   };

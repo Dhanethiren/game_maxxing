@@ -1,4 +1,4 @@
-# Calm Grid on the Apple App Store
+# Block Cubs on the Apple App Store
 
 Google Play is the main launch. This guide covers the second store: what is
 already prepared in the project, how the App Store decides what to show, and
@@ -47,8 +47,8 @@ Apple's own developer pages:
 
 | Item | Where |
 |---|---|
-| iPhone + iPad app, iOS 15+, bundle ID `com.gamemaxxing.calmGrid` | `ios/Runner.xcodeproj` |
-| App icons in every size, no alpha channel (Apple rejects alpha) | `ios/Runner/Assets.xcassets/AppIcon.appiconset` (`tool/generate_icons.py`) |
+| iPhone + iPad app, iOS 15+, bundle ID `com.gamemaxxing.blockCubs` | `ios/Runner.xcodeproj` |
+| App icons in every size, no alpha channel (Apple rejects alpha) | `ios/Runner/Assets.xcassets/AppIcon.appiconset` (`tool/generate_icons.js`) |
 | Launch screen in the game's lavender, matching Android | `ios/Runner/Base.lproj/LaunchScreen.storyboard` |
 | **11 languages** declared (`CFBundleLocalizations`), so the App Store lists them | `ios/Runner/Info.plist` |
 | App Tracking Transparency text (`NSUserTrackingUsageDescription`) for the consent flow | `ios/Runner/Info.plist` |
@@ -64,7 +64,7 @@ Apple's own developer pages:
 1. **Join the Apple Developer Program** and create the app in App Store
    Connect with the bundle ID above. Copy the app's numeric **Apple ID**
    (App Information) into `ReviewService.appStoreId` in
-   `lib/services/review_prompter.dart`. Until then the "Rate Calm Grid"
+   `lib/services/review_prompter.dart`. Until then the "Rate Block Cubs"
    button is hidden on iOS.
 2. **AdMob**: add an iOS app and two ad units (Rewarded, Interstitial).
    - Put the iOS **app ID** in `ios/Runner/Info.plist`
@@ -96,7 +96,7 @@ Apple's own developer pages:
    TestFlight first.
 7. **Strongly recommended after launch: Game Center.** Add a "Best score"
    leaderboard plus the 15 achievements (their IDs are in
-   `lib/services/achievements.dart`). This gets Calm Grid into the Apple
+   `lib/services/achievements.dart`). This gets Block Cubs into the Apple
    Games app's friend notifications and challenges. The same IDs map to
    Google Play Games Services on Android, so one integration covers both
    stores.

@@ -1,6 +1,6 @@
-import 'package:calm_grid/ads/ad_service.dart';
-import 'package:calm_grid/main.dart';
-import 'package:calm_grid/services/progression.dart';
+import 'package:block_cubs/ads/ad_service.dart';
+import 'package:block_cubs/main.dart';
+import 'package:block_cubs/services/progression.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,7 +12,7 @@ void main() {
     setScreen(tester, const Size(390, 844));
     final services = makeServices();
     final ads = services.offers.ads as SimulatedAdService;
-    await tester.pumpWidget(CalmGridApp(services: services));
+    await tester.pumpWidget(BlockCubsApp(services: services));
     await tester.pump();
     await tester.tap(find.text('Daily'));
     await tester.pump(const Duration(seconds: 1));

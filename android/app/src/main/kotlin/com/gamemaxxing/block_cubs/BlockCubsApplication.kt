@@ -1,4 +1,4 @@
-package com.gamemaxxing.calm_grid
+package com.gamemaxxing.block_cubs
 
 import android.app.Application
 import android.content.Context
@@ -10,7 +10,7 @@ import java.io.StringWriter
  * Records any uncaught Java/Kotlin crash (including ones inside the ads SDK
  * during start-up) to a file, so [MainActivity] can show it on the next launch.
  */
-class CalmGridApplication : Application() {
+class BlockCubsApplication : Application() {
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
         val previous = Thread.getDefaultUncaughtExceptionHandler()

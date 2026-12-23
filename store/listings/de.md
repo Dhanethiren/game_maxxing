@@ -1,4 +1,4 @@
-# Calm Grid store listing: de
+# Block Cubs store listing: de
 
 Play Console language: **German – de-DE** · App Store language: **German**
 
@@ -6,13 +6,13 @@ Play Console language: **German – de-DE** · App Store language: **German**
 
 | Field | Text | Length |
 |---|---|---|
-| App name | Calm Grid: Block-Puzzle | 23/30 |
+| App name | Block Cubs: Block-Puzzle | 24/30 |
 | Short description | Entspannendes Block-Puzzle. Kein Zeitdruck: Reihen füllen und abräumen. | 71/80 |
 
-**Full description** (1112/4000):
+**Full description** (1150/4000):
 
 ```
-Calm Grid ist ein entspannendes Block-Puzzle für ruhige Momente. Ziehe Blöcke auf das 8×8-Feld, fülle eine Reihe oder Spalte und sieh zu, wie sie mit einem sanften Klang verschwindet. Kein Timer, kein Druck: spiel in deinem Tempo.
+Block Cubs ist ein entspannendes Block-Puzzle für ruhige Momente. Ziehe Blöcke auf das 8×8-Feld, fülle eine Reihe oder Spalte und sieh zu, wie sie mit einem sanften Klang verschwindet. Kein Timer, kein Druck: spiel in deinem Tempo.
 
 KLASSISCHER MODUS
 Ein endloses Puzzle für deinen persönlichen Rekord. Plane voraus, verkette Kombos und räume das ganze Feld ab. Räume mehrere Reihen mit einem Block ab – jede weitere Reihe klingt größer und heller.
@@ -21,7 +21,7 @@ REISE-MODUS
 Hunderte Level mit Punkte- und Edelsteinzielen, 1–3 Sternen pro Level und Boni für Siegesserien.
 
 ZUM ENTSPANNEN GEMACHT
-• Sanfte Farben und handgemachte Steine
+• Bärchen-Blöcke, die in deiner Hand wach sind und beim Ablegen einschlafen
 • Sanfte Klänge, die mit jeder Kombo steigen, und ruhige Musik zum Ausschalten
 • Offline spielbar: kein WLAN nötig
 • Dein Spiel wird nach jedem Zug gespeichert
@@ -32,14 +32,14 @@ JEDEN TAG
 • Sechs Farbdesigns, darunter ein dunkles
 
 Für Smartphones und Tablets, in 11 Sprachen.
-Calm Grid wird durch Werbung finanziert. Die meiste Werbung ist freiwillig: Sieh dir eine an, um weiterzuspielen oder deine Münzen zu verdoppeln.
+Block Cubs wird durch Werbung finanziert. Die meiste Werbung ist freiwillig: Sieh dir eine an, um weiterzuspielen oder deine Münzen zu verdoppeln.
 ```
 
 ## App Store
 
 | Field | Text | Length |
 |---|---|---|
-| Name | Calm Grid: Block-Puzzle | 23/30 |
+| Name | Block Cubs: Block-Puzzle | 24/30 |
 | Subtitle | Entspannt puzzeln, ohne Timer | 29/30 |
 | Keywords | `blöcke,entspannung,zen,denkspiel,logik,offline,klassisch,kombo,täglich,würfel,rätsel,ruhe` | 89/100 |
 | Promotional text | Räume mehrere Reihen auf einmal ab – jede weitere Reihe klingt größer und heller. Offline spielbar, ganz in deinem Tempo. | 121/170 |

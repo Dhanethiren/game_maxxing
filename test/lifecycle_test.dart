@@ -1,12 +1,12 @@
 import 'dart:math';
 
-import 'package:calm_grid/game/game_state.dart';
-import 'package:calm_grid/game/level.dart';
-import 'package:calm_grid/main.dart';
-import 'package:calm_grid/services/reward_offers.dart';
-import 'package:calm_grid/ui/board_painter.dart';
-import 'package:calm_grid/ui/dialogs.dart';
-import 'package:calm_grid/ui/game_screen.dart';
+import 'package:block_cubs/game/game_state.dart';
+import 'package:block_cubs/game/level.dart';
+import 'package:block_cubs/main.dart';
+import 'package:block_cubs/services/reward_offers.dart';
+import 'package:block_cubs/ui/board_painter.dart';
+import 'package:block_cubs/ui/dialogs.dart';
+import 'package:block_cubs/ui/game_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -115,7 +115,7 @@ void main() {
       playMove(game);
     }
     await services.profile.saveGame(game.toJson());
-    await tester.pumpWidget(CalmGridApp(services: services));
+    await tester.pumpWidget(BlockCubsApp(services: services));
     await tester.pump();
     await tester.tap(find.text('New Classic game'));
     await settle(tester);
@@ -131,7 +131,7 @@ void main() {
   ) async {
     setScreen(tester, const Size(390, 844));
     final services = makeServices();
-    await tester.pumpWidget(CalmGridApp(services: services));
+    await tester.pumpWidget(BlockCubsApp(services: services));
     await tester.pump();
     await tester.tap(find.text('Classic'));
     await settle(tester);
@@ -263,7 +263,7 @@ void main() {
       playMove(half);
       await tester.pumpWidget(const SizedBox());
 
-      await tester.pumpWidget(CalmGridApp(services: services));
+      await tester.pumpWidget(BlockCubsApp(services: services));
       await settle(tester);
       await tester.tap(find.byIcon(Icons.map_rounded));
       await settle(tester);

@@ -1,8 +1,8 @@
-import 'package:calm_grid/ads/ad_policy.dart';
-import 'package:calm_grid/main.dart';
-import 'package:calm_grid/services/player_profile.dart';
-import 'package:calm_grid/ui/game_theme.dart';
-import 'package:calm_grid/ui/widgets.dart';
+import 'package:block_cubs/ads/ad_policy.dart';
+import 'package:block_cubs/main.dart';
+import 'package:block_cubs/services/player_profile.dart';
+import 'package:block_cubs/ui/game_theme.dart';
+import 'package:block_cubs/ui/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -31,7 +31,7 @@ void main() {
       setScreen(tester, const Size(390, 844));
       final services = makeServices(stored: {'gamesPlayed': 5});
       final p = services.profile;
-      await tester.pumpWidget(CalmGridApp(services: services));
+      await tester.pumpWidget(BlockCubsApp(services: services));
       await tester.pump(const Duration(seconds: 1));
       final claim = find.byIcon(Icons.play_circle_outline_rounded);
       expect(claim, findsOneWidget);

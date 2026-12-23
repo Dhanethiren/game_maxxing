@@ -10,7 +10,7 @@ class L10nEn extends L10n {
   L10nEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appTitle => 'Calm Grid';
+  String get appTitle => 'Block Cubs';
 
   @override
   String get close => 'Close';
@@ -110,7 +110,7 @@ class L10nEn extends L10n {
   String get privacyOptions => 'Privacy options';
 
   @override
-  String get rateGame => 'Rate Calm Grid';
+  String get rateGame => 'Rate Block Cubs';
 
   @override
   String dayStreak(int days) {
@@ -356,6 +356,9 @@ class L10nEn extends L10n {
   String get inUse => 'In use';
 
   @override
+  String get free => 'Free';
+
+  @override
   String get use => 'Use';
 
   @override
@@ -539,7 +542,7 @@ class L10nEn extends L10n {
   String get achStreak7Desc => 'Reach a 7-day login streak';
 
   @override
-  String get couldNotStart => 'Calm Grid could not start:';
+  String get couldNotStart => 'Block Cubs could not start:';
 
   @override
   String get somethingWrong =>

@@ -3,7 +3,11 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_scope.dart';
+import 'block_painter.dart';
+import 'cub_art.dart';
+import 'game_icons.dart';
 import 'game_theme.dart';
+import 'scenery.dart';
 
 /// Shifts a colour's lightness (-1..1) for highlights and shadows.
 Color shiftColor(Color c, double amount) {
@@ -55,69 +59,324 @@ List<BoxShadow> liftShadow(Color tint, {double strength = 1}) => [
   ),
 ];
 
-/// Embossed look for big titles: a bright edge below and a soft tinted shadow.
-List<Shadow> titleShadows(GameTheme theme) => [
-  Shadow(
-    color: Colors.white.withValues(alpha: theme.dark ? 0.15 : 0.95),
-    offset: const Offset(0, 2),
-  ),
-  Shadow(
-    color: theme.accent.withValues(alpha: 0.3),
-    offset: const Offset(0, 6),
-    blurRadius: 12,
-  ),
-];
+/// The game's lettering: a light fill with a dark outline and a drop edge, so
+/// it reads on any scene.
+TextStyle gameText(
+  double size, {
+  required Color ink,
+  Color fill = Colors.white,
+  double outline = 0.07,
+}) {
+  final o = size * outline;
+  return TextStyle(
+    fontFamily: GameFont.family,
+    fontSize: size,
+    height: 1.1,
+    fontWeight: FontWeight.w700,
+    color: fill,
+    shadows: [
+      Shadow(color: ink, offset: Offset(0, o * 2.1)),
+      for (var i = 0; i < 12; i++)
+        Shadow(
+          color: ink,
+          offset: Offset(cos(i * pi / 6), sin(i * pi / 6)) * o,
+        ),
+    ],
+  );
+}
 
-/// Gradient background with a few large, soft glows for depth. Painted once
-/// per size (no per-frame cost).
+/// The painted world of the current theme. [quiet] softens it behind the
+/// board. Painted once per size (no per-frame cost).
 class ThemedBackground extends StatelessWidget {
-  const ThemedBackground({super.key, required this.child});
+  const ThemedBackground({super.key, required this.child, this.quiet = false});
 
   final Widget child;
+  final bool quiet;
 
   @override
   Widget build(BuildContext context) {
     final theme = AppScope.of(context).theme;
-    return DecoratedBox(
-      decoration: theme.background,
-      child: CustomPaint(painter: _GlowPainter(theme), child: child),
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        RepaintBoundary(
+          child: CustomPaint(
+            painter: SceneryPainter(theme, quiet: quiet),
+            isComplex: true,
+          ),
+        ),
+        child,
+      ],
     );
   }
 }
 
-class _GlowPainter extends CustomPainter {
-  _GlowPainter(this.theme);
-  final GameTheme theme;
+/// A cub: a block with ears and a face that blinks now and then.
+class CubView extends StatelessWidget {
+  const CubView({
+    super.key,
+    required this.size,
+    required this.color,
+    this.mood = CubMood.awake,
+    this.blinkOffset = 0,
+  });
+
+  final double size;
+  final Color color;
+  final CubMood mood;
+  final int blinkOffset;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget art(CubMood m) => PieceArt(
+      cells: const [(0, 0)],
+      color: color,
+      cellSize: size,
+      face: (0, 0),
+      mood: m,
+    );
+    return ExcludeSemantics(
+      child: mood == CubMood.awake
+          ? Blinking(
+              offset: blinkOffset,
+              builder: (_, closed) => art(closed ? CubMood.blink : mood),
+            )
+          : art(mood),
+    );
+  }
+}
+
+/// A folded ribbon with a title, used on top of panels.
+class RibbonTitle extends StatelessWidget {
+  const RibbonTitle(this.text, {super.key, this.color});
+
+  final String text;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = AppScope.of(context).theme;
+    final s = uiScale(context);
+    final base = color ?? theme.ribbon;
+    return CustomPaint(
+      painter: _RibbonPainter(base),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(38 * s, 7 * s, 38 * s, 15 * s),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            text,
+            maxLines: 1,
+            style: gameText(25 * s, ink: shiftColor(base, -0.28)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Card with a [RibbonTitle] across its top edge and, if given, a cub or a
+/// picture ([hero]) peeking over it.
+class RibbonPanel extends StatelessWidget {
+  const RibbonPanel({
+    super.key,
+    required this.title,
+    required this.child,
+    this.hero,
+    this.color,
+    this.scrollable = false,
+  });
+
+  final String title;
+  final Widget child;
+  final Widget? hero;
+  final Color? color;
+
+  /// The content scrolls inside the card when it doesn't fit.
+  final bool scrollable;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = AppScope.of(context).theme;
+    final s = uiScale(context);
+    final inner = EdgeInsets.fromLTRB(14 * s, 8 * s, 14 * s, 12 * s);
+    final card = Stack(
+      alignment: Alignment.topCenter,
+      children: [
+        Container(
+          width: double.infinity,
+          margin: EdgeInsets.only(top: 24 * s, bottom: 8 * s),
+          decoration: panelDecoration(theme, s),
+          padding: EdgeInsets.fromLTRB(4 * s, 30 * s, 4 * s, 6 * s),
+          child: scrollable
+              ? SingleChildScrollView(padding: inner, child: child)
+              : Padding(padding: inner, child: child),
+        ),
+        RibbonTitle(title, color: color),
+      ],
+    );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // Short windows need the room for the content.
+        if (hero != null && MediaQuery.sizeOf(context).height > 560 * s) hero!,
+        if (scrollable) Flexible(child: card) else card,
+      ],
+    );
+  }
+}
+
+/// A cub looking over the edge of whatever is drawn below it.
+class PeekingCub extends StatelessWidget {
+  const PeekingCub({super.key, required this.color, required this.mood});
+
+  final Color color;
+  final CubMood mood;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = uiScale(context);
+    return SizedBox(
+      height: 66 * s,
+      child: OverflowBox(
+        alignment: Alignment.topCenter,
+        minHeight: 0,
+        maxHeight: 96 * s,
+        child: Padding(
+          padding: EdgeInsets.only(top: 10 * s),
+          child: CubView(size: 76 * s, color: color, mood: mood),
+        ),
+      ),
+    );
+  }
+}
+
+/// Glossy progress bar in a dark groove.
+class ToyProgress extends StatelessWidget {
+  const ToyProgress({
+    super.key,
+    required this.value,
+    required this.color,
+    required this.height,
+    this.width,
+    this.onCard = false,
+  });
+
+  final double value;
+  final Color color;
+  final double height;
+  final double? width;
+
+  /// On a pop-up card: a light groove, so an empty bar doesn't look full.
+  final bool onCard;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = AppScope.of(context).theme;
+    return Container(
+      width: width,
+      height: height,
+      padding: EdgeInsets.all(height * 0.16),
+      decoration: BoxDecoration(
+        color: onCard ? Color.lerp(theme.card, theme.textSoft, 0.2) : theme.hud,
+        borderRadius: BorderRadius.circular(height),
+        border: Border.all(
+          color: onCard
+              ? Color.lerp(theme.card, theme.textSoft, 0.4)!
+              : Colors.white.withValues(alpha: 0.45),
+          width: 1,
+        ),
+      ),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: FractionallySizedBox(
+          widthFactor: value.clamp(0.0, 1.0),
+          heightFactor: 1,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(height),
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color.lerp(color, Colors.white, 0.45)!, color],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RibbonPainter extends CustomPainter {
+  _RibbonPainter(this.color);
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
-    void glow(Offset c, double r, Color color, double alpha) {
-      canvas.drawCircle(
-        c,
+    final w = size.width, h = size.height, face = h - 8, tail = h * 0.42;
+    final side = Paint()..color = shiftColor(color, -0.12);
+    final fold = Paint()..color = shiftColor(color, -0.26);
+    // Tails behind the face, folded at the inner corners.
+    for (final left in const [true, false]) {
+      double x(double v) => left ? v : w - v;
+      canvas
+        ..drawPath(
+          Path()
+            ..moveTo(x(0), 9)
+            ..lineTo(x(tail), 9)
+            ..lineTo(x(tail), face)
+            ..lineTo(x(tail - 5), h)
+            ..lineTo(x(0), h)
+            ..lineTo(x(tail * 0.45), 9 + (h - 9) / 2)
+            ..close(),
+          side,
+        )
+        ..drawPath(
+          Path()
+            ..moveTo(x(tail - 5), face - 4)
+            ..lineTo(x(tail + 12), face - 4)
+            ..lineTo(x(tail + 12), face + 3)
+            ..lineTo(x(tail - 5), h)
+            ..close(),
+          fold,
+        );
+    }
+    final r = RRect.fromLTRBR(
+      tail - 5,
+      0,
+      w - tail + 5,
+      face,
+      const Radius.circular(12),
+    );
+    canvas
+      ..drawRRect(
+        r.shift(const Offset(0, 4)),
+        Paint()..color = shiftColor(color, -0.2),
+      )
+      ..drawRRect(
         r,
         Paint()
-          ..shader = RadialGradient(
-            colors: [
-              color.withValues(alpha: alpha),
-              color.withValues(alpha: 0),
-            ],
-          ).createShader(Rect.fromCircle(center: c, radius: r)),
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [shiftColor(color, 0.1), color],
+          ).createShader(r.outerRect),
+      )
+      ..drawRRect(
+        r.deflate(4),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5
+          ..color = Colors.white.withValues(alpha: 0.35),
       );
-    }
-
-    final w = size.width, h = size.height, m = size.shortestSide;
-    final light = theme.dark ? 0.10 : 0.55;
-    glow(Offset(w * 0.15, h * 0.12), m * 0.7, Colors.white, light);
-    glow(Offset(w * 0.95, h * 0.35), m * 0.55, theme.blocks[4], 0.16);
-    glow(Offset(w * 0.05, h * 0.75), m * 0.5, theme.blocks[3], 0.12);
-    glow(Offset(w * 0.85, h * 0.95), m * 0.6, theme.blocks[6], 0.16);
   }
 
   @override
-  bool shouldRepaint(_GlowPainter old) => old.theme != theme;
+  bool shouldRepaint(_RibbonPainter old) => old.color != color;
 }
 
-/// Raised, pressable "3D" pill button with a coloured lip underneath, tap
+/// Chunky toy-like button with a dark outline and a coloured base, tap
 /// sound and haptic. Pressing pushes the face down onto the lip.
 class SoftButton extends StatefulWidget {
   const SoftButton({
@@ -125,6 +384,7 @@ class SoftButton extends StatefulWidget {
     required this.label,
     required this.onPressed,
     this.icon,
+    this.picture,
     this.color,
     this.large = false,
     this.outlined = false,
@@ -134,6 +394,9 @@ class SoftButton extends StatefulWidget {
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
+
+  /// One of the game's own pictures instead of [icon].
+  final GameIcon? picture;
   final Color? color;
   final bool large;
 
@@ -155,21 +418,24 @@ class _SoftButtonState extends State<SoftButton> {
     final app = AppScope.of(context);
     final theme = app.theme;
     final s = uiScale(context);
-    final color = widget.color ?? theme.accent;
     final enabled = widget.onPressed != null;
     final secondary = widget.outlined;
-    final fg = secondary ? readableOn(color, theme.card) : onColor(color);
+    final color = widget.color ?? (secondary ? theme.accent : theme.ribbon);
+    final fg = secondary ? readableOn(color, theme.card) : Colors.white;
     final height = (widget.large ? 58.0 : 46.0) * s;
     final lip = (widget.large ? 6.0 : 5.0) * s;
-    final radius = BorderRadius.circular(height / 2);
+    final radius = BorderRadius.circular(height * 0.36);
+    final edge = secondary
+        ? shiftColor(color, theme.dark ? -0.3 : -0.08)
+        : shiftColor(color, -0.34);
 
     final faceTop = secondary
         ? (theme.dark ? shiftColor(theme.card, 0.06) : Colors.white)
-        : shiftColor(color, 0.07);
+        : shiftColor(color, 0.12);
     final faceBottom = secondary ? theme.card : color;
     final lipColor = secondary
-        ? color.withValues(alpha: 0.35)
-        : shiftColor(color, -0.16);
+        ? Color.lerp(color, theme.card, 0.45)!
+        : shiftColor(color, -0.15);
 
     final face = Container(
       height: height,
@@ -181,19 +447,36 @@ class _SoftButtonState extends State<SoftButton> {
           end: Alignment.bottomCenter,
           colors: [faceTop, faceBottom],
         ),
-        border: Border.all(
-          color: secondary
-              ? color.withValues(alpha: 0.45)
-              : Colors.white.withValues(alpha: 0.28),
-          width: secondary ? 1.5 : 1,
+        border: Border.all(color: edge, width: 2 * s),
+      ),
+      // A bright band across the upper half, like a glazed toy.
+      foregroundDecoration: BoxDecoration(
+        borderRadius: radius,
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          stops: const [0.08, 0.46, 0.47],
+          colors: [
+            Colors.white.withValues(alpha: secondary ? 0 : 0.34),
+            Colors.white.withValues(alpha: secondary ? 0 : 0.1),
+            Colors.white.withValues(alpha: 0),
+          ],
         ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          if (widget.icon != null) ...[
-            Icon(widget.icon, color: fg, size: (widget.large ? 28 : 22) * s),
+          if (widget.picture case final picture?) ...[
+            GameIconView(picture, size: (widget.large ? 32 : 26) * s),
+            SizedBox(width: 7 * s),
+          ] else if (widget.icon != null) ...[
+            Icon(
+              widget.icon,
+              color: fg,
+              size: (widget.large ? 30 : 23) * s,
+              shadows: secondary ? null : gameText(24 * s, ink: edge).shadows,
+            ),
             SizedBox(width: 8 * s),
           ],
           // Long (e.g. translated) labels shrink to fit instead of being cut.
@@ -203,23 +486,13 @@ class _SoftButtonState extends State<SoftButton> {
               child: Text(
                 widget.label,
                 maxLines: 1,
-                style: TextStyle(
-                  color: fg,
-                  fontSize: (widget.large ? 22 : 16) * s,
-                  fontWeight: FontWeight.w800,
-                  shadows: secondary || fg != Colors.white
-                      ? null
-                      : [
-                          Shadow(
-                            color: shiftColor(
-                              color,
-                              -0.25,
-                            ).withValues(alpha: 0.5),
-                            offset: const Offset(0, 1.5),
-                            blurRadius: 1,
-                          ),
-                        ],
-                ),
+                style: secondary
+                    ? TextStyle(
+                        color: fg,
+                        fontSize: (widget.large ? 22 : 17) * s,
+                        fontWeight: FontWeight.w700,
+                      )
+                    : gameText((widget.large ? 24 : 18) * s, ink: edge),
               ),
             ),
           ),
@@ -256,7 +529,8 @@ class _SoftButtonState extends State<SoftButton> {
                   decoration: BoxDecoration(
                     color: lipColor,
                     borderRadius: radius,
-                    boxShadow: _down ? null : liftShadow(color, strength: 0.7),
+                    border: Border.all(color: edge, width: 2 * s),
+                    boxShadow: _down ? null : liftShadow(edge, strength: 0.7),
                   ),
                 ),
               ),
@@ -277,59 +551,35 @@ class _SoftButtonState extends State<SoftButton> {
   }
 }
 
-/// Small raised chip, e.g. coins or level.
-class InfoChip extends StatelessWidget {
-  const InfoChip({
-    super.key,
-    required this.icon,
-    required this.text,
-    this.iconColor,
-    this.onTap,
-  });
+/// Dark see-through capsule for numbers on top of a scene.
+class HudPill extends StatelessWidget {
+  const HudPill({super.key, required this.icon, required this.child});
 
-  final IconData icon;
-  final String text;
-  final Color? iconColor;
-  final VoidCallback? onTap;
+  final GameIcon icon;
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final theme = AppScope.of(context).theme;
     final s = uiScale(context);
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 12 * s, vertical: 6 * s),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Colors.white.withValues(alpha: theme.dark ? 0.16 : 0.95),
-              theme.card.withValues(alpha: theme.dark ? 0.6 : 0.8),
-            ],
-          ),
-          borderRadius: BorderRadius.circular(30),
-          border: Border.all(
-            color: Colors.white.withValues(alpha: theme.dark ? 0.18 : 0.6),
-          ),
-          boxShadow: liftShadow(theme.accent, strength: 0.5),
+    return Container(
+      height: 34 * s,
+      padding: EdgeInsets.only(left: 4 * s, right: 14 * s),
+      decoration: BoxDecoration(
+        color: theme.hud,
+        borderRadius: BorderRadius.circular(17 * s),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.4),
+          width: 1.5,
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 18 * s, color: iconColor ?? theme.accent),
-            SizedBox(width: 6 * s),
-            Text(
-              text,
-              style: TextStyle(
-                fontWeight: FontWeight.w800,
-                fontSize: 15 * s,
-                color: theme.text,
-              ),
-            ),
-          ],
-        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          GameIconView(icon, size: 26 * s),
+          SizedBox(width: 7 * s),
+          child,
+        ],
       ),
     );
   }
@@ -341,20 +591,26 @@ class CoinChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final coins = AppScope.of(context).profile.coins;
+    final s = uiScale(context);
     return TweenAnimationBuilder<double>(
       tween: Tween(end: coins.toDouble()),
       duration: const Duration(milliseconds: 600),
-      builder: (context, v, _) => InfoChip(
-        icon: Icons.circle,
-        iconColor: const Color(0xFFF2C14E),
-        text: '${v.round()}',
+      builder: (context, v, _) => HudPill(
+        icon: GameIcon.coin,
+        child: Text(
+          '${v.round()}',
+          style: TextStyle(
+            fontSize: 17 * s,
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
+          ),
+        ),
       ),
     );
   }
 }
 
-/// Raised card: lit from the top (gradient + bright top edge) with a soft
-/// tinted shadow underneath.
+/// Card with a thick light rim and a tinted base, like a game token.
 class Panel extends StatelessWidget {
   const Panel({
     super.key,
@@ -376,87 +632,103 @@ class Panel extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: padding ?? EdgeInsets.all(16 * s),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: solid
-              ? [shiftColor(theme.card, 0.03), theme.card]
-              : theme.dark
-              ? [
-                  theme.card.withValues(alpha: 0.85),
-                  theme.card.withValues(alpha: 0.65),
-                ]
-              : [
-                  Colors.white.withValues(alpha: 0.92),
-                  theme.card.withValues(alpha: 0.72),
-                ],
-        ),
-        borderRadius: BorderRadius.circular(20 * s),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: theme.dark ? 0.12 : 0.7),
-        ),
-        boxShadow: liftShadow(theme.accent),
-      ),
+      decoration: panelDecoration(theme, s, alpha: solid ? 1 : 0.93),
       child: child,
     );
   }
 }
 
-/// Raised round icon button for top bars.
-class RoundIconButton extends StatelessWidget {
+BoxDecoration panelDecoration(GameTheme theme, double s, {double alpha = 1}) =>
+    BoxDecoration(
+      color: theme.card.withValues(alpha: alpha),
+      borderRadius: BorderRadius.circular(24 * s),
+      border: Border.all(
+        color: theme.dark
+            ? shiftColor(theme.card, 0.14)
+            : Color.lerp(theme.accent, Colors.white, 0.62)!,
+        width: 4 * s,
+      ),
+      boxShadow: [
+        BoxShadow(
+          color: Color.lerp(theme.accent, theme.ink, 0.45)!,
+          offset: Offset(0, 6 * s),
+        ),
+        BoxShadow(
+          color: Colors.black.withValues(alpha: 0.22),
+          blurRadius: 22,
+          offset: Offset(0, 14 * s),
+        ),
+      ],
+    );
+
+/// Square toy-like icon button for top bars.
+class RoundIconButton extends StatefulWidget {
   const RoundIconButton({
     super.key,
     required this.icon,
     required this.onPressed,
     this.tooltip,
+    this.color,
   });
 
   final IconData icon;
   final VoidCallback? onPressed;
   final String? tooltip;
+  final Color? color;
+
+  @override
+  State<RoundIconButton> createState() => _RoundIconButtonState();
+}
+
+class _RoundIconButtonState extends State<RoundIconButton> {
+  bool _down = false;
 
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final theme = app.theme;
     final s = uiScale(context);
+    final color = widget.color ?? app.theme.ribbon;
+    final press = _down ? 3 * s : 0.0;
     return Tooltip(
-      message: tooltip ?? '',
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Colors.white.withValues(alpha: theme.dark ? 0.18 : 0.98),
-              theme.card.withValues(alpha: theme.dark ? 0.6 : 0.82),
-            ],
-          ),
-          border: Border.all(
-            color: Colors.white.withValues(alpha: theme.dark ? 0.18 : 0.6),
-          ),
-          boxShadow: liftShadow(theme.accent, strength: 0.55),
-        ),
-        child: Material(
-          color: Colors.transparent,
-          shape: const CircleBorder(),
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: onPressed == null
-                ? null
-                : () {
-                    app.tap();
-                    onPressed!();
-                  },
-            child: Padding(
-              padding: EdgeInsets.all(10 * s),
-              child: Icon(icon, size: 22 * s, color: theme.textSoft),
-            ),
+      message: widget.tooltip ?? '',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => setState(() => _down = true),
+        onTapCancel: () => setState(() => _down = false),
+        onTapUp: (_) => setState(() => _down = false),
+        onTap: widget.onPressed == null
+            ? null
+            : () {
+                app.tap();
+                widget.onPressed!();
+              },
+        child: Padding(
+          padding: EdgeInsets.only(top: press, bottom: 4 * s - press),
+          child: Container(
+            width: 42 * s,
+            height: 42 * s,
+            decoration: ToyDecoration.of(color, s, lip: 4 * s - press),
+            child: Icon(widget.icon, size: 25 * s, color: Colors.white),
           ),
         ),
       ),
     );
   }
+}
+
+/// The shared look of small coloured tiles: outline, light top, thick base.
+abstract final class ToyDecoration {
+  static BoxDecoration of(Color color, double s, {double lip = 4}) =>
+      BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [shiftColor(color, 0.14), color],
+        ),
+        borderRadius: BorderRadius.circular(14 * s),
+        border: Border.all(color: shiftColor(color, -0.28), width: 2 * s),
+        boxShadow: [
+          BoxShadow(color: shiftColor(color, -0.28), offset: Offset(0, lip)),
+        ],
+      );
 }

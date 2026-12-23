@@ -10,7 +10,7 @@ class L10nKo extends L10n {
   L10nKo([String locale = 'ko']) : super(locale);
 
   @override
-  String get appTitle => 'Calm Grid';
+  String get appTitle => 'Block Cubs';
 
   @override
   String get close => '닫기';
@@ -107,7 +107,7 @@ class L10nKo extends L10n {
   String get privacyOptions => '개인정보 옵션';
 
   @override
-  String get rateGame => 'Calm Grid 평가하기';
+  String get rateGame => 'Block Cubs 평가하기';
 
   @override
   String dayStreak(int days) {
@@ -340,6 +340,9 @@ class L10nKo extends L10n {
   String get inUse => '사용 중';
 
   @override
+  String get free => '무료';
+
+  @override
   String get use => '사용';
 
   @override
@@ -499,7 +502,7 @@ class L10nKo extends L10n {
   String get achStreak7Desc => '7일 연속 접속';
 
   @override
-  String get couldNotStart => 'Calm Grid를 시작할 수 없어요:';
+  String get couldNotStart => 'Block Cubs를 시작할 수 없어요:';
 
   @override
   String get somethingWrong => '문제가 발생했어요 (개발자에게 보낼 스크린샷을 찍어 주세요)';

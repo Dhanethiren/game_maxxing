@@ -59,7 +59,7 @@ loudness (`lib/audio/sound_service.dart`). 1.0 means the file plays as is.
 | 10 | `coin.wav` | 1.1 s | Small rewards:<br>• a **daily goal completes** (once per goal, with the pop-up)<br>• a **gem is collected** in Journey<br>• **coins are doubled** after the ad on the game-over screen<br>• **free coins** arrive in Themes<br>• a **Daily Spin prize under 100 coins** | 0.8 |
 | 11 | `levelup.wav` | 2.5 s | Big rewards:<br>• your **player level goes up** (0.9 s after the game-over panel appears)<br>• a **Journey level is completed** (0.9 s after `perfect`, as the stars pop in)<br>• the **daily reward is claimed**<br>• a **theme is bought**<br>• a **Daily Spin prize of 100+ coins** | 1.0 |
 | 12 | `tap.wav` | 0.07 s | **Any button or icon is pressed** (menus, dialogs, settings toggles). | 0.7 |
-| 13 | `music_loop.wav` | 32.0 s | **Background music.** Starts once the app has loaded (if Music is on), **loops seamlessly every 32 s**, pauses when the app goes to the background and resumes when you return. It can be switched off in Settings or the Pause menu. | 0.35 |
+| 13 | `music_loop.wav` | 96.0 s | **Background music.** Starts once the app has loaded (if Music is on), **loops seamlessly every 96 s**, pauses when the app goes to the background and resumes when you return. It can be switched off in Settings or the Pause menu. | 0.35 |
 
 ### How a clear grows with the number of lines
 
@@ -111,8 +111,8 @@ overlap sounds consonant.
 - **coin**: two bright bell taps, G6 then C7.
 - **levelup**: a C–E–G–C arpeggio into a chord.
 - **tap**: a soft "pop" (620 Hz falling to 400 Hz).
-- **music_loop**: 4 soft pad chords, 8 s each, plus sparse bells every 2 to
-  4 s and a long reverb. The tail is folded back onto the start so the loop
+- **music_loop**: soft pad chords, 8 s each, plus sparse bells every 2 to
+  5 s and a long reverb, in 3 sections so it doesn't tire in long sessions. The tail is folded back onto the start so the loop
   has no seam.
 
   | Time | Chord |
@@ -121,6 +121,8 @@ overlap sounds consonant.
   | 8–16 s | Am9 |
   | 16–24 s | Fmaj9 |
   | 24–32 s | G6/9sus |
+  | 32–64 s | away: F, G, Em, Am, with fewer bells |
+  | 64–96 s | home again: the first 4 chords, a quiet high pad, answering bells |
 
 ## Sending tweaked files back
 
@@ -129,7 +131,8 @@ keep these rules so they drop straight into the game:
 
 1. **Same file names.** The game finds sounds by name.
 2. **Format: WAV, 16-bit PCM, mono.** 44,100 Hz for effects. The music may
-   stay at 22,050 Hz or go up to 44,100 Hz (that doubles its size).
+   stay at 16,000 Hz (nothing in it is audible above 7.5 kHz) or go higher
+   (which makes the file bigger).
 3. **Leave headroom**: peaks no higher than about −1 dBFS (0.9). Effects
    overlap, so loud files will clip together.
 4. **Keep short sounds short.** `pickup`, `tap` and `invalid` play on every

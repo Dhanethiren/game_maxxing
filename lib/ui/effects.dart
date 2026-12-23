@@ -177,6 +177,7 @@ class _EffectsPainter extends CustomPainter {
         textDirection: TextDirection.ltr,
       )..layout();
       tp.paint(canvas, t.pos - Offset(tp.width / 2, tp.height / 2 + rise));
+      tp.dispose();
     }
   }
 
@@ -193,11 +194,13 @@ class PraiseBanner extends StatefulWidget {
     this.sub,
     required this.color,
     required this.fontSize,
+    this.outline = Colors.white,
   });
 
   final String text;
   final String? sub;
   final Color color;
+  final Color outline;
   final double fontSize;
 
   @override
@@ -256,7 +259,7 @@ class _PraiseBannerState extends State<PraiseBanner>
           foreground: Paint()
             ..style = PaintingStyle.stroke
             ..strokeWidth = size * 0.14
-            ..color = Colors.white,
+            ..color = widget.outline,
         ),
       ),
       Text(

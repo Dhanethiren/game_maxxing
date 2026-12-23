@@ -71,7 +71,29 @@ class PlayerProfile extends ChangeNotifier {
   int gamesThisSession = 0;
   int adsWatchedThisSession = 0;
   int interstitialsThisSession = 0;
-  final DateTime sessionStart = DateTime.now();
+  DateTime sessionStart = DateTime.now();
+
+  /// Away longer than this and coming back counts as a new visit.
+  static const sessionTimeout = Duration(minutes: 30);
+  DateTime? _leftAt;
+
+  /// The app went to the background.
+  void onLeave([DateTime? now]) => _leftAt = now ?? DateTime.now();
+
+  /// The app came back. Phones keep apps in memory for days, so without this
+  /// a "session" would never end: the ad limits would never reset and the
+  /// daily reward would not be offered again. Returns true for a new session.
+  bool onReturn([DateTime? now]) {
+    final t = now ?? DateTime.now(), left = _leftAt;
+    _leftAt = null;
+    if (left == null || t.difference(left) < sessionTimeout) return false;
+    sessionStart = t;
+    gamesThisSession = 0;
+    adsWatchedThisSession = 0;
+    interstitialsThisSession = 0;
+    notifyListeners();
+    return true;
+  }
 
   // ------------------------------------------------------------------ stats
   int get bestScore => _int('bestScore');
@@ -167,7 +189,11 @@ class PlayerProfile extends ChangeNotifier {
   // ------------------------------------------------------------------ themes
   String get selectedTheme => _str('theme') ?? 'dawn';
 
-  Set<String> get ownedThemes => {'dawn', ...?_str('ownedThemes')?.split(',')};
+  Set<String> get ownedThemes => {
+    'dawn',
+    'night',
+    ...?_str('ownedThemes')?.split(','),
+  };
 
   Future<void> selectTheme(String id) => _set('theme', id);
 

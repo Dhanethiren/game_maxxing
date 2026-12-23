@@ -37,7 +37,7 @@ Sources for the rankings: [Pocket Gamer.biz](https://www.pocketgamer.biz/the-mos
 | "Check back daily and spin the **Daily Booster Wheel**." | Candy Crush App Store listing ([link](https://apps.apple.com/app/553834731)) | A **Daily Spin** wheel for up to 200 coins, plus one extra spin per day for an ad. |
 | A **daily check-in streak** with growing rewards. | Candy Crush Jelly (King) | A **7-day login streak** with a day-7 jackpot. |
 | **Daily challenges**: players report filling a full calendar every month. | Woodoku reviews | **3 daily goals**, plus XP and levels that pay coins. |
-| Cosmetic themes. | Block Blast ("colourful themes") | **6 colour themes** bought with coins. |
+| Cosmetic themes. | Block Blast ("colourful themes") | **6 colour themes**: a light and a dark one free, 4 bought with coins. |
 
 ## 3. Ads: more views without driving players away
 
@@ -52,7 +52,8 @@ Sources for the rankings: [Pocket Gamer.biz](https://www.pocketgamer.biz/the-mos
 The **interstitial limits** are in `lib/ads/ad_policy.dart` and covered by
 tests:
 - none in a player's first 3 games,
-- at most 1 every 3 games, at least 3 minutes apart and 4 per session,
+- at most 1 every 3 games, at least 3 minutes apart, 4 in the first half hour
+  of a session, then at most one more per 10 minutes,
 - none in the first 90 seconds of a session,
 - none within 3 minutes of a rewarded ad,
 - none right after a new best score.
@@ -66,13 +67,28 @@ turn them off with `enabled: false`.
 |---|---|---|
 | Sound on every step, plus **praise that escalates** with the move ("Sweet → Tasty → Delicious → Divine"). It builds a "feeling of elevation". | Candy Crush ([Game Developer audio breakdown](https://www.gamedeveloper.com/audio/why-candy-crush-saga-is-so-engaging-an-audio-breakdown)) | Praise text grows with the clear: Nice → Great! → Excellent! → Amazing! → Perfect Clear!. It pops in with a bounce. Line-clear chimes **climb in pitch with each combo** (8 steps), every button has a soft tap sound, and the game uses haptics. |
 | Big clears deserve a bigger celebration. | Tetris (the 4-line "Tetris") | 2+ lines add a sparkle layer and a gentle shake. A perfect clear gets a scale run, confetti and a heavy haptic. |
-| A calm, tactile look with satisfying "wood-tile" sound effects. | Woodoku listing | Soft glossy blocks and a soft wooden "tock" when placing, in 3 pitch variants. All sounds are synthesised from scratch (`tool/sound/synth.js`). |
+| A calm, tactile look with satisfying "wood-tile" sound effects. | Woodoku listing | Soft glossy blocks and a soft wooden "tock" when placing, in 3 pitch variants. All sounds are synthesised from scratch (`tool/sound/synth_core.js`). |
 | Clear, colourful blocks. | Block Blast | Seven distinct hues per theme, plus a dark "Midnight" theme. |
 
 Note: the chimes use the **pentatonic** scale because it never sounds harsh.
 This is a music-theory choice that also fits the stress-relief goal. A small
 2024 EEG study found pentatonic sequences relaxing
 ([Frontiers in Psychology](https://pmc.ncbi.nlm.nih.gov/articles/PMC11056517/)).
+
+### Long sessions (1.8.0 polish)
+
+| Finding | Source | What we did |
+|---|---|---|
+| Repetition is a documented cause of listener fatigue and lower enjoyment in games. Players tolerate it until the music becomes over-familiar. | [Worrall, PhD thesis 2025](https://etheses.whiterose.ac.uk/id/eprint/38684/1/Worrall%20PhD%20Thesis%202025.pdf); [Huddersfield thesis](https://pure.hud.ac.uk/en/studentTheses/the-repetition-of-video-game-music-its-impact-on-video-game-enjoy/) | The music loop went from 32 s to 96 s, in three related sections. |
+| Saturated, bright colours raise arousal and are rated more pleasant (N = 62). | [Wilms & Oberfeld 2018](https://link.springer.com/article/10.1007/s00426-017-0880-8) | Colour is on the *blocks* (small areas). Large areas, such as the empty board, are quiet mid-tones instead of near-white. |
+| Small text needs a contrast of 4.5:1. | WCAG 2.2, criterion 1.4.3 | Secondary text went from about 2.8:1 to at least 4.5:1 in every theme, and gold "watch ad" buttons from 1.9:1 to dark text. Checked by `test/session_test.dart`. |
+
+We found no solid study on eye strain or on music tempo in mobile puzzle
+games, so those choices are judgement, not evidence.
+
+**A session** now ends after 30 minutes away. Phones keep apps in memory for
+days; before this, the ad limits never reset and the daily reward was not
+offered again until the phone closed the app.
 
 ## 5. Works on (almost) every phone
 

@@ -65,6 +65,7 @@ docs/LAUNCH_STEPS.md         the simple list: real ads, website, signing, Play r
 site/                        privacy page + app-ads.txt to host on GitHub Pages
 store/listings/              store text in 11 languages (tool/listings.py checks limits)
 store/screenshots_ios/       App Store screenshots: iPhone 6.9" and iPad 13"
+tool/store_shots.js          Retakes every store screenshot from the web build
 docs/SOUNDS.md               every sound file and exactly when it plays
 test/                        unit and widget tests (5 screen sizes)
 ```

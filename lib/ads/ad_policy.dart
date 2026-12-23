@@ -31,7 +31,12 @@ class InterstitialPolicy {
   /// Skip if the player watched a rewarded ad recently: they've "paid".
   final Duration quietAfterRewarded;
 
+  /// Most ads in the first [longSession]. After that, one more per
+  /// [longSessionStep], so long relaxed sessions stay light on ads but are
+  /// not entirely ad-free.
   final int maxPerSession;
+  static const longSession = Duration(minutes: 30);
+  static const longSessionStep = Duration(minutes: 10);
 
   /// No interstitial in the first moments after opening the app.
   final Duration minSessionAge;
@@ -49,9 +54,13 @@ class InterstitialPolicy {
     if (!enabled) return false;
     if (lifetimeGames < minLifetimeGames) return false;
     if (gamesSinceLast < minGamesBetween) return false;
-    if (shownThisSession >= maxPerSession) return false;
+    final age = now.difference(sessionStart);
+    final extra = age <= longSession
+        ? 0
+        : (age - longSession).inMinutes ~/ longSessionStep.inMinutes;
+    if (shownThisSession >= maxPerSession + extra) return false;
     if (justSetNewBest) return false; // don't spoil a celebration
-    if (now.difference(sessionStart) < minSessionAge) return false;
+    if (age < minSessionAge) return false;
     if (lastInterstitialAt != null &&
         now.difference(lastInterstitialAt) < minGap) {
       return false;

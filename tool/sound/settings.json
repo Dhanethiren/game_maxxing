@@ -114,13 +114,14 @@
     "music": {
       "progression": 0,
       "chordSeconds": 8,
+      "sections": 3,
       "padVolume": 0.16,
       "bellEvery": 3,
       "bellVolume": 0.22,
       "brightness": 3000,
       "reverb": 0.45,
       "seed": 11,
-      "volume": 0.5,
+      "volume": 0.54,
       "gameVolume": 0.35
     }
   }

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_scope.dart';
@@ -7,6 +9,34 @@ import 'game_theme.dart';
 Color shiftColor(Color c, double amount) {
   final hsl = HSLColor.fromColor(c);
   return hsl.withLightness((hsl.lightness + amount).clamp(0.0, 1.0)).toColor();
+}
+
+/// WCAG contrast ratio between two opaque colours (1..21).
+double contrast(Color a, Color b) {
+  final x = a.computeLuminance(), y = b.computeLuminance();
+  return (max(x, y) + 0.05) / (min(x, y) + 0.05);
+}
+
+/// White where it can be read on [background], otherwise a very dark shade of
+/// the same hue (e.g. on gold buttons).
+Color onColor(Color background) {
+  if (contrast(Colors.white, background) >= 3) return Colors.white;
+  final hsl = HSLColor.fromColor(background);
+  return hsl
+      .withSaturation(min(hsl.saturation, 0.6))
+      .withLightness(0.16)
+      .toColor();
+}
+
+/// [color] made darker or lighter until text in it reads well (4.5:1) on
+/// [background].
+Color readableOn(Color color, Color background) {
+  final step = background.computeLuminance() > 0.4 ? -0.02 : 0.02;
+  var c = color;
+  for (var i = 0; i < 40 && contrast(c, background) < 4.5; i++) {
+    c = shiftColor(c, step);
+  }
+  return c;
 }
 
 /// Two-layer shadow used across the app: a soft tinted ambient shadow plus a
@@ -96,20 +126,22 @@ class SoftButton extends StatefulWidget {
     required this.onPressed,
     this.icon,
     this.color,
-    this.textColor = Colors.white,
     this.large = false,
     this.outlined = false,
+    this.minWidth = 0,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
   final Color? color;
-  final Color textColor;
   final bool large;
 
   /// Secondary style: light face with coloured text.
   final bool outlined;
+
+  /// Smallest width on a 390dp phone (scales with the screen).
+  final double minWidth;
 
   @override
   State<SoftButton> createState() => _SoftButtonState();
@@ -126,12 +158,14 @@ class _SoftButtonState extends State<SoftButton> {
     final color = widget.color ?? theme.accent;
     final enabled = widget.onPressed != null;
     final secondary = widget.outlined;
-    final fg = secondary ? shiftColor(color, -0.08) : widget.textColor;
+    final fg = secondary ? readableOn(color, theme.card) : onColor(color);
     final height = (widget.large ? 58.0 : 46.0) * s;
     final lip = (widget.large ? 6.0 : 5.0) * s;
     final radius = BorderRadius.circular(height / 2);
 
-    final faceTop = secondary ? Colors.white : shiftColor(color, 0.07);
+    final faceTop = secondary
+        ? (theme.dark ? shiftColor(theme.card, 0.06) : Colors.white)
+        : shiftColor(color, 0.07);
     final faceBottom = secondary ? theme.card : color;
     final lipColor = secondary
         ? color.withValues(alpha: 0.35)
@@ -173,7 +207,7 @@ class _SoftButtonState extends State<SoftButton> {
                   color: fg,
                   fontSize: (widget.large ? 22 : 16) * s,
                   fontWeight: FontWeight.w800,
-                  shadows: secondary
+                  shadows: secondary || fg != Colors.white
                       ? null
                       : [
                           Shadow(
@@ -227,6 +261,7 @@ class _SoftButtonState extends State<SoftButton> {
                 ),
               ),
               AnimatedContainer(
+                constraints: BoxConstraints(minWidth: widget.minWidth * s),
                 duration: const Duration(milliseconds: 70),
                 margin: EdgeInsets.only(
                   top: _down ? lip * 0.75 : 0,
@@ -275,7 +310,9 @@ class InfoChip extends StatelessWidget {
             ],
           ),
           borderRadius: BorderRadius.circular(30),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.6)),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: theme.dark ? 0.18 : 0.6),
+          ),
           boxShadow: liftShadow(theme.accent, strength: 0.5),
         ),
         child: Row(
@@ -319,7 +356,15 @@ class CoinChip extends StatelessWidget {
 /// Raised card: lit from the top (gradient + bright top edge) with a soft
 /// tinted shadow underneath.
 class Panel extends StatelessWidget {
-  const Panel({super.key, required this.child, this.padding});
+  const Panel({
+    super.key,
+    required this.child,
+    this.padding,
+    this.solid = false,
+  });
+
+  /// Opaque: nothing behind the panel shows through.
+  final bool solid;
 
   final Widget child;
   final EdgeInsets? padding;
@@ -335,7 +380,9 @@ class Panel extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: theme.dark
+          colors: solid
+              ? [shiftColor(theme.card, 0.03), theme.card]
+              : theme.dark
               ? [
                   theme.card.withValues(alpha: 0.85),
                   theme.card.withValues(alpha: 0.65),
@@ -387,7 +434,9 @@ class RoundIconButton extends StatelessWidget {
               theme.card.withValues(alpha: theme.dark ? 0.6 : 0.82),
             ],
           ),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.6)),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: theme.dark ? 0.18 : 0.6),
+          ),
           boxShadow: liftShadow(theme.accent, strength: 0.55),
         ),
         child: Material(

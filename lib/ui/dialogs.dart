@@ -54,7 +54,16 @@ class _DialogCard extends StatelessWidget {
               child: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
-                  children: children,
+                  children: [
+                    // Buttons share one comfortable width.
+                    for (final child in children)
+                      child is SoftButton
+                          ? ConstrainedBox(
+                              constraints: BoxConstraints(minWidth: 220 * s),
+                              child: child,
+                            )
+                          : child,
+                  ],
                 ),
               ),
             ),
@@ -350,7 +359,7 @@ Future<int> showDailyReward(BuildContext context) async {
           children: [
             for (var d = 1; d <= 7; d++)
               Container(
-                width: 40 * s,
+                width: 58 * s, // 4 + 3 per row
                 padding: EdgeInsets.symmetric(vertical: 6 * s),
                 decoration: BoxDecoration(
                   color: d == day
@@ -370,7 +379,9 @@ Future<int> showDailyReward(BuildContext context) async {
                       style: TextStyle(
                         fontSize: 11 * s,
                         fontWeight: FontWeight.w700,
-                        color: d == day ? Colors.white : theme.textSoft,
+                        color: d == day
+                            ? onColor(theme.accent)
+                            : theme.textSoft,
                       ),
                     ),
                     Icon(
@@ -378,13 +389,17 @@ Future<int> showDailyReward(BuildContext context) async {
                           ? Icons.check_rounded
                           : (d == 7 ? Icons.redeem_rounded : Icons.circle),
                       size: 16 * s,
-                      color: d == day ? Colors.white : const Color(0xFFF2C14E),
+                      color: d == day
+                          ? onColor(theme.accent)
+                          : const Color(0xFFF2C14E),
                     ),
                     Text(
                       '${Progression.dailyRewards[d - 1]}',
                       style: TextStyle(
                         fontSize: 11 * s,
-                        color: d == day ? Colors.white : theme.textSoft,
+                        color: d == day
+                            ? onColor(theme.accent)
+                            : theme.textSoft,
                       ),
                     ),
                   ],
@@ -509,7 +524,7 @@ class _MissionRow extends StatelessWidget {
                   child: LinearProgressIndicator(
                     value: mission.fraction,
                     minHeight: 5 * s,
-                    backgroundColor: theme.emptyCell,
+                    backgroundColor: theme.textSoft.withValues(alpha: 0.22),
                     color: theme.accent,
                   ),
                 ),

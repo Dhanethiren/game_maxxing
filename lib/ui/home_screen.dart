@@ -24,16 +24,21 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  bool _dailyPromptShown = false;
+  /// The session in which the daily reward was last offered.
+  DateTime? _promptedSession;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     // Returning players get the daily reward pop-up once per session. Brand
     // new players don't: their first session should be pure play.
-    if (_dailyPromptShown) return;
-    _dailyPromptShown = true;
-    final app = AppScope.read(context);
+    // Subscribes to the profile, so coming back the next day (with the app
+    // still in memory) offers that day's reward too.
+    final app = AppScope.of(context);
+    if (_promptedSession == app.profile.sessionStart) return;
+    // Mid-game: wait until the player is back on this screen.
+    if (ModalRoute.of(context)?.isCurrent == false) return;
+    _promptedSession = app.profile.sessionStart;
     if (app.profile.gamesPlayed > 0 &&
         app.profile.claimableDailyDay() != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -44,7 +49,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _play({required bool resume}) async {
     final app = AppScope.read(context);
-    if (!resume) await app.profile.clearSavedGame();
+    if (!resume) {
+      // Giving up the saved game must not lose a best score made in it.
+      final score = app.profile.savedGame?['score'];
+      if (score is int) await app.profile.submitScore(score);
+      await app.profile.clearSavedGame();
+    }
     if (!mounted) return;
     await Navigator.of(context).push(
       PageRouteBuilder<void>(
@@ -284,7 +294,9 @@ class _FeatureIcon extends StatelessWidget {
                       ],
                     ),
                     border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.7),
+                      color: Colors.white.withValues(
+                        alpha: theme.dark ? 0.18 : 0.7,
+                      ),
                     ),
                     boxShadow: liftShadow(theme.accent, strength: 0.6),
                   ),

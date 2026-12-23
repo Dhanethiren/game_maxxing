@@ -557,40 +557,67 @@
       when: 'Loops the whole time the app is open (if Music is on). Pauses in the background.',
       files: ['music_loop'],
       loop: true,
-      sampleRate: 22050,
+      sampleRate: 16000, // nothing audible above 7.5 kHz; keeps the file small
       params: {
         progression: [0, 0, 2, 1, 'choice', 'Chord progression', PROGRESSIONS.map(function (q) { return q.name; })],
         chordSeconds: [8, 4, 14, 0.5, 's', 'Seconds per chord'],
+        sections: [3, 1, 4, 1, 'count', 'Sections (more = repeats less often)'],
         padVolume: [0.16, 0, 0.4, 0.01, '', 'Pad level'],
         bellEvery: [3, 0, 8, 0.25, 's', 'Bell every (0 = none)'],
         bellVolume: [0.22, 0, 0.6, 0.01, '', 'Bell level'],
         brightness: [3000, 800, 8000, 50, 'Hz', 'Brightness'],
         reverb: [0.45, 0, 0.85, 0.01, '', 'Echo'],
         seed: [11, 1, 99, 1, '', 'Bell pattern'],
-        volume: [0.5, 0.1, 0.9, 0.01, '', 'Loudness'],
+        volume: [0.54, 0.1, 0.9, 0.01, '', 'Loudness'],
         gameVolume: [0.35, 0, 1, 0.05, '', 'In-game volume'],
       },
-      // Four soft pad chords with sparse random bells, a long reverb, and
-      // the tail folded back onto the start so the loop has no seam.
+      // Soft pad chords with sparse random bells, a long reverb, and the tail
+      // folded back onto the start so the loop has no seam. Players hear this
+      // for whole sessions, so it is a small journey rather than one short
+      // loop: home, away (other chords, fewer bells), home again with a quiet
+      // high pad and answering bells. Same instruments and level throughout,
+      // so no section draws attention to itself.
       render(p, g, x) {
         const sr = x.sr;
-        const prog = PROGRESSIONS[Math.round(p.progression)] || PROGRESSIONS[0];
         const bar = p.chordSeconds;
-        const length = bar * prog.chords.length;
+        const first = Math.round(p.progression);
+        const plan = [
+          { shift: 0, bells: 1, air: 0, echo: 0 },
+          { shift: 1, bells: 1.4, air: 0, echo: 0.3 },
+          { shift: 0, bells: 1.1, air: 0.3, echo: 0.45 },
+          { shift: 2, bells: 1.6, air: 0.2, echo: 0.3 },
+        ].slice(0, Math.round(p.sections));
+        const progs = plan.map(function (s) { return PROGRESSIONS[(first + s.shift) % PROGRESSIONS.length]; });
+        const length = progs.reduce(function (sum, q) { return sum + q.chords.length * bar; }, 0);
         const out = silence(length + 8, sr);
         const opts = { attack: Math.min(2.2, bar * 0.3), release: Math.min(2.6, bar * 0.35) };
-        prog.chords.forEach(function (notes, ci) {
-          notes.forEach(function (m) {
-            core.mixInto(out, core.padNote(x.midi(m), bar + 2, sr, opts), ci * bar, sr, p.padVolume);
-          });
-        });
         const rng = rngFor(p.seed);
+        let start = 0;
         let t = 1;
-        while (p.bellEvery > 0 && t < length - 1) {
-          const f = x.hz(5 + Math.floor(rng() * 8));
-          core.mixInto(out, bell(f, 2.5, 0.5, sr), t, sr, p.bellVolume);
-          t += p.bellEvery * [0.67, 1, 1.33][Math.floor(rng() * 3)];
-        }
+        plan.forEach(function (s, si) {
+          progs[si].chords.forEach(function (notes, ci) {
+            const at = start + ci * bar;
+            notes.forEach(function (m) {
+              core.mixInto(out, core.padNote(x.midi(m), bar + 2, sr, opts), at, sr, p.padVolume);
+            });
+            if (s.air > 0) {
+              const top = notes[notes.length - 1] + 12;
+              core.mixInto(out, core.padNote(x.midi(top), bar + 2, sr, { attack: bar * 0.45, release: bar * 0.45 }), at, sr, p.padVolume * s.air);
+            }
+          });
+          const end = start + progs[si].chords.length * bar;
+          while (p.bellEvery > 0 && t < end && t < length - 1) {
+            const degree = 5 + Math.floor(rng() * 8);
+            core.mixInto(out, bell(x.hz(degree), 2.5, 0.5, sr), t, sr, p.bellVolume);
+            // Sometimes a softer neighbour note answers, like a wind chime.
+            if (s.echo > 0 && rng() < s.echo) {
+              const next = degree + (degree > 9 ? -2 : 2);
+              core.mixInto(out, bell(x.hz(next), 2.5, 0.4, sr), t + 0.55, sr, p.bellVolume * 0.55);
+            }
+            t += p.bellEvery * s.bells * [0.67, 1, 1.33][Math.floor(rng() * 3)];
+          }
+          start = end;
+        });
         let y = lowpass(out, p.brightness * g.brightness, sr);
         y = reverb(y, { sr, wet: p.reverb, size: 0.9, damp: 0.5, tail: 4 });
         return core.peakNormalize(core.loopFold(y, length, sr), p.volume);

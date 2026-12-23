@@ -26,9 +26,10 @@ STORE = os.path.join(ROOT, 'store')
 
 BG_TOP = (233, 228, 247)
 BG_BOTTOM = (221, 241, 236)
-ACCENT = (142, 124, 195)
-BLOCKS = [(127, 183, 232), (143, 203, 158), (244, 177, 131), (232, 160, 191),
-          (178, 161, 230), (240, 205, 110), (114, 204, 195)]
+ACCENT = (127, 107, 187)
+# Same colours as the Lavender Dawn theme (lib/ui/game_theme.dart).
+BLOCKS = [(95, 169, 232), (111, 192, 136), (245, 165, 109), (234, 134, 174),
+          (156, 136, 230), (242, 198, 80), (77, 189, 180)]
 # The logo: (row, col, colour) on a 3x3 grid, same as the in-app logo.
 LOGO = [(0, 0, 0), (0, 1, 0), (1, 1, 4), (1, 2, 2), (2, 0, 1), (2, 1, 3), (2, 2, 6)]
 
@@ -122,10 +123,11 @@ def logo(size, mono=False):
     """The 3x3 block cluster on a transparent background, with soft shadows."""
     s = size * SS
     img = Image.new('RGBA', (s, s), (0, 0, 0, 0))
-    cell = s / 3
+    margin = s * 0.05  # room for the shadow, which must not be cut off
+    cell = (s - 2 * margin) / 3
     gap = cell * 0.08
     def shadow_shape(r, c):
-        x, y = c * cell + gap / 2, r * cell + gap / 2 + cell * 0.07
+        x, y = margin + c * cell + gap / 2, margin + r * cell + gap / 2 + cell * 0.07
         return lambda d: d.rounded_rectangle([x, y, x + cell - gap, y + cell - gap],
                                              cell * 0.22, fill=70)
     img = Image.alpha_composite(
@@ -135,7 +137,7 @@ def logo(size, mono=False):
         if mono:  # Android 13 themed icons: a plain white silhouette
             white = Image.new('RGB', b.size, (255, 255, 255))
             b = Image.merge('RGBA', (*white.split(), b.getchannel('A')))
-        img.alpha_composite(b, (int(c * cell + gap / 2), int(r * cell + gap / 2)))
+        img.alpha_composite(b, (int(margin + c * cell + gap / 2), int(margin + r * cell + gap / 2)))
     return resize(img, (size, size))
 
 
@@ -147,8 +149,8 @@ def full_icon(size, rounded=False):
     bg = Image.alpha_composite(bg, soft_layer(
         (s, s), [lambda d: d.ellipse([s * 0.14, s * 0.12, s * 0.86, s * 0.84], fill=150)],
         (255, 255, 255), s * 0.08))
-    lg = resize(logo(int(size * 0.62)), (int(s * 0.62), int(s * 0.62)))
-    bg.alpha_composite(lg, (int(s * 0.19), int(s * 0.18)))
+    lg = resize(logo(int(size * 0.72)), (int(s * 0.72), int(s * 0.72)))
+    bg.alpha_composite(lg, (int(s * 0.14), int(s * 0.13)))
     if rounded:
         mask = Image.new('L', (s, s), 0)
         ImageDraw.Draw(mask).rounded_rectangle([0, 0, s - 1, s - 1], s * 0.22, fill=255)
@@ -162,12 +164,13 @@ def write_android():
         folder = os.path.join(RES, f'mipmap-{name}')
         os.makedirs(folder, exist_ok=True)
         full_icon(int(48 * k), rounded=True).save(os.path.join(folder, 'ic_launcher.png'))
-        # Adaptive layers are 108dp; artwork stays in the central 66dp safe zone.
+        # Adaptive layers are 108dp. At 48% even the corners stay inside the
+        # central 66dp circle that every launcher shape shows.
         fg_size = int(108 * k)
         for mono in (False, True):
             canvas = Image.new('RGBA', (fg_size, fg_size), (0, 0, 0, 0))
-            art = logo(int(fg_size * 0.5), mono=mono)
-            canvas.alpha_composite(art, (int(fg_size * 0.25), int(fg_size * 0.24)))
+            art = logo(int(fg_size * 0.48), mono=mono)
+            canvas.alpha_composite(art, (int(fg_size * 0.26), int(fg_size * 0.26)))
             suffix = 'monochrome' if mono else 'foreground'
             canvas.save(os.path.join(folder, f'ic_launcher_{suffix}.png'))
     anydpi = os.path.join(RES, 'mipmap-anydpi-v26')
@@ -211,15 +214,15 @@ def write_store():
         g = Image.alpha_composite(g, soft_layer(
             g.size, [lambda d, cx=cx, cy=cy, rad=rad, a=a: d.ellipse(
                 [cx - rad, cy - rad, cx + rad, cy + rad], fill=a)], col, 90))
-    lg = logo(560)
-    g.alpha_composite(lg, (170, 220))
+    lg = logo(620)
+    g.alpha_composite(lg, (140, 190))
     font_dir = '/usr/share/fonts/opentype/inter'
     title = ImageFont.truetype(os.path.join(font_dir, 'Inter-ExtraBold.otf'), 176)
     tag = ImageFont.truetype(os.path.join(font_dir, 'Inter-Medium.otf'), 72)
     d = ImageDraw.Draw(g)
     d.text((862, 352), 'Calm Grid', font=title, fill=(255, 255, 255, 160))
     d.text((860, 344), 'Calm Grid', font=title, fill=(74, 74, 104, 255))
-    d.text((866, 584), 'Relax. Place. Clear.', font=tag, fill=(138, 138, 166, 255))
+    d.text((866, 584), 'Relax. Place. Clear.', font=tag, fill=(96, 96, 132, 255))
     resize(g, (w, h)).convert('RGB').save(os.path.join(STORE, 'feature-graphic.png'))
 
 

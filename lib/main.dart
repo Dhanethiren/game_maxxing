@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,13 +13,16 @@ import 'services/reward_offers.dart';
 import 'ui/game_theme.dart';
 import 'ui/home_screen.dart';
 
-/// Errors nobody caught. They are shown on screen instead of failing silently,
-/// so a problem on a real phone can be screenshotted and fixed.
+/// Errors nobody caught. Test builds show them on screen so a problem can be
+/// screenshotted; store builds only log them (players never see a stack trace,
+/// except when the app can't start at all).
 final ValueNotifier<List<String>> uncaughtErrors = ValueNotifier([]);
 
 void _report(Object error, StackTrace? stack) {
   final lines = '$stack'.split('\n').take(8).join('\n');
-  uncaughtErrors.value = [...uncaughtErrors.value, '$error\n$lines'];
+  if (!kReleaseMode) {
+    uncaughtErrors.value = [...uncaughtErrors.value, '$error\n$lines'];
+  }
   debugPrint('Uncaught: $error\n$stack');
 }
 
@@ -100,8 +104,14 @@ class _CalmGridAppState extends State<CalmGridApp> {
 
       // Music pauses when the app goes to the background.
       _lifecycle = AppLifecycleListener(
-        onResume: () => sound.updateMusic(appInForeground: true),
-        onPause: () => sound.updateMusic(appInForeground: false),
+        onResume: () {
+          sound.updateMusic(appInForeground: true);
+          profile.onReturn();
+        },
+        onPause: () {
+          sound.updateMusic(appInForeground: false);
+          profile.onLeave();
+        },
       );
       unawaited(sound.init());
       // Ads (and the consent form) start after the first frame is on screen.

@@ -46,6 +46,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
   // Dragging.
   int? _dragIndex;
+  int? _dragFinger; // pointer id: a second finger must not move the piece
   Offset? _dragPointer; // global
   int? _hoverRow, _hoverCol;
   Set<Cell> _previewClear = {};
@@ -92,6 +93,10 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   List<int> _levelsReached = [];
   OfferDecision? _doubleDecision;
   bool _doubleAnswered = false;
+
+  /// Set while leaving the result panel, so a double tap can't act twice
+  /// (it could close the home screen too, or skip a level).
+  bool _leaving = false;
 
   // Journey.
   bool get _journey => game.level != null;
@@ -352,19 +357,20 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
   // ------------------------------------------------------------- dragging
 
-  void _dragStart(int index, Offset pointer) {
+  void _dragStart(int index, int finger, Offset pointer) {
     if (_busy || _dragIndex != null || game.tray[index] == null) return;
     app.sound.play(Sfx.pickup);
     app.lightHaptic();
     setState(() {
       _dragIndex = index;
+      _dragFinger = finger;
       _dragPointer = pointer;
     });
     _updateHover();
   }
 
-  void _dragMove(int index, Offset pointer) {
-    if (_dragIndex != index) return;
+  void _dragMove(int finger, Offset pointer) {
+    if (_dragIndex == null || _dragFinger != finger) return;
     _dragPointer = pointer;
     _updateHover();
     _repaint.value++;
@@ -419,16 +425,21 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     _repaint.value++;
   }
 
-  void _dragEnd(int index) {
-    if (_dragIndex != index) return;
+  /// The finger lifted, or the system took the touch away ([cancelled], e.g.
+  /// a call, the notification shade): then the piece just goes back.
+  void _dragEnd(int finger, {bool cancelled = false}) {
+    final index = _dragIndex;
+    if (index == null || _dragFinger != finger) return;
     final row = _hoverRow, col = _hoverCol;
     final overBoard = _isPointerOverBoard();
     setState(() {
       _dragIndex = null;
+      _dragFinger = null;
       _dragPointer = null;
       _hoverRow = _hoverCol = null;
       _previewClear = {};
     });
+    if (cancelled) return;
     if (row != null && col != null) {
       game.place(index, row, col);
     } else if (overBoard) {
@@ -496,6 +507,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       for (final c in cleared) c: before[c.row * game.boardSize + c.col] ?? 0,
     };
     _clearOrigin = Cell(game.boardSize ~/ 2, game.boardSize ~/ 2);
+    _sweepRows = _sweepCols = const []; // not the last clear's light bands
     _clearAnim.forward(from: 0);
     app.sound.play(Sfx.revive);
     app.mediumHaptic();
@@ -613,7 +625,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   }
 
   Future<void> _nextLevel() async {
-    await _leaveGameOver();
+    if (!await _leaveGameOver()) return;
     if (!mounted) return;
     final next = LevelSpec.generate(game.level!.number + 1);
     Navigator.of(context).pushReplacement(
@@ -640,19 +652,29 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   }
 
   /// Leaving the game-over screen is a natural break, the only place an
-  /// interstitial may appear (and only if the policy allows it).
-  Future<void> _leaveGameOver() async {
-    final decision = _doubleDecision;
-    if (decision != null && !_doubleAnswered && app.offers.ads.isReady) {
-      _doubleAnswered = true;
-      await app.offers.recordAnswer(decision, accepted: false);
+  /// interstitial may appear (and only if the policy allows it). Returns
+  /// false if the player is already leaving.
+  Future<bool> _leaveGameOver() async {
+    if (_leaving) return false;
+    _leaving = true;
+    try {
+      final decision = _doubleDecision;
+      if (decision != null && !_doubleAnswered && app.offers.ads.isReady) {
+        _doubleAnswered = true;
+        await app.offers.recordAnswer(decision, accepted: false);
+      }
+      await app.offers.maybeShowInterstitial(justSetNewBest: _newBest);
+    } catch (e) {
+      // An ad or storage problem must never trap the player here.
+      debugPrint('Leaving the result panel: $e');
     }
-    await app.offers.maybeShowInterstitial(justSetNewBest: _newBest);
+    return true;
   }
 
   Future<void> _playAgain() async {
-    await _leaveGameOver();
+    if (!await _leaveGameOver()) return;
     if (!mounted) return;
+    _leaving = false;
     app.profile.onGameStarted();
     setState(() {
       _showGameOver = false;
@@ -668,7 +690,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   }
 
   Future<void> _goHome() async {
-    if (_showGameOver) await _leaveGameOver();
+    if (_showGameOver && !await _leaveGameOver()) return;
     if (mounted) Navigator.of(context).pop();
   }
 
@@ -680,7 +702,13 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       case PauseChoice.resume:
         break;
       case PauseChoice.restart:
-        if (!_journey) await app.profile.clearSavedGame();
+        if (!_journey) {
+          // Restarting must not lose a best score made in this game.
+          await app.profile.submitScore(game.score);
+          await app.profile.clearSavedGame();
+          if (!mounted) return;
+          game.assist = app.profile.assistLevel;
+        }
         app.profile.onGameStarted();
         _lossAnim.value = 0;
         setState(() {
@@ -764,7 +792,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       final minTray = 92.0 * s;
       final boardSide = max(
         160.0,
-        min(min(w - 24 * s, h - topBar - minTray - hint - 12 * s), 620.0),
+        min(min(w - 24 * s, h - topBar - minTray - hint - 12 * s), 820.0),
       );
       final cell = BoardPainter.cellSize(boardSide, game.boardSize);
       final trayHeight = max(
@@ -785,14 +813,14 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
             child: _tray(Axis.horizontal, cell),
           ),
           SizedBox(height: hint, child: _tutorialHint()),
-          const Spacer(flex: 2),
+          const Spacer(),
         ],
       );
     }
 
     // Landscape: tablets, foldables and large screens (Android 16 ignores
     // portrait-only locks on big screens, so this must work too).
-    final boardSide = min(min(h - 24 * s, w * 0.6), 620.0);
+    final boardSide = min(min(h - 24 * s, w * 0.6), 820.0);
     final cell = BoardPainter.cellSize(boardSide, game.boardSize);
     return Row(
       children: [
@@ -845,7 +873,9 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                         color: theme.text,
                         shadows: [
                           Shadow(
-                            color: Colors.white.withValues(alpha: 0.9),
+                            color: Colors.white.withValues(
+                              alpha: theme.dark ? 0.15 : 0.9,
+                            ),
                             offset: const Offset(0, 1.5),
                           ),
                           Shadow(
@@ -946,7 +976,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
               builder: (context, v, _) => LinearProgressIndicator(
                 value: v,
                 minHeight: 6 * s,
-                backgroundColor: theme.emptyCell,
+                backgroundColor: theme.textSoft.withValues(alpha: 0.22),
                 color: gems ? const Color(0xFF5BC8F5) : theme.accent,
               ),
             ),
@@ -1020,6 +1050,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                   ? context.l10n.comboSub(praise.combo)
                   : null,
               color: app.theme.accent,
+              outline: app.theme.dark ? app.theme.backgroundTop : Colors.white,
               // Bigger words for bigger clears: 4 lines and up grow to 40.
               fontSize:
                   (praise.perfect
@@ -1029,7 +1060,11 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                   s,
             ),
           if (_noMoves && !_showGameOver)
-            _NoMovesBanner(color: app.theme.text, fontSize: 32 * s),
+            _NoMovesBanner(
+              color: app.theme.text,
+              background: app.theme.card.withValues(alpha: 0.94),
+              fontSize: 32 * s,
+            ),
         ],
       ),
     );
@@ -1043,7 +1078,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
         final slotH = axis == Axis.horizontal
             ? c.maxHeight
             : c.maxHeight / slots;
-        final trayCell = min(boardCell * 0.62, min(slotW, slotH) / 5.4);
+        final trayCell = min(boardCell * 0.62, min(slotW, slotH) / 5.15);
         _trayCell = trayCell;
         final children = [
           for (var i = 0; i < slots; i++)
@@ -1066,10 +1101,10 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     final fits = piece != null && game.board.fitsAnywhere(piece);
     return Listener(
       behavior: HitTestBehavior.opaque,
-      onPointerDown: (e) => _dragStart(index, e.position),
-      onPointerMove: (e) => _dragMove(index, e.position),
-      onPointerUp: (_) => _dragEnd(index),
-      onPointerCancel: (_) => _dragEnd(index),
+      onPointerDown: (e) => _dragStart(index, e.pointer, e.position),
+      onPointerMove: (e) => _dragMove(e.pointer, e.position),
+      onPointerUp: (e) => _dragEnd(e.pointer),
+      onPointerCancel: (e) => _dragEnd(e.pointer, cancelled: true),
       child: Center(
         child: piece == null || dragging
             ? const SizedBox.shrink()
@@ -1181,6 +1216,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
               builder: (context, v, child) =>
                   Transform.scale(scale: v, child: child),
               child: Panel(
+                solid: true,
                 padding: EdgeInsets.fromLTRB(22 * s, 26 * s, 22 * s, 20 * s),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -1273,6 +1309,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                         !_doubleAnswered &&
                         app.offers.ads.isReady) ...[
                       SoftButton(
+                        minWidth: 230,
                         label: doubleLabel,
                         icon: Icons.play_circle_outline_rounded,
                         color: const Color(0xFFE9B53F),
@@ -1282,6 +1319,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                     ],
                     if (_journey && _levelWon)
                       SoftButton(
+                        minWidth: 230,
                         label: l.nextLevel,
                         icon: Icons.arrow_forward_rounded,
                         large: true,
@@ -1289,6 +1327,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                       )
                     else
                       SoftButton(
+                        minWidth: 230,
                         label: l.tryAgain,
                         icon: Icons.replay_rounded,
                         large: true,
@@ -1296,6 +1335,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                       ),
                     SizedBox(height: 10 * s),
                     SoftButton(
+                      minWidth: 230,
                       label: _journey ? l.map : l.home,
                       icon: _journey ? Icons.map_rounded : Icons.home_rounded,
                       outlined: true,
@@ -1385,7 +1425,12 @@ class _GemIconPainter extends CustomPainter {
 
 /// "No more moves" banner that fades and drops in over the greyed board.
 class _NoMovesBanner extends StatelessWidget {
-  const _NoMovesBanner({required this.color, required this.fontSize});
+  const _NoMovesBanner({
+    required this.color,
+    required this.background,
+    required this.fontSize,
+  });
+  final Color background;
   final Color color;
   final double fontSize;
 
@@ -1409,7 +1454,7 @@ class _NoMovesBanner extends StatelessWidget {
             vertical: fontSize * 0.45,
           ),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.9),
+            color: background,
             borderRadius: BorderRadius.circular(fontSize),
             boxShadow: liftShadow(color),
           ),

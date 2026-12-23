@@ -68,7 +68,7 @@ blocking items automatically.
 | Families policy | ✅ | Target audience is 13+. No characters or kid-styled marketing. Keep the store creative calm and abstract, as it is now. |
 | Simulated gambling / loot boxes | ✅ | The daily spin costs nothing (free or rewarded ad) and pays only in-game coins. If you ever **sell** spins or random items, you must show the odds before purchase. |
 | Misleading claims / health | ⚠️ | Say "relaxing" and "calming". **Don't** claim it "reduces stress or anxiety" or treats anything. Unproven health claims break the Misleading Claims policy. |
-| Intellectual property | ⚠️ you | The game code, art and sounds are original. **Check the name** "Block Cubs": web and store searches (December 2026) found no game or app with it, but that is not a trademark search. Search USPTO/EUIPO and Play before launch. Renaming later loses ratings and search position. |
+| Intellectual property | ⚠️ you | The game code, art and sounds are original. **Check the name** "Block Cubs": no app has exactly this name, but the App Store has a puzzle game called "Block Cub" (Sunny Nagra, since September 2026: a cub that moves crates). One letter apart, same category: decide before the first upload whether to keep the name. A web search is not a trademark search. Search USPTO/EUIPO and Play before launch. Renaming later loses ratings and search position. |
 | Metadata policy | ✅ | The listing text below has no rankings, prices, "#1" claims or keyword stuffing. |
 | Account deletion | n/a | There are no accounts. |
 | Permissions | ✅ | No sensitive or runtime permissions. |

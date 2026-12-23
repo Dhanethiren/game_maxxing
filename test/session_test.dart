@@ -1,12 +1,14 @@
-import 'package:block_royale/ads/ad_policy.dart';
-import 'package:block_royale/main.dart';
-import 'package:block_royale/services/player_profile.dart';
-import 'package:block_royale/ui/game_theme.dart';
-import 'package:block_royale/ui/widgets.dart';
+import 'dart:math';
+
+import 'package:blox/ads/ad_policy.dart';
+import 'package:blox/main.dart';
+import 'package:blox/services/player_profile.dart';
+import 'package:blox/ui/game_theme.dart';
+import 'package:blox/ui/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'widget_test.dart' show makeServices, setScreen;
+import 'widget_test.dart' show adButton, makeServices, setScreen;
 
 void main() {
   group('Sessions end when the player is away for a while', () {
@@ -31,9 +33,9 @@ void main() {
       setScreen(tester, const Size(390, 844));
       final services = makeServices(stored: {'gamesPlayed': 5});
       final p = services.profile;
-      await tester.pumpWidget(BlockRoyaleApp(services: services));
+      await tester.pumpWidget(BloxApp(services: services));
       await tester.pump(const Duration(seconds: 1));
-      final claim = find.byIcon(Icons.play_circle_rounded);
+      final claim = adButton;
       expect(claim, findsOneWidget);
       // Dismiss it unclaimed, then come back hours later.
       Navigator.of(tester.element(claim)).pop();
@@ -74,28 +76,28 @@ void main() {
           expect(contrast(t.text, bg), greaterThan(7), reason: 'text');
           expect(contrast(t.textSoft, bg), greaterThan(4.5), reason: 'soft');
         }
-        for (final b in [
-          t.accent,
-          const Color(0xFFE9B53F), // the "watch ad" buttons
+        // Lettering on the three kinds of buttons.
+        for (final (ink, face) in [
+          (Colors.white, t.action),
+          (readableOn(t.accent, t.card), t.card),
+          (Signal.rewardInk, Signal.reward),
         ]) {
-          expect(contrast(onColor(b), b), greaterThan(3.9), reason: 'button');
-          expect(
-            contrast(readableOn(b, t.card), t.card),
-            greaterThanOrEqualTo(4.5),
-          );
+          expect(contrast(ink, face), greaterThanOrEqualTo(4.5));
         }
         // Blocks never melt into the empty board or into each other.
-        double distance(Color a, Color b) =>
-            (a.r - b.r).abs() + (a.g - b.g).abs() + (a.b - b.b).abs();
-        final empty = Color.alphaBlend(t.emptyCell, t.backgroundTop);
         for (var i = 0; i < t.blocks.length; i++) {
-          expect(distance(t.blocks[i], empty), greaterThan(0.25), reason: '$i');
+          final (l, a, b) = oklab(t.blocks[i]);
+          final (el, ea, eb) = oklab(t.emptyCell);
+          // Brightness alone already tells them apart (colour-blind players).
+          expect((l - el).abs(), greaterThan(0.06), reason: '$i');
+          final off = sqrt(pow(l - el, 2) + pow(a - ea, 2) + pow(b - eb, 2));
+          expect(off, greaterThan(0.12), reason: '$i');
           for (var j = 0; j < i; j++) {
-            expect(
-              distance(t.blocks[i], t.blocks[j]),
-              greaterThan(0.2),
-              reason: '$i and $j',
+            final (l2, a2, b2) = oklab(t.blocks[j]);
+            final apart = sqrt(
+              pow(l - l2, 2) + pow(a - a2, 2) + pow(b - b2, 2),
             );
+            expect(apart, greaterThan(0.055), reason: '$i and $j');
           }
         }
       });

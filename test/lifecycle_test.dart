@@ -1,12 +1,12 @@
 import 'dart:math';
 
-import 'package:block_royale/game/game_state.dart';
-import 'package:block_royale/game/level.dart';
-import 'package:block_royale/main.dart';
-import 'package:block_royale/services/reward_offers.dart';
-import 'package:block_royale/ui/board_painter.dart';
-import 'package:block_royale/ui/dialogs.dart';
-import 'package:block_royale/ui/game_screen.dart';
+import 'package:blox/game/game_state.dart';
+import 'package:blox/game/level.dart';
+import 'package:blox/main.dart';
+import 'package:blox/services/reward_offers.dart';
+import 'package:blox/ui/board_painter.dart';
+import 'package:blox/ui/dialogs.dart';
+import 'package:blox/ui/game_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -115,7 +115,7 @@ void main() {
       playMove(game);
     }
     await services.profile.saveGame(game.toJson());
-    await tester.pumpWidget(BlockRoyaleApp(services: services));
+    await tester.pumpWidget(BloxApp(services: services));
     await tester.pump();
     await tester.tap(find.text('New Classic game'));
     await settle(tester);
@@ -131,7 +131,7 @@ void main() {
   ) async {
     setScreen(tester, const Size(390, 844));
     final services = makeServices();
-    await tester.pumpWidget(BlockRoyaleApp(services: services));
+    await tester.pumpWidget(BloxApp(services: services));
     await tester.pump();
     await tester.tap(find.text('Classic'));
     await settle(tester);
@@ -263,9 +263,9 @@ void main() {
       playMove(half);
       await tester.pumpWidget(const SizedBox());
 
-      await tester.pumpWidget(BlockRoyaleApp(services: services));
+      await tester.pumpWidget(BloxApp(services: services));
       await settle(tester);
-      await tester.tap(find.byIcon(Icons.map_rounded));
+      await tester.tap(find.text('Journey · Level 4'));
       await settle(tester);
       await tester.tap(find.text('Play level 4'));
       await settle(tester);

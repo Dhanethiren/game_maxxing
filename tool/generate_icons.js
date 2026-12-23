@@ -1,66 +1,68 @@
 #!/usr/bin/env node
 /*
- * Draws the app icon and store graphics from tool/icon/block.js.
+ * Writes the app icon and the store graphics in every size.
  *
  *   node tool/generate_icons.js      (needs Playwright with Chromium)
  *
- * Writes the Android launcher icons (legacy, adaptive background, foreground
- * and monochrome), all iOS sizes, the web icons, store/icon-512.png and
- * store/feature-graphic.png.
+ * The blocks and the banner's land (tool/icon/) and the logo (assets/art/) are
+ * rendered by tool/art/make.py. Output: the Android launcher icons (legacy,
+ * adaptive background, foreground and monochrome), all iOS sizes, the web
+ * icons, store/icon-512.png and store/feature-graphic.png.
  */
 'use strict';
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
-const { block, mono } = require('./icon/block.js');
 
 const root = path.join(__dirname, '..');
 const RES = path.join(root, 'android/app/src/main/res');
 const IOS = path.join(root, 'ios/Runner/Assets.xcassets/AppIcon.appiconset');
-const HERO = '#ffa51f', PINK = '#ff5f9e', TEAL = '#25c9b4';
+const picture = (file) => 'data:image/webp;base64,' + fs.readFileSync(path.join(root, file)).toString('base64');
 
-// All icon art is drawn on a 512 x 512 canvas: the mascot, with two friends
-// that look at it from behind.
-const sky = `<defs><linearGradient id="sky" x1=".1" y1="0" x2=".9" y2="1"><stop offset="0" stop-color="#a672ff"/><stop offset=".55" stop-color="#7a3df0"/><stop offset="1" stop-color="#4b1fc4"/></linearGradient>
-  <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd9ff" stop-opacity=".6"/><stop offset="1" stop-color="#ffd9ff" stop-opacity="0"/></radialGradient></defs>
-  <rect width="512" height="512" fill="url(#sky)"/><circle cx="256" cy="250" r="290" fill="url(#glow)"/>`;
-const shadow = (x, y, w) => `<ellipse cx="${x}" cy="${y}" rx="${w}" ry="${w * 0.12}" fill="#2a0a80" opacity=".35"/>`;
-const friends = (x, y, s) =>
-  block(x, y, s, PINK, { face: 'smile', gaze: [1, 0.1], tilt: -10 }) + block(512 - x - s, y, s, TEAL, { face: 'grin', gaze: [-1, 0.1], tilt: 10 });
-const icon = sky + friends(-46, 70, 206) + shadow(256, 456, 170) + block(98, 128, 316, HERO, { gaze: [0, -0.15] });
-// Adaptive layers: launchers show the middle 72 of 108 units and may cut that
-// to a circle, so the mascot fits the central 66.
-const layerBack = sky + friends(70, 118, 138);
-const layerFront = shadow(256, 374, 118) + block(147, 150, 218, HERO, { gaze: [0, -0.15] });
-const layerMono = mono(148, 150, 216);
-
-const font = fs.readFileSync(path.join(root, 'assets/fonts/Fredoka-Bold.ttf')).toString('base64');
-const cloud = (x, y, s, o = 0.9) => `<g transform="translate(${x} ${y}) scale(${s})" fill="#fff" opacity="${o}"><path d="M-84 30a15 15 0 0 1 0 -30a24 24 0 0 1 28 -18a34 34 0 0 1 52 -10a40 40 0 0 1 60 14a27 27 0 0 1 28 14a15 15 0 0 1 0 30z"/></g>`;
-const word = (extra = '') => {
-  const line = (dx, y, size, text, fill) => `<text x="${dx}" y="${y}" font-size="${size}" ${extra || `fill="${fill}"`}>${text}</text>`;
-  return line(0, 0, 150, 'Bl', '#fff') + line(265, 0, 150, 'ck', '#fff') + line(4, 142, 158, 'Royale', '#ffd23c');
+// Icon art lives on a 512 x 512 canvas.
+const sky = `<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8c77f2"/><stop offset="1" stop-color="#5443cd"/></linearGradient>
+  <radialGradient id="halo" cx=".5" cy=".46" r=".6"><stop offset="0" stop-color="#c3b5ff" stop-opacity=".85"/><stop offset="1" stop-color="#c3b5ff" stop-opacity="0"/></radialGradient></defs>
+  <rect width="512" height="512" fill="url(#sky)"/><rect width="512" height="512" fill="url(#halo)"/>`;
+// The blocks in a square of [size] around [cx], [cy]; light glows out of the
+// gap they are about to close.
+const blocks = (size, cx = 256, cy = 256) => {
+  const x = cx - size / 2, y = cy - size / 2, k = size / 512;
+  return `<defs><filter id="drop" x="-.2" y="-.2" width="1.4" height="1.4"><feDropShadow dx="0" dy="${15 * k}" stdDeviation="${10 * k}" flood-color="#2a1a86" flood-opacity=".5"/></filter>
+  <radialGradient id="gap"><stop offset="0" stop-color="#fff4cc" stop-opacity=".95"/><stop offset=".35" stop-color="#ffeeb0" stop-opacity=".45"/><stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/></radialGradient></defs>
+  <image href="${picture('tool/icon/blocks.webp')}" x="${x + 3 * k}" y="${y - 6 * k}" width="${size}" height="${size}" filter="url(#drop)"/>
+  <circle cx="${x + 262 * k}" cy="${y + 326 * k}" r="${84 * k}" fill="url(#gap)"/>`;
 };
-const feature = `<defs><linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f63f0"/><stop offset=".62" stop-color="#c9a2ff"/><stop offset="1" stop-color="#ffd3ea"/></linearGradient></defs>
-  <style>@font-face{font-family:F;src:url(data:font/ttf;base64,${font})}text{font-family:F;font-weight:700}</style>
-  <rect width="1024" height="500" fill="url(#f)"/>
-  ${cloud(120, 90, 1)}${cloud(915, 100, 0.9)}${cloud(470, 60, 0.6, 0.6)}
-  ${[60, 210, 360, 520, 680, 830, 980].map((x, i) => cloud(x, 480 - (i % 2) * 10, 1.5)).join('')}
-  ${block(574, 296, 140, TEAL, { face: 'grin', gaze: [1, -0.3], tilt: -6 })}${block(872, 296, 140, PINK, { face: 'smile', gaze: [-1, -0.3], tilt: 6 })}${block(676, 206, 218, HERO)}
-  <g transform="translate(62 238)" stroke-linejoin="round"><g transform="translate(0 9)">${word('fill="#2b1a5c" stroke="#2b1a5c" stroke-width="20"')}</g>${word('fill="#2b1a5c" stroke="#2b1a5c" stroke-width="20"')}${word()}${block(152, -102, 104, PINK, { face: 'smile' })}</g>`;
+const icon = sky + blocks(512);
+const maskable = sky + blocks(412);
+// Adaptive layers: launchers show the middle 72 of 108 units and may cut that
+// to a circle.
+const layerFront = blocks(282, 257, 253);
+// One colour for themed icons: the same three pieces, flat.
+const layerMono = (() => {
+  const c = 62, x0 = 256 - c * 1.5, y0 = 256 - c * 1.5 + 9;
+  const cell = (x, y, up) => `<rect x="${x0 + x * c + 1.5}" y="${y0 + y * c + 1.5 - up}" width="${c - 3}" height="${c - 3}" rx="13"/>`;
+  const piece = (cells, up, alpha) => `<g fill="#fff" opacity="${alpha}">${cells.map(([x, y]) => cell(x, y, up)).join('')}</g>`;
+  return piece([[0, 0], [1, 0], [2, 0], [1, 1]], 24, 1) + piece([[0, 1], [0, 2], [1, 2]], 0, 0.72) + piece([[2, 1], [2, 2]], 0, 0.72);
+})();
+
+const logo = (x, y, w) => ['tray', 'letters'].map((part) =>
+  `<image href="${picture(`assets/art/logo_${part}.webp`)}" x="${x}" y="${y}" width="${w}" height="${w * 0.438}"/>`).join('');
+const feature = `<image href="${picture('tool/icon/banner.webp')}" width="1024" height="500" preserveAspectRatio="xMidYMid slice"/>
+  ${blocks(392, 822, 246)}${logo(40, 104, 610)}`;
 
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage();
   async function draw(file, art, w, { h = w, vw = 512, vh = 512, round = 0, clear = false } = {}) {
     await page.setViewportSize({ width: w, height: h });
-    await page.setContent(`<body style="margin:0;background:${clear ? 'transparent' : '#4a1fb0'}"><svg style="display:block;border-radius:${round * 100}%" width="${w}" height="${h}" viewBox="0 0 ${vw} ${vh}">${art}</svg></body>`);
-    await page.evaluate(() => document.fonts.ready);
+    await page.setContent(`<body style="margin:0;background:${clear ? 'transparent' : '#6b5bde'}"><svg style="display:block;border-radius:${round * 100}%" width="${w}" height="${h}" viewBox="0 0 ${vw} ${vh}">${art}</svg></body>`);
+    await page.evaluate(() => Promise.all([...document.querySelectorAll('image')].map((i) => i.decode ? i.decode() : 0)));
     await page.screenshot({ path: file, omitBackground: clear });
   }
   for (const [name, k] of Object.entries({ mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 })) {
     const dir = path.join(RES, `mipmap-${name}`);
     await draw(`${dir}/ic_launcher.png`, icon, 48 * k, { round: 0.22, clear: true });
-    await draw(`${dir}/ic_launcher_background.png`, layerBack, 108 * k);
+    await draw(`${dir}/ic_launcher_background.png`, sky, 108 * k);
     await draw(`${dir}/ic_launcher_foreground.png`, layerFront, 108 * k, { clear: true });
     await draw(`${dir}/ic_launcher_monochrome.png`, layerMono, 108 * k, { clear: true });
   }
@@ -69,8 +71,8 @@ const feature = `<defs><linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop 
     if (i.filename) await draw(`${IOS}/${i.filename}`, icon, Math.round(parseFloat(i.size) * parseInt(i.scale)));
   }
   for (const px of [192, 512]) {
-    await draw(path.join(root, `web/icons/Icon-${px}.png`), icon, px);
-    await draw(path.join(root, `web/icons/Icon-maskable-${px}.png`), icon, px);
+    await draw(path.join(root, `web/icons/Icon-${px}.png`), icon, px, { round: 0.22, clear: true });
+    await draw(path.join(root, `web/icons/Icon-maskable-${px}.png`), maskable, px);
   }
   await draw(path.join(root, 'web/favicon.png'), icon, 32, { round: 0.22, clear: true });
   await draw(path.join(root, 'store/icon-512.png'), icon, 512);

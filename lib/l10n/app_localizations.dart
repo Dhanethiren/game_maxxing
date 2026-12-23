@@ -115,7 +115,7 @@ abstract class L10n {
   /// Game name. Keep it as is in every language.
   ///
   /// In en, this message translates to:
-  /// **'Block Royale'**
+  /// **'Blox!'**
   String get appTitle;
 
   /// No description provided for @close.
@@ -189,6 +189,12 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'You\'re {percent}% of the way to your best ({best}). Watch a short ad to keep this run going.'**
   String reviveCloseBody(int percent, int best);
+
+  /// No description provided for @reviveLevelBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve done {percent}% of this level. Watch a short ad to keep going.'**
+  String reviveLevelBody(int percent);
 
   /// No description provided for @reviveGreatTitle.
   ///
@@ -301,7 +307,7 @@ abstract class L10n {
   /// No description provided for @rateGame.
   ///
   /// In en, this message translates to:
-  /// **'Rate Block Royale'**
+  /// **'Rate Blox!'**
   String get rateGame;
 
   /// No description provided for @dayStreak.
@@ -967,7 +973,7 @@ abstract class L10n {
   /// No description provided for @couldNotStart.
   ///
   /// In en, this message translates to:
-  /// **'Block Royale could not start:'**
+  /// **'Blox! could not start:'**
   String get couldNotStart;
 
   /// No description provided for @somethingWrong.

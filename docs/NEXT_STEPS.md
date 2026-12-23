@@ -1,12 +1,16 @@
 # Paused work (resume when the owner says so)
 
-Status on 2026-12-23: nothing paused. v1.9.0 (scores, new game, restart and saving) is done; what is left needs the owner's accounts, see `docs/LAUNCH_STEPS.md`. History: on 2026-12-11, Bug review fixes are done and pushed (commit d2d5a2a).
+Status on 2026-12-23: nothing paused. v2.2.0 (new name Blox!, plain soft blocks, bigger 3- and 4-line clears) is done; what is left needs the owner's accounts, see `docs/LAUNCH_STEPS.md`. History: on 2026-12-11, Bug review fixes are done and pushed (commit d2d5a2a).
 Still to do, in this order:
 
 1. **DONE (2026-12-20):** on real effect sizes from 22,086 Upworthy tests the
    compact model ties the old larger one (31.6/32.9/34.2% vs 31.5/32.8/34.2%
    accepted over 10/30/100 offers; random 30.1-30.3%, best possible 37.6%),
    so it was not enlarged. Regression test: `test/real_data_test.dart`.
+   Tested again for v2.2.0 after it was tuned to follow a changed taste
+   faster: 31.7/32.8/34.0% on the same data, and in simulated players up to
+   8 points more accepted offers than random wording, 0 where the wording
+   makes no difference (`test/pacing_model_test.dart`).
    **Validate the ad-offer model on real human data.**
    - Needs network access to `osf.io`, `api.osf.io`, `files.osf.io`
      (approval card in the session) to download the Upworthy Research

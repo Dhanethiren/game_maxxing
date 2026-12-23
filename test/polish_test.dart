@@ -1,16 +1,16 @@
 import 'dart:math';
 
-import 'package:block_royale/ui/home_screen.dart';
-import 'package:block_royale/ads/ad_policy.dart';
-import 'package:block_royale/ads/ad_service.dart';
-import 'package:block_royale/app/app_scope.dart';
-import 'package:block_royale/audio/sound_service.dart';
-import 'package:block_royale/game/game_state.dart';
-import 'package:block_royale/main.dart';
-import 'package:block_royale/services/player_profile.dart';
-import 'package:block_royale/services/review_prompter.dart';
-import 'package:block_royale/services/reward_offers.dart';
-import 'package:block_royale/ui/board_painter.dart';
+import 'package:blox/ui/home_screen.dart';
+import 'package:blox/ads/ad_policy.dart';
+import 'package:blox/ads/ad_service.dart';
+import 'package:blox/app/app_scope.dart';
+import 'package:blox/audio/sound_service.dart';
+import 'package:blox/game/game_state.dart';
+import 'package:blox/main.dart';
+import 'package:blox/services/player_profile.dart';
+import 'package:blox/services/review_prompter.dart';
+import 'package:blox/services/reward_offers.dart';
+import 'package:blox/ui/board_painter.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -109,7 +109,7 @@ void main() {
     game.revive(); // so no revive pop-up appears
     playUntilLost(game, Random(8));
     await services.profile.saveGame(game.toJson());
-    await tester.pumpWidget(BlockRoyaleApp(services: services));
+    await tester.pumpWidget(BloxApp(services: services));
     await tester.pump();
     await tester.tap(find.text('Continue Classic'));
     for (var i = 0; i < 8; i++) {
@@ -150,7 +150,7 @@ void main() {
     final game = GameState(random: Random(3))..score = 700;
     game.place(0, 0, 0);
     await services.profile.saveGame(game.toJson());
-    await tester.pumpWidget(BlockRoyaleApp(services: services));
+    await tester.pumpWidget(BloxApp(services: services));
     await tester.pump();
     await tester.tap(find.text('New Classic game'));
     await tester.pump(const Duration(seconds: 1));

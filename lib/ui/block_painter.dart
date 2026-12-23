@@ -1,171 +1,178 @@
-import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
-import 'block_face.dart';
+import 'game_theme.dart';
 
-/// Draws the blocks as chunky vinyl toys: a rounded body lit from above, a
-/// thick darker base, a soft highlight and fine grain, with small per-tile
-/// differences so no two neighbours look machine-identical.
+/// Which sides of a block touch another block. Touching sides are straight,
+/// so blocks close up without a gap; free corners stay round.
+abstract final class Joins {
+  static const none = 0, left = 1, top = 2, right = 4, bottom = 8;
+
+  /// Sides of the cell at [row], [col] where [filled] is true next door.
+  static int at(int row, int col, bool Function(int row, int col) filled) =>
+      (filled(row, col - 1) ? left : 0) |
+      (filled(row - 1, col) ? top : 0) |
+      (filled(row, col + 1) ? right : 0) |
+      (filled(row + 1, col) ? bottom : 0);
+}
+
+/// Draws the blocks: a calm, even face on a slightly deeper base of the same
+/// colour. The base is the seam between two blocks, so they fit together
+/// without a gap and still read as single blocks.
 ///
-/// Each (colour, size, variant) is drawn once into an image and reused, so
-/// the board stays smooth even on low-end phones.
+/// Each (colour, size, joins) is drawn once into an image and reused, so the
+/// board stays smooth even on low-end phones.
 class BlockArt {
   static final _cache = <(int, int, int), ui.Image>{};
 
-  /// Number of variations per colour.
-  static const variants = 4;
+  @visibleForTesting
+  static int get cached => _cache.length;
 
-  static Color _shift(Color c, double lightness) {
-    final hsl = HSLColor.fromColor(c);
-    return hsl
-        .withLightness((hsl.lightness + lightness).clamp(0.0, 1.0))
-        .toColor();
+  /// Radius of a free corner, as a part of the block's width.
+  static const corner = 0.16;
+
+  /// The colour of the seams and the lower edge.
+  static Color edge(Color color) =>
+      _edges.putIfAbsent(color, () => tone(color, -0.115, 1.12));
+  static final _edges = <Color, Color>{};
+
+  /// The shape of a block that fills [rect].
+  static RRect outline(Rect rect, int joins) {
+    final r = Radius.circular(rect.width * corner);
+    Radius at(int a, int b) => joins & (a | b) == 0 ? r : Radius.zero;
+    return RRect.fromRectAndCorners(
+      rect,
+      topLeft: at(Joins.left, Joins.top),
+      topRight: at(Joins.right, Joins.top),
+      bottomLeft: at(Joins.left, Joins.bottom),
+      bottomRight: at(Joins.right, Joins.bottom),
+    );
   }
 
-  /// Paints one tile filling [rect]. [variant] seeds its small imperfections.
-  static void paint(Canvas canvas, Rect rect, Color base, [int variant = 0]) {
-    final r = Random(variant * 7919 + base.toARGB32());
+  /// Paints one block that fills [rect] completely.
+  static void paint(
+    Canvas canvas,
+    Rect rect,
+    Color color, [
+    int joins = Joins.none,
+  ]) {
     final w = rect.width;
-    final color = _shift(base, (r.nextDouble() - 0.5) * 0.03);
-    final radius = Radius.circular(w * 0.25);
-    final outer = RRect.fromRectAndRadius(rect, radius);
-    final lip = w * 0.1;
-    final top = RRect.fromRectAndRadius(
-      Rect.fromLTRB(rect.left, rect.top, rect.right, rect.bottom - lip),
-      radius,
+    canvas.drawRRect(outline(rect, joins), Paint()..color = edge(color));
+    final face = RRect.fromRectAndRadius(
+      Rect.fromLTRB(
+        rect.left + w * 0.03,
+        rect.top + w * 0.025,
+        rect.right - w * 0.03,
+        rect.bottom - w * 0.085,
+      ),
+      Radius.circular(w * (corner - 0.02)),
     );
-    final warm = Color.lerp(color, const Color(0xFF5A1040), 0.34)!;
-
     canvas
-      ..save()
-      ..clipRRect(outer)
-      // The base: the toy's thick lower edge.
-      ..drawRect(rect, Paint()..color = warm)
       ..drawRRect(
-        top,
+        face,
         Paint()
           ..shader = LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            stops: const [0, 0.5, 1],
+            colors: [tone(color, 0.045, 0.9), color],
+          ).createShader(face.outerRect),
+      )
+      // Light catches the upper rim.
+      ..drawRRect(
+        face.deflate(w * 0.014),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = w * 0.028
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            stops: const [0, 0.3],
             colors: [
-              Color.lerp(color, Colors.white, 0.34)!,
-              Color.lerp(color, Colors.white, 0.08)!,
-              color,
+              Colors.white.withValues(alpha: 0.6),
+              Colors.white.withValues(alpha: 0),
             ],
-          ).createShader(top.outerRect),
+          ).createShader(face.outerRect),
       );
-
-    // Soft highlight along the top edge.
-    final shine = RRect.fromRectAndCorners(
-      Rect.fromLTRB(
-        rect.left + w * 0.09,
-        rect.top + w * 0.06,
-        rect.right - w * 0.09,
-        rect.top + w * (0.3 + r.nextDouble() * 0.04),
-      ),
-      topLeft: Radius.circular(w * 0.18),
-      topRight: Radius.circular(w * 0.18),
-      bottomLeft: Radius.circular(w * 0.12),
-      bottomRight: Radius.circular(w * 0.12),
-    );
-    canvas.drawRRect(
-      shine,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Colors.white.withValues(alpha: 0.55),
-            Colors.white.withValues(alpha: 0.02),
-          ],
-        ).createShader(shine.outerRect),
-    );
-
-    // Grain: a matte, touchable surface instead of plain gradients.
-    final speck = Paint();
-    final count = (w * w / 26).clamp(30, 600).toInt();
-    for (var i = 0; i < count; i++) {
-      final dark = r.nextBool();
-      speck.color = (dark ? Colors.black : Colors.white).withValues(
-        alpha: 0.02 + r.nextDouble() * 0.045,
-      );
-      final size = w * (0.006 + r.nextDouble() * 0.012);
-      canvas.drawRect(
-        Rect.fromLTWH(
-          rect.left + r.nextDouble() * w,
-          rect.top + r.nextDouble() * w,
-          size,
-          size,
-        ),
-        speck,
-      );
-    }
-    canvas.restore();
-
-    // Thin darker outline so blocks read crisply on every board.
-    canvas.drawRRect(
-      outer.deflate(w * 0.01),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = w * 0.02
-        ..color = Color.lerp(
-          color,
-          const Color(0xFF2A0A2E),
-          0.55,
-        )!.withValues(alpha: 0.55),
-    );
   }
 
-  /// Cached tile image of [color] at [size] logical pixels times [dpr].
+  /// Cached image of a block [size] logical pixels wide.
   static ui.Image image(
     Color color,
     double size,
     double dpr, [
-    int variant = 0,
+    int joins = Joins.none,
   ]) {
     final px = (size * dpr).round().clamp(4, 512);
-    final v = variant % variants;
-    return _cache.putIfAbsent((color.toARGB32(), px, v), () {
-      if (_cache.length > 400) _cache.clear();
+    return _cache.putIfAbsent((color.toARGB32(), px, joins), () {
+      if (_cache.length > 600) _cache.clear();
       final recorder = ui.PictureRecorder();
       paint(
         Canvas(recorder),
         Rect.fromLTWH(0, 0, px.toDouble(), px.toDouble()),
         color,
-        v,
+        joins,
       );
       return recorder.endRecording().toImageSync(px, px);
     });
   }
 
-  /// Draws a cached tile into [rect] with optional [opacity]. Pass a
-  /// [variant] (e.g. from the cell position) so neighbours differ slightly.
+  /// Draws a cached block into [rect]. A block that swells or shrinks passes
+  /// its normal [size], so every frame reuses the same image.
   static void draw(
     Canvas canvas,
     Rect rect,
     Color color,
     double dpr, {
+    double? size,
     double opacity = 1,
-    int variant = 0,
+    int joins = Joins.none,
   }) {
-    final img = image(color, rect.width, dpr, variant);
-    final paint = Paint()
-      ..filterQuality = FilterQuality.medium
-      ..color = Colors.white.withValues(alpha: opacity.clamp(0, 1));
+    final img = image(color, size ?? rect.width, dpr, joins);
     canvas.drawImageRect(
       img,
       Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
       rect,
-      paint,
+      Paint()
+        ..filterQuality = FilterQuality.medium
+        ..color = Colors.white.withValues(alpha: opacity.clamp(0, 1)),
     );
   }
 
-  /// Stable variant for a board cell.
-  static int variantFor(int row, int col) =>
-      (row * 3 + col * 5 + row * col) % variants;
+  /// Closes the seam to the right and lower neighbours before the blocks are
+  /// drawn: when a cell ends between two pixels, nothing may shine through.
+  static void bridge(
+    Canvas canvas,
+    Rect rect,
+    Color color,
+    double dpr,
+    int joins,
+  ) {
+    final e = 0.75 / dpr, paint = Paint()..color = edge(color);
+    final r = rect.width * corner;
+    if (joins & Joins.right != 0) {
+      canvas.drawRect(
+        Rect.fromLTRB(
+          rect.right - e,
+          rect.top + r,
+          rect.right + e,
+          rect.bottom - r,
+        ),
+        paint,
+      );
+    }
+    if (joins & Joins.bottom != 0) {
+      canvas.drawRect(
+        Rect.fromLTRB(
+          rect.left + r,
+          rect.bottom - e,
+          rect.right - r,
+          rect.bottom + e,
+        ),
+        paint,
+      );
+    }
+  }
 }
 
 /// A block shape drawn with [BlockArt], used in the tray and while dragging.
@@ -175,28 +182,16 @@ class PieceArt extends StatelessWidget {
     required this.cells,
     required this.color,
     required this.cellSize,
-    this.opacity = 1,
     this.lift = 1,
-    this.face,
-    this.look = 0,
-    this.mood = FaceMood.awake,
-    this.gaze = Offset.zero,
   });
 
   final List<(int, int)> cells;
   final Color color;
   final double cellSize;
-  final double opacity;
 
   /// Height of the soft shadow under the piece: 0 = none, 1 = resting in the
   /// tray, 2 = picked up.
   final double lift;
-
-  /// The cell with the piece's face, if any, and which character it is.
-  final (int, int)? face;
-  final int look;
-  final FaceMood mood;
-  final Offset gaze;
 
   @override
   Widget build(BuildContext context) {
@@ -211,107 +206,66 @@ class PieceArt extends StatelessWidget {
         cells,
         color,
         cellSize,
-        opacity,
         MediaQuery.devicePixelRatioOf(context),
         lift,
-        face,
-        look,
-        mood,
-        gaze,
       ),
     );
   }
 }
 
 class _PiecePainter extends CustomPainter {
-  _PiecePainter(
-    this.cells,
-    this.color,
-    this.cell,
-    this.opacity,
-    this.dpr,
-    this.lift,
-    this.face,
-    this.look,
-    this.mood,
-    this.gaze,
-  );
+  _PiecePainter(this.cells, this.color, this.cell, this.dpr, this.lift);
 
   final List<(int, int)> cells;
   final Color color;
   final double cell;
-  final double opacity;
   final double dpr;
   final double lift;
-  final (int, int)? face;
-  final int look;
-  final FaceMood mood;
-  final Offset gaze;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final gap = cell * 0.06;
-    if (lift > 0) {
-      final shadow = Paint()
-        ..color = Colors.black.withValues(alpha: (0.08 + 0.05 * lift) * opacity)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, cell * 0.09 * lift);
-      for (final (r, c) in cells) {
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTWH(
-              c * cell + gap / 2,
-              r * cell + gap / 2 + cell * 0.1 * lift,
-              cell - gap,
-              cell - gap,
-            ),
-            Radius.circular(cell * 0.25),
-          ),
-          shadow,
-        );
-      }
-    }
-    for (final (r, c) in cells) {
-      BlockArt.draw(
-        canvas,
-        Rect.fromLTWH(
-          c * cell + gap / 2,
-          r * cell + gap / 2,
-          cell - gap,
-          cell - gap,
-        ),
-        color,
-        dpr,
-        opacity: opacity,
-        variant: BlockArt.variantFor(r, c),
-      );
-    }
-    if (face case (final r, final c)) {
-      BlockFace.draw(
-        canvas,
-        Rect.fromLTWH(
-          c * cell + gap / 2,
-          r * cell + gap / 2,
-          cell - gap,
-          cell - gap,
-        ),
-        mood,
-        dpr,
-        look: look,
-        gaze: gaze,
-        opacity: opacity,
-      );
-    }
-  }
+  void paint(Canvas canvas, Size size) =>
+      paintPiece(canvas, Offset.zero, cells, color, cell, dpr, lift: lift);
 
   @override
   bool shouldRepaint(_PiecePainter old) =>
       old.color != color ||
       old.cell != cell ||
-      old.opacity != opacity ||
       old.lift != lift ||
-      old.face != face ||
-      old.look != look ||
-      old.mood != mood ||
-      old.gaze != gaze ||
       old.cells != cells;
+}
+
+/// Paints a whole piece as one body, its blocks closed up without gaps.
+void paintPiece(
+  Canvas canvas,
+  Offset at,
+  List<(int, int)> cells,
+  Color color,
+  double cell,
+  double dpr, {
+  double lift = 0,
+}) {
+  final set = cells.toSet();
+  Rect box((int, int) c) =>
+      Rect.fromLTWH(at.dx + c.$2 * cell, at.dy + c.$1 * cell, cell, cell);
+  int joins((int, int) c) =>
+      Joins.at(c.$1, c.$2, (r, k) => set.contains((r, k)));
+  if (lift > 0) {
+    // One soft shadow for the whole piece.
+    final shape = Path();
+    for (final c in cells) {
+      shape.addRRect(BlockArt.outline(box(c), joins(c)));
+    }
+    canvas.drawPath(
+      shape.shift(Offset(0, cell * 0.1 * lift)),
+      Paint()
+        ..color = tone(color, -0.42, 0.7).withValues(alpha: 0.15 + 0.05 * lift)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, cell * 0.1 * lift),
+    );
+  }
+  for (final c in cells) {
+    BlockArt.bridge(canvas, box(c), color, dpr, joins(c));
+  }
+  for (final c in cells) {
+    BlockArt.draw(canvas, box(c), color, dpr, joins: joins(c));
+  }
 }

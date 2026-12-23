@@ -41,12 +41,16 @@ const save = (rows, tray, extra) => JSON.stringify({
 const PLAY = save(
   ['........', '.....2..', '....22..', '1...2.55', '11.33.5.', '01.3346.', '0044.466', '00.41166'],
   [piece(['##', '##'], 0), piece(['#..', '###'], 3), piece(['###'], 5)],
-  { faces: [[1, 5], [3, 0], [4, 3], [5, 6], [6, 1], [7, 5], [3, 6]] },
 );
 const OCEAN = save(
   ['........', '..4.....', '.44...1.', '.4..5511', '22.6651.', '2.36.00.', '233.4400', '.35544.1'],
   [piece(['#', '#', '#'], 6), piece(['##', '#.'], 3), piece(['.#.', '###'], 2)],
-  { score: 2460, faces: [[1, 2], [2, 6], [4, 0], [4, 4], [6, 4], [7, 2], [5, 5]] },
+  { score: 2460 },
+);
+// The first piece completes the three rows at the bottom.
+const THREE = save(
+  ['........', '.....55.', '..2..5..', '.22.11..', '.2.33.6.', '0033.665', '1044.265', '1144.225'],
+  [piece(['#', '#', '#'], 3), piece(['##', '##'], 0), piece(['.#.', '###'], 5)],
 );
 // Nothing in the tray fits. `revives: 1` skips the revive pop-up.
 const FULL = ['0.1.2.3.', '.4.5.6.0', '1.2.3.4.', '.5.6.0.1', '2.3.4.5.', '.6.0.1.2', '3.4.5.6.', '.0.1.2.3'];
@@ -61,12 +65,60 @@ const button = (re) => async (p) => {
   await p.getByRole('button', { name: re }).first().click();
   await p.waitForTimeout(1600);
 };
+// Where the board's first cell and the first piece are, read from the picture:
+// the board lies on a white tray, the pieces are the only colour outside it.
+async function look(p) {
+  const png = (await p.screenshot({ scale: 'css' })).toString('base64');
+  return p.evaluate(async (png) => {
+    const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+    const { width: w, height: h } = img;
+    const g = new OffscreenCanvas(w, h).getContext('2d');
+    g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, w, h).data;
+    const white = (x, y) => Math.min(d[(y * w + x) * 4], d[(y * w + x) * 4 + 1], d[(y * w + x) * 4 + 2]) > 252;
+    let best = { side: 0 };
+    for (let y = 0; y < h; y++) {
+      for (let x = 0, from = 0; x <= w; x++) {
+        if (x < w && white(x, y)) continue;
+        if (x - from > best.side + 1) best = { side: x - from, x: from };
+        from = x + 1;
+      }
+    }
+    let y = 0;
+    while (!white(Math.round(best.x + best.side / 2), y) || !white(Math.round(best.x + best.side / 4), y)) y++;
+    const cell = best.side / 8.36;
+    const box = [w, h, 0, 0];
+    const wide = w > h;
+    const right = wide ? w : best.x + best.side / 3, below = wide ? y + best.side / 3 : h;
+    for (let v = wide ? y + Math.round(cell * 1.6) : Math.round(y + best.side * 1.02); v < below; v++) {
+      for (let u = wide ? Math.round(best.x + best.side * 1.03) : 0; u < right; u++) {
+        const c = [0, 1, 2].map((k) => d[(v * w + u) * 4 + k]);
+        if (Math.max(...c) - Math.min(...c) < 60) continue;
+        box[0] = Math.min(box[0], u); box[1] = Math.min(box[1], v); box[2] = Math.max(box[2], u); box[3] = Math.max(box[3], v);
+      }
+    }
+    return { x: best.x + cell * 0.18, y: y + cell * 0.18, cell, piece: [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2] };
+  }, png);
+}
+/** Drags the first piece ([rows] x [cols] cells) to a cell and shows the board [ms] later. */
+const drop = (rows, cols, row, col, ms) => async (p) => {
+  await button(/Continue Classic/)(p);
+  const at = await look(p);
+  await p.mouse.move(...at.piece);
+  await p.mouse.down();
+  await p.mouse.move(at.x + (col + cols / 2) * at.cell, at.y + (row + rows + 0.9) * at.cell, { steps: 12 });
+  await p.waitForTimeout(200);
+  await p.clock.pauseAt(new Date(Date.now() + 1000));
+  await p.mouse.up();
+  await p.clock.runFor(ms);
+};
 const STORE = [
-  { name: '1_game', data: { savedGame: PLAY }, go: button(/Continue Classic/) },
-  { name: '2_ocean', data: { savedGame: OCEAN, theme: 'ocean' }, go: button(/Continue Classic/) },
+  { name: '1_clear', clock: true, data: { savedGame: THREE }, go: drop(3, 1, 5, 4, 500) },
+  { name: '2_game', data: { savedGame: PLAY }, go: button(/Continue Classic/) },
   { name: '3_journey', data: {}, go: button(/Journey/) },
-  { name: '4_home', data: {}, go: async () => {} },
-  { name: '5_themes', data: {}, go: button(/Themes/) },
+  { name: '4_ocean', data: { savedGame: OCEAN, theme: 'ocean' }, go: button(/Continue Classic/) },
+  { name: '5_home', data: {}, go: async () => {} },
+  { name: '6_themes', data: {}, go: button(/Themes/) },
 ];
 const later = (ms) => async (p) => {
   await button(/Continue Classic/)(p);
@@ -95,6 +147,9 @@ for (const level of [1, 6, 11, 21, 31, 41, 51]) {
 }
 CHECK.push({ name: 'spin_won', data: {}, go: async (p) => { await button(/^Spin/)(p); await p.getByRole('button', { name: /^Spin/ }).last().click(); await p.waitForTimeout(4700); } });
 CHECK.push({ name: 'themes', data: {}, go: button(/Themes/) });
+for (const ms of [120, 260, 330, 400, 460, 560, 700]) {
+  CHECK.push({ name: `clear3_${ms}`, clock: true, data: { savedGame: THREE }, go: drop(3, 1, 5, 4, ms) });
+}
 const SMALL = { w: 320, h: 568, dpr: 1 }, WIDE = { w: 1100, h: 700, dpr: 1 };
 for (const [k, set] of [['small', SMALL], ['wide', WIDE]]) {
   CHECK.push({ name: `${k}_home`, set, data: { savedGame: PLAY }, go: async () => {} });
@@ -137,6 +192,7 @@ function serve() {
           for (const [k, v] of Object.entries(d)) localStorage.setItem('flutter.' + k, JSON.stringify(v));
         }, { ...base, ...j.data });
         const p = await ctx.newPage();
+        if (j.clock) await p.clock.install();
         p.on('pageerror', (e) => console.error(j.name, 'page error:', e.message));
         await p.goto(url);
         const a11y = p.locator('flt-semantics-placeholder');

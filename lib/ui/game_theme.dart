@@ -1,27 +1,83 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
+
+import '../l10n/l10n.dart';
 
 /// The game's rounded typeface. Fredoka has no Cyrillic and lacks a few
 /// Turkish letters, so those languages use Nunito for every letter instead of
 /// a mix of two fonts. Japanese and Korean fall back to the phone's own font.
 abstract final class GameFont {
-  static String get family =>
-      switch (WidgetsBinding.instance.platformDispatcher.locale.languageCode) {
+  static List<Locale>? _phone;
+  static String _family = 'Fredoka';
+
+  /// Follows the language the game speaks, which isn't always the phone's
+  /// first one.
+  static String get family {
+    final phone = WidgetsBinding.instance.platformDispatcher.locales;
+    if (!identical(phone, _phone)) {
+      _phone = phone;
+      final spoken = basicLocaleListResolution(phone, L10n.supportedLocales);
+      _family = switch (spoken.languageCode) {
         'ru' || 'tr' => 'Nunito',
         _ => 'Fredoka',
       };
+    }
+    return _family;
+  }
 }
 
-/// The painted world behind each theme (see scenery.dart).
-enum Scene { islands, ocean, forest, sunset, night, blossom }
+/// [c] the way the eye sees it (Oklab): lightness 0..1 and two colour axes.
+(double, double, double) oklab(Color c) {
+  double lin(double v) =>
+      v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4).toDouble();
+  double root(double v) => pow(max(v, 0), 1 / 3).toDouble();
+  final r = lin(c.r), g = lin(c.g), b = lin(c.b);
+  final l = root(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  final m = root(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  final s = root(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return (
+    0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s,
+  );
+}
+
+/// [c] made lighter or darker by [light] (-1..1) and more or less colourful
+/// by [chroma], as the eye sees it: a darker yellow stays a warm yellow and
+/// all colours change by the same visible amount.
+Color tone(Color c, double light, [double chroma = 1]) {
+  var (l, a, b) = oklab(c);
+  l = (l + light).clamp(0.0, 1.0);
+  a *= chroma;
+  b *= chroma;
+  double cube(double v) => v * v * v;
+  final l2 = cube(l + 0.3963377774 * a + 0.2158037573 * b);
+  final m2 = cube(l - 0.1055613458 * a - 0.0638541728 * b);
+  final s2 = cube(l - 0.0894841775 * a - 1.2914855480 * b);
+  double out(double v) =>
+      (v <= 0.0031308
+              ? 12.92 * max(v, 0)
+              : 1.055 * pow(v, 1 / 2.4).toDouble() - 0.055)
+          .clamp(0.0, 1.0);
+  return Color.from(
+    alpha: c.a,
+    red: out(4.0767416621 * l2 - 3.3077115913 * m2 + 0.2309699292 * s2),
+    green: out(-1.2684380046 * l2 + 2.6097574011 * m2 - 0.3413193965 * s2),
+    blue: out(-0.0041960863 * l2 - 0.7034186147 * m2 + 1.7076147010 * s2),
+  );
+}
 
 /// A colour theme for the whole game. Themes are the main thing players
 /// unlock with coins (a long-term goal that keeps them coming back).
+///
+/// The block colours share one lightness and strength, so no block shouts
+/// louder than the others and the board stays easy on the eyes.
 class GameTheme {
   const GameTheme({
     required this.id,
     required this.name,
     required this.price,
-    required this.scene,
     required this.backgroundTop,
     required this.backgroundBottom,
     required this.board,
@@ -36,30 +92,42 @@ class GameTheme {
   final String id;
   final String name;
   final int price;
-  final Scene scene;
   final Color backgroundTop;
   final Color backgroundBottom;
 
-  /// The tray the cells are pressed into, and an empty cell.
+  /// The tray that holds the cells, and an empty cell.
   final Color board;
   final Color emptyCell;
   final Color text;
   final Color textSoft;
+
+  /// The main buttons and everything that is selected.
   final Color accent;
   final List<Color> blocks;
   final bool dark;
 
-  /// Surface colour for cards and dialogs.
-  Color get card => dark ? const Color(0xFF382B55) : Colors.white;
+  /// Face of the main button; white lettering reads well on it.
+  Color get action => dark ? const Color(0xFF7863D6) : accent;
 
-  /// Dark outline for big white lettering and chunky shapes.
-  Color get ink => dark ? const Color(0xFF1C1230) : text;
+  /// Surface of cards, pop-ups and quiet buttons.
+  Color get card => dark ? const Color(0xFF3B2E68) : Colors.white;
 
-  /// Ribbons and icon buttons.
-  Color get ribbon => dark ? const Color(0xFF8E5BD0) : accent;
+  /// The lower edge of those surfaces.
+  Color get cardEdge =>
+      dark ? const Color(0xFF251B47) : Color.lerp(Colors.white, accent, 0.26)!;
 
-  /// Capsules behind numbers in top bars.
-  Color get hud => Color.lerp(ink, accent, 0.18)!.withValues(alpha: 0.72);
+  /// A gentle tint on a card: a statistic, a prize, a switched-off control.
+  Color get tint => Color.lerp(card, accent, dark ? 0.22 : 0.10)!;
+
+  /// Shadows are a deep shade of the theme, never plain grey.
+  Color get shade => dark ? const Color(0xFF0E0823) : text;
+
+  /// Veil over the screen behind a pop-up.
+  Color get scrim => shade.withValues(alpha: dark ? 0.62 : 0.46);
+
+  /// The picture of this theme's world, behind the menus.
+  String scene({required bool wide}) =>
+      'assets/art/scene_$id${wide ? '_wide' : ''}.webp';
 
   BoxDecoration get background => BoxDecoration(
     gradient: LinearGradient(
@@ -96,133 +164,127 @@ class GameTheme {
       id: 'dawn',
       name: 'Lavender Dawn',
       price: 0,
-      scene: Scene.islands,
-      backgroundTop: Color(0xFFC3B2FF),
-      backgroundBottom: Color(0xFFFFDDF0),
-      board: Color(0xFFA892EE),
-      emptyCell: Color(0xFFD3C5FF),
-      text: Color(0xFF2B1A5C),
-      textSoft: Color(0xFF4B3A80),
-      accent: Color(0xFF7A45E6),
+      backgroundTop: Color(0xFFE4E4FF),
+      backgroundBottom: Color(0xFFF7F0FF),
+      board: Color(0xFFFFFFFF),
+      emptyCell: Color(0xFFE7E5FA),
+      text: Color(0xFF2C2A52),
+      textSoft: Color(0xFF5C5A86),
+      accent: Color(0xFF6B5BDE),
       blocks: [
-        Color(0xFF3FA9F5),
-        Color(0xFF43C463),
-        Color(0xFFFF9330),
-        Color(0xFFFF6B9F),
-        Color(0xFF9259F0),
-        Color(0xFFFFC928),
-        Color(0xFF1FC4B2),
+        Color(0xFF82B5F5),
+        Color(0xFF7BCB98),
+        Color(0xFFF0AB7C),
+        Color(0xFFED94A5),
+        Color(0xFFB19DE9),
+        Color(0xFFF0D077),
+        Color(0xFF69C6CB),
       ],
     ),
     GameTheme(
       id: 'ocean',
       name: 'Ocean Calm',
       price: 0, // free
-      scene: Scene.ocean,
-      backgroundTop: Color(0xFF9BE3FF),
-      backgroundBottom: Color(0xFFD8FBF3),
-      board: Color(0xFF5FB9E6),
-      emptyCell: Color(0xFFB4E4F8),
-      text: Color(0xFF0C3554),
-      textSoft: Color(0xFF28587C),
-      accent: Color(0xFF1272C4),
+      backgroundTop: Color(0xFFD5EFFF),
+      backgroundBottom: Color(0xFFEFFAF8),
+      board: Color(0xFFFFFFFF),
+      emptyCell: Color(0xFFDCEDF8),
+      text: Color(0xFF15344E),
+      textSoft: Color(0xFF41637E),
+      accent: Color(0xFF2476BE),
       blocks: [
-        Color(0xFF2A86E8),
-        Color(0xFF14B88F),
-        Color(0xFFFF7F62),
-        Color(0xFF6D6BEB),
-        Color(0xFF7EDD74),
-        Color(0xFFFFC83D),
-        Color(0xFFD65FB8),
+        Color(0xFF69AFF0),
+        Color(0xFF6BC8A6),
+        Color(0xFFF39C8A),
+        Color(0xFF97A1EC),
+        Color(0xFF9CD091),
+        Color(0xFFF1CC7B),
+        Color(0xFFD897C9),
       ],
     ),
     GameTheme(
       id: 'forest',
       name: 'Forest Moss',
       price: 500,
-      scene: Scene.forest,
-      backgroundTop: Color(0xFFC9F0B0),
-      backgroundBottom: Color(0xFFFFF3CF),
-      board: Color(0xFF86BE6C),
-      emptyCell: Color(0xFFCDE8B4),
-      text: Color(0xFF1F3B1C),
-      textSoft: Color(0xFF40603A),
-      accent: Color(0xFF3E8E32),
+      backgroundTop: Color(0xFFE3F3D6),
+      backgroundBottom: Color(0xFFFBF6E2),
+      board: Color(0xFFFFFFFF),
+      emptyCell: Color(0xFFE4EFDA),
+      text: Color(0xFF263B26),
+      textSoft: Color(0xFF50684C),
+      accent: Color(0xFF3B8144),
       blocks: [
-        Color(0xFF5FBF3F),
-        Color(0xFFE0792B),
-        Color(0xFF1F9C86),
-        Color(0xFFFFC42E),
-        Color(0xFFE8547A),
-        Color(0xFF8E6BE0),
-        Color(0xFF3E9BE0),
+        Color(0xFF88C17B),
+        Color(0xFFE39870),
+        Color(0xFF64BCA9),
+        Color(0xFFEECB75),
+        Color(0xFFEA939E),
+        Color(0xFFBB9CE0),
+        Color(0xFF79BFEC),
       ],
     ),
     GameTheme(
       id: 'sunset',
       name: 'Sunset Glow',
       price: 800,
-      scene: Scene.sunset,
-      backgroundTop: Color(0xFFFFC59A),
-      backgroundBottom: Color(0xFFFFD9E4),
-      board: Color(0xFFE88E86),
-      emptyCell: Color(0xFFFBCDBF),
-      text: Color(0xFF4F1D36),
-      textSoft: Color(0xFF783F55),
-      accent: Color(0xFFD2432F),
+      backgroundTop: Color(0xFFFFE3D3),
+      backgroundBottom: Color(0xFFFFF4E8),
+      board: Color(0xFFFFFFFF),
+      emptyCell: Color(0xFFFBE7DE),
+      text: Color(0xFF4B2A33),
+      textSoft: Color(0xFF7A5259),
+      accent: Color(0xFFBE4F3A),
       blocks: [
-        Color(0xFFFF9A1F),
-        Color(0xFFEE4B3C),
-        Color(0xFFFFD23C),
-        Color(0xFFE0559E),
-        Color(0xFF8F52C9),
-        Color(0xFF4C7BE0),
-        Color(0xFF2FB59E),
+        Color(0xFFF2AC6E),
+        Color(0xFFEC8679),
+        Color(0xFFEED278),
+        Color(0xFFE191B7),
+        Color(0xFFBE93D8),
+        Color(0xFF87A9EF),
+        Color(0xFF6BC3B5),
       ],
     ),
     GameTheme(
       id: 'night',
       name: 'Midnight Stars',
       price: 0, // free: a dark option for evening play
-      scene: Scene.night,
       dark: true,
-      backgroundTop: Color(0xFF2B2044),
-      backgroundBottom: Color(0xFF4B3260),
-      board: Color(0xFF2C2143),
-      emptyCell: Color(0xFF43355F),
-      text: Color(0xFFFAF1FF),
-      textSoft: Color(0xFFCDBADC),
-      accent: Color(0xFFD59BF5),
+      backgroundTop: Color(0xFF241B45),
+      backgroundBottom: Color(0xFF3F2F6B),
+      board: Color(0xFF4A3B7D),
+      emptyCell: Color(0xFF332860),
+      text: Color(0xFFF6F2FF),
+      textSoft: Color(0xFFC3B8E2),
+      accent: Color(0xFFA995F5),
       blocks: [
-        Color(0xFF6FB6F2),
-        Color(0xFF7FD08A),
-        Color(0xFFFFA66B),
-        Color(0xFFFF8AB0),
-        Color(0xFFB08CFF),
-        Color(0xFFFFD773),
-        Color(0xFF58D0C4),
+        Color(0xFF82BBF6),
+        Color(0xFF82CF9D),
+        Color(0xFFF3B083),
+        Color(0xFFEF9AA9),
+        Color(0xFFBDA3EE),
+        Color(0xFFF1D382),
+        Color(0xFF72CACE),
       ],
     ),
     GameTheme(
       id: 'sakura',
       name: 'Sakura Breeze',
       price: 1500,
-      scene: Scene.blossom,
-      backgroundTop: Color(0xFFFFD3E2),
-      backgroundBottom: Color(0xFFE9F6FF),
-      board: Color(0xFFF0A3BF),
-      emptyCell: Color(0xFFFCDCE7),
-      text: Color(0xFF56203C),
-      textSoft: Color(0xFF814863),
-      accent: Color(0xFFD43B78),
+      backgroundTop: Color(0xFFFFE6EF),
+      backgroundBottom: Color(0xFFF4F8FF),
+      board: Color(0xFFFFFFFF),
+      emptyCell: Color(0xFFFAE7EE),
+      text: Color(0xFF4D2A3E),
+      textSoft: Color(0xFF7D566A),
+      accent: Color(0xFFC24B7C),
       blocks: [
-        Color(0xFFFF6FA5),
-        Color(0xFFFFCB3D),
-        Color(0xFFC23E86),
-        Color(0xFF9A6BF0),
-        Color(0xFFFF8E4F),
-        Color(0xFF4FA9EE),
-        Color(0xFF55BF7C),
+        Color(0xFFED95AD),
+        Color(0xFFEDD081),
+        Color(0xFFD380B8),
+        Color(0xFFB7A1E9),
+        Color(0xFFF4AA84),
+        Color(0xFF7BBEF0),
+        Color(0xFF86C99D),
       ],
     ),
   ];

@@ -55,11 +55,11 @@ class RewardOffers {
   final Pacer _pacer;
 
   /// Two coarse facts about the moment, packed into 0..3:
-  /// * bit 1: high stakes, i.e. this run is at 60%+ of the best score;
+  /// * bit 1: high stakes, i.e. this run is at 60%+ of the best score (in
+  ///   Journey: of the level's goal);
   /// * bit 2: fresh, i.e. no rewarded ad in the last 10 minutes.
   int moodFor(GameState? game, {DateTime? now}) {
-    final best = game?.bestBefore ?? profile.bestScore;
-    final high = game != null && best > 0 && game.score >= best * 0.6;
+    final high = game != null && stakes(game) >= highStakes;
     final last = profile.lastAdAt;
     final fresh =
         last == null ||
@@ -67,10 +67,31 @@ class RewardOffers {
     return (high ? 1 : 0) | (fresh ? 2 : 0);
   }
 
+  static const highStakes = 0.6;
+
+  /// How far this run has come, 1 = the best score, or a Journey level's goal.
+  double stakes(GameState game) {
+    if (game.level != null) return game.goalProgress;
+    final best = game.bestBefore ?? profile.bestScore;
+    return best > 0 ? game.score / best : 0;
+  }
+
+  /// The wording that makes no sense right now. "So close!" is only said when
+  /// it's true: far from the goal there is no such wording to choose, so
+  /// nothing is learned about it either.
+  int? _unfit(OfferPlacement placement, int mood) =>
+      placement == OfferPlacement.revive && (mood & 1) == 0
+      ? OfferVariant.progress.index
+      : null;
+
   /// Picks the wording most likely to be accepted, with some exploration.
   OfferDecision decide(OfferPlacement placement, [GameState? game]) {
     final mood = moodFor(game);
-    final style = _pacer.pick(placement.index, mood);
+    final style = _pacer.pick(
+      placement.index,
+      mood,
+      skip: _unfit(placement, mood),
+    );
     return OfferDecision(placement, OfferVariant.values[style], mood);
   }
 
@@ -83,6 +104,7 @@ class RewardOffers {
       OfferPlacement.revive.index,
       mood,
       highStakes: (mood & 1) == 1,
+      skip: _unfit(OfferPlacement.revive, mood),
     );
     if (rest) profile.savePacing(_pacer.save());
     return !rest;

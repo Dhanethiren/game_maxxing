@@ -30,9 +30,11 @@ class Pacer {
   static const int styles = 3;
   static const int moods = 4;
 
-  /// Share of a cell's evidence kept each time it gets a new answer
-  /// (a half-life of about 70 answers).
-  static const double _keep = 0.99;
+  /// Share of a cell's evidence kept each time it gets a new answer (a
+  /// half-life of about 14 answers). For a player whose taste stays the same,
+  /// anything from 0.85 to 0.99 did equally well; for one whose taste
+  /// changes, 0.95 finds the new favourite twice as fast as 0.99.
+  static const double _keep = 0.95;
 
   /// How strongly a style's overall record shapes a mood with no answers of
   /// its own (in answers), and how fast that fades as answers arrive.
@@ -42,23 +44,27 @@ class Pacer {
   /// Draws come from a posterior this many times narrower: less exploring,
   /// which suits players who only see a few offers a day.
   ///
-  /// These settings were tuned in simulation: 600 players with different
-  /// tastes over their first 20, 60 and 150 offers, plus a hard case where a
-  /// style is great in one mood and poor in another. They match the larger
-  /// linear model this replaced (within a point) and beat random wording by
-  /// 4 to 8 points.
+  /// How much it helps, in simulation (6,000 players per case, share of
+  /// offers accepted compared with random wording, 40%):
+  /// * players who differ a lot in taste: +3 points over their first 10
+  ///   offers, +5 over 30, +7 over 60, +8 over 150;
+  /// * players who differ a little: +0.5, +1, +1.4, +2;
+  /// * wording makes no difference: no gain and no loss.
+  /// With the effect sizes of 22,086 real wording tests (Upworthy Research
+  /// Archive, test/real_data_test.dart): +1.6 points over 10 offers, +2.7
+  /// over 30, +3.9 over 100.
   ///
-  /// Checked on real data too (test/real_data_test.dart): with the effect
-  /// sizes of 22,086 real wording tests (Upworthy Research Archive), it ties
-  /// the larger model at 10, 30 and 100 offers per player and gains 2-4
-  /// points over random wording. The limit is how few answers one player
-  /// gives, not model size, so a bigger on-device model would not help.
+  /// Other values of these settings came out within 0.15 points, and a larger
+  /// model (which this one replaced) no better: the limit is how few answers
+  /// one player gives.
   static const double _sharpen = 4;
 
   /// Consecutive "no" answers before a slot may rest, and the yes-rate under
-  /// which resting is worth it.
+  /// which resting is worth it. At 0.05, players who never say yes are spared
+  /// about every second pop-up, while those who say yes one time in ten still
+  /// see almost all of them (at 0.12 they missed every third).
   static const int _restAfter = 3;
-  static const double _restBelow = 0.12;
+  static const double _restBelow = 0.05;
   static const int _maxRestsInARow = 2;
 
   static const int _version = 1;
@@ -97,10 +103,12 @@ class Pacer {
   }
 
   /// The style to use now: one draw from each style's posterior, best wins.
-  int pick(int slot, int mood) {
+  /// A style that makes no sense at the moment is left out with [skip].
+  int pick(int slot, int mood, {int? skip}) {
     var best = 0;
     var top = -1.0;
     for (var s = 0; s < styles; s++) {
+      if (s == skip) continue;
       final (a, b) = _posterior(slot, s, mood);
       final draw = _beta(a * _sharpen, b * _sharpen);
       if (draw > top) {
@@ -126,14 +134,15 @@ class Pacer {
   }
 
   /// Whether [slot] should sit out this time. Counts the rest when it does.
-  bool rest(int slot, int mood, {required bool highStakes}) {
+  /// [skip] is the style [pick] would leave out.
+  bool rest(int slot, int mood, {required bool highStakes, int? skip}) {
     if (highStakes ||
         _streak[slot] < _restAfter ||
         _rested[slot] >= _maxRestsInARow) {
       return false;
     }
     for (var s = 0; s < styles; s++) {
-      if (chance(slot, s, mood) >= _restBelow) return false;
+      if (s != skip && chance(slot, s, mood) >= _restBelow) return false;
     }
     _rested[slot]++;
     return true;

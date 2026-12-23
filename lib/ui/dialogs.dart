@@ -6,81 +6,8 @@ import '../audio/sound_service.dart';
 import '../services/reward_offers.dart';
 import '../services/achievements.dart';
 import '../services/progression.dart';
-import 'block_face.dart';
-import 'game_icons.dart';
+import 'game_theme.dart';
 import 'widgets.dart';
-
-Future<T?> _softDialog<T>(
-  BuildContext context,
-  WidgetBuilder builder, {
-  bool dismissible = true,
-}) {
-  return showGeneralDialog<T>(
-    context: context,
-    barrierDismissible: dismissible,
-    barrierLabel: context.l10n.close,
-    barrierColor: const Color(0xFF1C0F33).withValues(alpha: 0.62),
-    transitionDuration: const Duration(milliseconds: 260),
-    pageBuilder: (context, _, _) => builder(context),
-    transitionBuilder: (context, anim, _, child) => FadeTransition(
-      opacity: anim,
-      child: ScaleTransition(
-        scale: Tween(
-          begin: 0.9,
-          end: 1.0,
-        ).animate(CurvedAnimation(parent: anim, curve: Curves.easeOutBack)),
-        child: child,
-      ),
-    ),
-  );
-}
-
-class _DialogCard extends StatelessWidget {
-  const _DialogCard({required this.title, this.peek, required this.children});
-  final String title;
-  final Peek? peek;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = uiScale(context);
-    return Center(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: 380 * s),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Material(
-            color: Colors.transparent,
-            child: PopCard(
-              title: title,
-              peek: peek,
-              scrollable: true,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Buttons share one comfortable width.
-                  for (final child in children)
-                    child is SoftButton
-                        ? ConstrainedBox(
-                            constraints: BoxConstraints(minWidth: 236 * s),
-                            child: child,
-                          )
-                        : child,
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-Peek _block(BuildContext context, int color, FaceMood mood) => Peek(
-  color: AppScope.of(context).theme.blocks[color],
-  look: color,
-  mood: mood,
-);
 
 Widget _body(BuildContext context, String text) => Text(
   text,
@@ -97,49 +24,55 @@ Widget _body(BuildContext context, String text) => Text(
 /// "Watch an ad to continue?" Wording comes from the ML-chosen [variant].
 /// No countdown timer and a clear "No thanks": the game is meant to lower
 /// stress, and Google Play bans misleading ad prompts.
+///
+/// [goal] is how much of a Journey level's goal is done (0..1), null in
+/// Classic, where [score] is measured against [bestScore].
 Future<bool> showReviveOffer(
   BuildContext context, {
   required OfferVariant variant,
   required int score,
   required int bestScore,
+  double? goal,
 }) async {
   final l = context.l10n;
   final (title, body) = switch (variant) {
-    OfferVariant.quick => (l.reviveQuickTitle, l.reviveQuickBody),
-    OfferVariant.progress =>
-      score >= bestScore && score > 0
-          ? (l.reviveGreatTitle, l.reviveGreatBody(score))
-          // "So close!" must be true: only near the best, never "100%".
-          : score >= bestScore * 0.6 && score > 0
-          ? (
-              l.reviveCloseTitle,
-              l.reviveCloseBody(score * 100 ~/ bestScore, bestScore),
-            )
+    // "So close!" must be true: only near the goal, never "100%".
+    OfferVariant.progress when goal != null =>
+      goal >= RewardOffers.highStakes
+          ? (l.reviveCloseTitle, l.reviveLevelBody((goal * 100).floor()))
           : (l.reviveQuickTitle, l.reviveQuickBody),
+    OfferVariant.progress when score >= bestScore && score > 0 => (
+      l.reviveGreatTitle,
+      l.reviveGreatBody(score),
+    ),
+    OfferVariant.progress
+        when score >= bestScore * RewardOffers.highStakes && score > 0 =>
+      (
+        l.reviveCloseTitle,
+        l.reviveCloseBody(score * 100 ~/ bestScore, bestScore),
+      ),
     OfferVariant.calm => (l.reviveCalmTitle, l.reviveCalmBody),
+    _ => (l.reviveQuickTitle, l.reviveQuickBody),
   };
-  final result = await _softDialog<bool>(
+  final result = await showSoftDialog<bool>(
     context,
     dismissible: false,
-    (context) => _DialogCard(
+    (context) => DialogFrame(
       title: title,
-      peek: _block(context, 3, FaceMood.awake),
+      picture: GameIcon.heart,
       children: [
         _body(context, body),
-        const SizedBox(height: 22),
+        SizedBox(height: 22 * uiScale(context)),
         SoftButton(
           label: l.watchAdContinue,
-          icon: Icons.play_circle_rounded,
-          color: ActionColor.play,
+          kind: ButtonKind.reward,
+          large: true,
           onPressed: () => Navigator.pop(context, true),
         ),
-        const SizedBox(height: 6),
-        TextButton(
+        SizedBox(height: 6 * uiScale(context)),
+        QuietButton(
+          label: l.noThanks,
           onPressed: () => Navigator.pop(context, false),
-          child: Text(
-            l.noThanks,
-            style: TextStyle(color: AppScope.of(context).theme.textSoft),
-          ),
         ),
       ],
     ),
@@ -152,37 +85,45 @@ Future<bool> showReviveOffer(
 enum PauseChoice { resume, restart, home }
 
 Future<PauseChoice> showPauseMenu(BuildContext context) async {
-  final choice = await _softDialog<PauseChoice>(
-    context,
-    (context) => _DialogCard(
+  final choice = await showSoftDialog<PauseChoice>(context, (context) {
+    final s = uiScale(context);
+    return DialogFrame(
       title: context.l10n.paused,
-      peek: _block(context, 0, FaceMood.asleep),
       children: [
         SoftButton(
           label: context.l10n.resume,
           icon: Icons.play_arrow_rounded,
-          color: ActionColor.play,
+          large: true,
           onPressed: () => Navigator.pop(context, PauseChoice.resume),
         ),
-        const SizedBox(height: 10),
-        SoftButton(
-          label: context.l10n.restart,
-          icon: Icons.refresh_rounded,
-          outlined: true,
-          onPressed: () => Navigator.pop(context, PauseChoice.restart),
+        SizedBox(height: 12 * s),
+        // Side by side: two quieter choices under the main one.
+        Row(
+          children: [
+            Expanded(
+              child: SoftButton(
+                label: context.l10n.restart,
+                icon: Icons.refresh_rounded,
+                kind: ButtonKind.secondary,
+                onPressed: () => Navigator.pop(context, PauseChoice.restart),
+              ),
+            ),
+            SizedBox(width: 10 * s),
+            Expanded(
+              child: SoftButton(
+                label: context.l10n.home,
+                icon: Icons.home_rounded,
+                kind: ButtonKind.secondary,
+                onPressed: () => Navigator.pop(context, PauseChoice.home),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 10),
-        SoftButton(
-          label: context.l10n.home,
-          icon: Icons.home_rounded,
-          outlined: true,
-          onPressed: () => Navigator.pop(context, PauseChoice.home),
-        ),
-        const SizedBox(height: 14),
+        SizedBox(height: 22 * s),
         const _SettingsToggles(),
       ],
-    ),
-  );
+    );
+  });
   return choice ?? PauseChoice.resume;
 }
 
@@ -193,22 +134,22 @@ Future<bool> confirmDiscard(
   required String body,
   required String action,
 }) async {
-  final yes = await _softDialog<bool>(
+  final yes = await showSoftDialog<bool>(
     context,
-    (context) => _DialogCard(
+    (context) => DialogFrame(
       title: title,
       children: [
         _body(context, body),
-        const SizedBox(height: 20),
+        SizedBox(height: 20 * uiScale(context)),
         SoftButton(
           label: action,
           icon: Icons.refresh_rounded,
           onPressed: () => Navigator.pop(context, true),
         ),
-        const SizedBox(height: 10),
+        SizedBox(height: 10 * uiScale(context)),
         SoftButton(
           label: context.l10n.cancel,
-          outlined: true,
+          kind: ButtonKind.secondary,
           onPressed: () => Navigator.pop(context, false),
         ),
       ],
@@ -226,90 +167,100 @@ class _SettingsToggles extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final p = app.profile;
+    return Row(
+      children: [
+        _Toggle(
+          on: Icons.volume_up_rounded,
+          off: Icons.volume_off_rounded,
+          label: context.l10n.sound,
+          value: p.soundOn,
+          set: p.setSoundOn,
+        ),
+        _Toggle(
+          on: Icons.music_note_rounded,
+          off: Icons.music_off_rounded,
+          label: context.l10n.music,
+          value: p.musicOn,
+          set: p.setMusicOn,
+        ),
+        _Toggle(
+          on: Icons.vibration_rounded,
+          off: Icons.mobile_off_rounded,
+          label: context.l10n.vibrate,
+          value: p.hapticsOn,
+          set: p.setHapticsOn,
+        ),
+      ],
+    );
+  }
+}
+
+/// A button that stays coloured while its setting is on.
+class _Toggle extends StatelessWidget {
+  const _Toggle({
+    required this.on,
+    required this.off,
+    required this.label,
+    required this.value,
+    required this.set,
+  });
+
+  final IconData on;
+  final IconData off;
+  final String label;
+  final bool value;
+  final ValueChanged<bool> set;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = AppScope.of(context).theme;
     final s = uiScale(context);
-    Widget toggle(
-      IconData on,
-      IconData off,
-      String label,
-      bool value,
-      ValueChanged<bool> set,
-    ) {
-      // Equal thirds; a long translated label shrinks instead of overflowing.
-      return Expanded(
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 4 * s),
-          child: Semantics(
-            toggled: value,
-            child: GestureDetector(
-              onTap: () {
-                app.tap();
-                set(!value);
-              },
-              child: AnimatedOpacity(
-                duration: const Duration(milliseconds: 160),
-                opacity: value ? 1 : 0.55,
-                child: TintBox(
-                  color: value ? app.theme.accent : app.theme.textSoft,
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 6 * s,
-                    vertical: 11 * s,
-                  ),
-                  child: Column(
-                    children: [
-                      Icon(
-                        value ? on : off,
-                        size: 28 * s,
-                        color: value
-                            ? readableOn(app.theme.accent, app.theme.card)
-                            : app.theme.textSoft,
-                      ),
-                      SizedBox(height: 4 * s),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          label,
-                          maxLines: 1,
-                          style: TextStyle(
-                            fontSize: 13 * s,
-                            fontWeight: FontWeight.w500,
-                            color: app.theme.text,
-                          ),
-                        ),
-                      ),
-                    ],
+    // Equal thirds; a long translated label shrinks instead of overflowing.
+    return Expanded(
+      child: Semantics(
+        toggled: value,
+        child: Column(
+          children: [
+            PressCap(
+              label: label,
+              onPressed: () => set(!value),
+              face: value ? theme.action : theme.tint,
+              edge: value
+                  ? tone(theme.action, -0.12, 1.05)
+                  : tone(theme.tint, theme.dark ? -0.08 : -0.07, 1.1),
+              radius: 18 * s,
+              lip: 4 * s,
+              child: SizedBox(
+                width: 64 * s,
+                height: 52 * s,
+                child: Icon(
+                  value ? on : off,
+                  size: 27 * s,
+                  color: value ? Colors.white : theme.textSoft,
+                ),
+              ),
+            ),
+            SizedBox(height: 7 * s),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 4 * s),
+              child: ExcludeSemantics(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 13.5 * s,
+                      fontWeight: FontWeight.w500,
+                      color: value ? theme.text : theme.textSoft,
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
+          ],
         ),
-      );
-    }
-
-    return Row(
-      children: [
-        toggle(
-          Icons.volume_up_rounded,
-          Icons.volume_off_rounded,
-          context.l10n.sound,
-          p.soundOn,
-          p.setSoundOn,
-        ),
-        toggle(
-          Icons.music_note_rounded,
-          Icons.music_off_rounded,
-          context.l10n.music,
-          p.musicOn,
-          p.setMusicOn,
-        ),
-        toggle(
-          Icons.vibration_rounded,
-          Icons.mobile_off_rounded,
-          context.l10n.vibrate,
-          p.hapticsOn,
-          p.setHapticsOn,
-        ),
-      ],
+      ),
     );
   }
 }
@@ -320,36 +271,33 @@ Future<void> showSettings(BuildContext context) async {
     (_) => false,
   );
   if (!context.mounted) return;
-  await _softDialog<void>(
-    context,
-    (context) => _DialogCard(
+  await showSoftDialog<void>(context, (context) {
+    final s = uiScale(context);
+    return DialogFrame(
       title: context.l10n.settings,
       children: [
         const _SettingsToggles(),
-        if (privacy) ...[
-          const SizedBox(height: 16),
-          TextButton.icon(
+        SizedBox(height: 14 * s),
+        if (privacy)
+          QuietButton(
+            label: context.l10n.privacyOptions,
+            icon: Icons.privacy_tip_outlined,
             onPressed: app.offers.ads.showPrivacyOptions,
-            icon: const Icon(Icons.privacy_tip_outlined),
-            label: Text(context.l10n.privacyOptions),
           ),
-        ],
-        if (app.review.canOpenStore) ...[
-          const SizedBox(height: 8),
-          TextButton.icon(
+        if (app.review.canOpenStore)
+          QuietButton(
+            label: context.l10n.rateGame,
+            icon: Icons.star_rounded,
             onPressed: app.review.openStoreListing,
-            icon: const Icon(Icons.star_rate_rounded),
-            label: Text(context.l10n.rateGame),
           ),
-        ],
-        const SizedBox(height: 8),
+        SizedBox(height: 10 * s),
         SoftButton(
           label: context.l10n.done,
           onPressed: () => Navigator.pop(context),
         ),
       ],
-    ),
-  );
+    );
+  });
 }
 
 // ------------------------------------------------------------- daily reward
@@ -361,17 +309,17 @@ Future<int> showDailyReward(BuildContext context) async {
   final day = app.profile.claimableDailyDay();
   if (day == null) {
     // Already claimed today: show the streak instead.
-    await _softDialog<void>(
+    await showSoftDialog<void>(
       context,
-      (context) => _DialogCard(
+      (context) => DialogFrame(
         title: context.l10n.dayStreak(app.profile.dailyStreak),
-        peek: const Peek(mood: FaceMood.joy),
+        picture: GameIcon.gift,
         children: [
           _body(
             context,
             context.l10n.rewardCollected(app.profile.dailyStreak % 7 + 1),
           ),
-          const SizedBox(height: 18),
+          SizedBox(height: 20 * uiScale(context)),
           SoftButton(
             label: context.l10n.ok,
             onPressed: () => Navigator.pop(context),
@@ -389,50 +337,63 @@ Future<int> showDailyReward(BuildContext context) async {
     OfferVariant.progress => l.dailyDoubleProgress(base * 2),
     OfferVariant.calm => l.dailyDoubleCalm,
   };
+  var offered = false; // the ad button could really be tapped
   var answered = false;
   var busy = false;
 
-  final claimed = await _softDialog<int>(context, dismissible: false, (
+  final claimed = await showSoftDialog<int>(context, dismissible: false, (
     context,
   ) {
     final s = uiScale(context);
-    return _DialogCard(
+    return DialogFrame(
       title: l.dailyReward,
-      peek: const Peek(mood: FaceMood.joy),
+      picture: GameIcon.gift,
       children: [
         _body(context, l.dailyRewardHint),
-        const SizedBox(height: 16),
+        SizedBox(height: 16 * s),
         Wrap(
           alignment: WrapAlignment.center,
           spacing: 6 * s,
           runSpacing: 6 * s,
           children: [for (var d = 1; d <= 7; d++) _DayTile(day: d, today: day)],
         ),
-        const SizedBox(height: 20),
-        SoftButton(
-          label: adLabel,
-          icon: Icons.play_circle_rounded,
-          color: ActionColor.reward,
-          onPressed: app.offers.ads.isReady
-              ? () async {
-                  // One tap only: a quick double tap must not claim the
-                  // plain reward while the ad for the doubled one plays.
-                  if (busy) return;
-                  busy = true;
-                  answered = true;
-                  await app.offers.recordAnswer(decision, accepted: true);
-                  final earned = await app.offers.watchAd();
-                  final coins = await app.profile.claimDaily(
-                    multiplier: earned ? 2 : 1,
-                  );
-                  if (context.mounted) Navigator.pop(context, coins);
-                }
-              : null,
+        SizedBox(height: 20 * s),
+        // This pop-up often opens right after the app does, before the first
+        // ad has arrived: the button lights up as soon as there is one.
+        ListenableBuilder(
+          listenable: app.offers.ads.changes,
+          builder: (context, _) {
+            final ready = app.offers.ads.isReady;
+            offered |= ready;
+            return SizedBox(
+              width: double.infinity,
+              child: SoftButton(
+                label: adLabel,
+                kind: ButtonKind.reward,
+                large: true,
+                onPressed: !ready && !busy
+                    ? null
+                    : () async {
+                        // One tap only: a quick double tap must not claim the
+                        // plain reward while the ad for the doubled one plays.
+                        if (busy) return;
+                        busy = true;
+                        answered = true;
+                        await app.offers.recordAnswer(decision, accepted: true);
+                        final earned = await app.offers.watchAd();
+                        final coins = await app.profile.claimDaily(
+                          multiplier: earned ? 2 : 1,
+                        );
+                        if (context.mounted) Navigator.pop(context, coins);
+                      },
+              ),
+            );
+          },
         ),
-        const SizedBox(height: 10),
+        SizedBox(height: 11 * s),
         SoftButton(
           label: l.claimCoins(base),
-          outlined: true,
+          kind: ButtonKind.secondary,
           onPressed: () async {
             if (busy) return;
             busy = true;
@@ -443,7 +404,8 @@ Future<int> showDailyReward(BuildContext context) async {
       ],
     );
   });
-  if (!answered && app.offers.ads.isReady) {
+  // Only an offer that could be taken teaches the wording anything.
+  if (offered && !answered) {
     await app.offers.recordAnswer(decision, accepted: false);
   }
   if ((claimed ?? 0) > 0) {
@@ -453,7 +415,7 @@ Future<int> showDailyReward(BuildContext context) async {
   return claimed ?? 0;
 }
 
-/// One day of the login calendar. Day 7 is wide and golden: the big one.
+/// One day of the login calendar. Day 7 is wide: the big one.
 class _DayTile extends StatelessWidget {
   const _DayTile({required this.day, required this.today});
   final int day;
@@ -464,64 +426,47 @@ class _DayTile extends StatelessWidget {
     final theme = AppScope.of(context).theme;
     final s = uiScale(context);
     final now = day == today, past = day < today, big = day == 7;
-    final color = now
-        ? theme.ribbon
-        : big
-        ? ActionColor.reward
-        : Color.lerp(theme.card, theme.accent, theme.dark ? 0.2 : 0.11)!;
-    final ink = now || big ? onColor(color) : theme.text;
-    return Opacity(
-      opacity: past ? 0.6 : 1,
-      child: Container(
-        width: (big ? 128 : 60) * s,
-        height: 80 * s,
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(20 * s),
-          boxShadow: now
-              ? [
-                  BoxShadow(
-                    color: color.withValues(alpha: 0.45),
-                    blurRadius: 12 * s,
-                    offset: Offset(0, 5 * s),
-                  ),
-                ]
-              : null,
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              context.l10n.dayShort(day),
-              style: TextStyle(
-                fontSize: 12 * s,
-                height: 1.1,
-                fontWeight: FontWeight.w700,
-                color: ink,
-              ),
+    final ink = now ? Colors.white : (past ? theme.textSoft : theme.text);
+    return Container(
+      width: (big ? 126 : 60) * s,
+      height: 80 * s,
+      decoration: BoxDecoration(
+        color: now ? theme.action : theme.tint,
+        borderRadius: BorderRadius.circular(18 * s),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            context.l10n.dayShort(day),
+            style: TextStyle(
+              fontSize: 12 * s,
+              height: 1.1,
+              fontWeight: FontWeight.w500,
+              color: ink,
             ),
-            SizedBox(height: 2 * s),
-            past
-                ? Icon(
-                    Icons.check_circle_rounded,
-                    size: 28 * s,
-                    color: ActionColor.play,
-                  )
-                : GameIconView(
-                    big ? GameIcon.gift : GameIcon.coin,
-                    size: (big ? 34 : 28) * s,
-                  ),
-            Text(
-              '${Progression.dailyRewards[day - 1]}',
-              style: TextStyle(
-                fontSize: 13 * s,
-                height: 1.2,
-                fontWeight: FontWeight.w700,
-                color: ink,
-              ),
+          ),
+          SizedBox(height: 2 * s),
+          past
+              ? Icon(
+                  Icons.check_circle_rounded,
+                  size: 30 * s,
+                  color: Signal.good,
+                )
+              : GameIconView(
+                  big ? GameIcon.gift : GameIcon.coin,
+                  size: (big ? 36 : 30) * s,
+                ),
+          Text(
+            '${Progression.dailyRewards[day - 1]}',
+            style: TextStyle(
+              fontSize: 14 * s,
+              height: 1.2,
+              fontWeight: FontWeight.w700,
+              color: ink,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -533,36 +478,35 @@ class _DayTile extends StatelessWidget {
 Future<void> showGoals(BuildContext context) {
   final app = AppScope.read(context);
   final missions = app.profile.missions().missions;
-  return _softDialog<void>(
-    context,
-    (context) => _DialogCard(
+  return showSoftDialog<void>(context, (context) {
+    final s = uiScale(context);
+    return DialogFrame(
       title: context.l10n.todaysGoals,
+      picture: GameIcon.target,
       children: [
         _body(context, context.l10n.goalsHint),
-        const SizedBox(height: 16),
+        SizedBox(height: 16 * s),
         for (final m in missions) _MissionRow(m),
-        const SizedBox(height: 8),
+        SizedBox(height: 8 * s),
         SoftButton(
           label: context.l10n.ok,
           onPressed: () => Navigator.pop(context),
         ),
-        const SizedBox(height: 6),
-        TextButton.icon(
+        SizedBox(height: 4 * s),
+        QuietButton(
+          label: context.l10n.achievementsCount(
+            app.profile.unlockedAchievements.length,
+            Achievement.values.length,
+          ),
+          icon: Icons.emoji_events_rounded,
           onPressed: () {
             Navigator.pop(context);
             showAchievements(context);
           },
-          icon: const Icon(Icons.emoji_events_rounded),
-          label: Text(
-            context.l10n.achievementsCount(
-              app.profile.unlockedAchievements.length,
-              Achievement.values.length,
-            ),
-          ),
         ),
       ],
-    ),
-  );
+    );
+  });
 }
 
 class _MissionRow extends StatelessWidget {
@@ -574,46 +518,45 @@ class _MissionRow extends StatelessWidget {
     final theme = AppScope.of(context).theme;
     final s = uiScale(context);
     return Padding(
-      padding: EdgeInsets.only(bottom: 14 * s),
-      child: Row(
-        children: [
-          mission.done
-              ? Icon(
-                  Icons.check_circle_rounded,
-                  color: ActionColor.play,
-                  size: 32 * s,
-                )
-              : GameIconView(GameIcon.target, size: 32 * s),
-          SizedBox(width: 10 * s),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  mission.titleIn(context.l10n),
-                  style: TextStyle(fontSize: 14 * s, color: theme.text),
-                ),
-                SizedBox(height: 4 * s),
-                SoftProgress(
-                  value: mission.fraction,
-                  height: 10 * s,
-                  color: ActionColor.play,
-                ),
-              ],
+      padding: EdgeInsets.only(bottom: 10 * s),
+      child: TintBox(
+        padding: EdgeInsets.fromLTRB(14 * s, 10 * s, 12 * s, 12 * s),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    mission.titleIn(context.l10n),
+                    style: TextStyle(
+                      fontSize: 14.5 * s,
+                      fontWeight: FontWeight.w500,
+                      color: theme.text,
+                    ),
+                  ),
+                  SizedBox(height: 6 * s),
+                  SoftProgress(value: mission.fraction, height: 10 * s),
+                ],
+              ),
             ),
-          ),
-          SizedBox(width: 10 * s),
-          GameIconView(GameIcon.coin, size: 20 * s),
-          SizedBox(width: 4 * s),
-          Text(
-            '${mission.reward}',
-            style: TextStyle(
-              fontSize: 14 * s,
-              fontWeight: FontWeight.w700,
-              color: theme.text,
-            ),
-          ),
-        ],
+            SizedBox(width: 12 * s),
+            if (mission.done)
+              Icon(Icons.check_circle_rounded, color: Signal.good, size: 32 * s)
+            else ...[
+              GameIconView(GameIcon.coin, size: 24 * s),
+              SizedBox(width: 4 * s),
+              Text(
+                '${mission.reward}',
+                style: TextStyle(
+                  fontSize: 15 * s,
+                  fontWeight: FontWeight.w700,
+                  color: theme.text,
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -624,11 +567,16 @@ class _MissionRow extends StatelessWidget {
 Future<void> showAchievements(BuildContext context) {
   final app = AppScope.read(context);
   final have = app.profile.unlockedAchievements;
-  return _softDialog<void>(context, (context) {
+  return showSoftDialog<void>(context, (context) {
     final theme = AppScope.of(context).theme;
     final s = uiScale(context);
-    return _DialogCard(
+    return DialogFrame(
       title: context.l10n.achievements,
+      picture: GameIcon.trophy,
+      footer: SoftButton(
+        label: context.l10n.ok,
+        onPressed: () => Navigator.pop(context),
+      ),
       children: [
         _body(
           context,
@@ -638,23 +586,17 @@ Future<void> showAchievements(BuildContext context) {
             Achievement.reward,
           ),
         ),
-        const SizedBox(height: 14),
+        SizedBox(height: 14 * s),
         for (final a in Achievement.values)
           Padding(
             padding: EdgeInsets.only(bottom: 10 * s),
             child: Row(
               children: [
-                have.contains(a.id)
-                    ? GameIconView(GameIcon.trophy, size: 30 * s)
-                    : SizedBox(
-                        width: 30 * s,
-                        child: Icon(
-                          Icons.lock_rounded,
-                          color: theme.textSoft,
-                          size: 24 * s,
-                        ),
-                      ),
-                SizedBox(width: 10 * s),
+                GameIconView(
+                  have.contains(a.id) ? GameIcon.trophy : GameIcon.lock,
+                  size: 34 * s,
+                ),
+                SizedBox(width: 11 * s),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -662,7 +604,7 @@ Future<void> showAchievements(BuildContext context) {
                       Text(
                         a.titleIn(context.l10n),
                         style: TextStyle(
-                          fontSize: 14 * s,
+                          fontSize: 14.5 * s,
                           fontWeight: FontWeight.w700,
                           color: theme.text,
                         ),
@@ -680,10 +622,6 @@ Future<void> showAchievements(BuildContext context) {
               ],
             ),
           ),
-        SoftButton(
-          label: context.l10n.ok,
-          onPressed: () => Navigator.pop(context),
-        ),
       ],
     );
   });

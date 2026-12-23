@@ -1,6 +1,6 @@
 {
   "@@locale": "it",
-  "appTitle": "Block Royale",
+  "appTitle": "Blox!",
   "close": "Chiudi",
   "back": "Indietro",
   "ok": "OK",
@@ -13,6 +13,7 @@
   "reviveQuickBody": "Guarda una breve pubblicità per liberare spazio e continuare a giocare.",
   "reviveCloseTitle": "Ci sei quasi!",
   "reviveCloseBody": "Sei al {percent}% del tuo record ({best}). Guarda una breve pubblicità per continuare questa partita.",
+  "reviveLevelBody": "Hai completato il {percent}% di questo livello. Guarda una breve pubblicità per continuare.",
   "reviveGreatTitle": "Ottima partita!",
   "reviveGreatBody": "Hai {score} punti. Guarda una breve pubblicità per continuare questa partita.",
   "reviveCalmTitle": "Fai un bel respiro",
@@ -31,7 +32,7 @@
   "music": "Musica",
   "vibrate": "Vibrazione",
   "privacyOptions": "Opzioni privacy",
-  "rateGame": "Valuta Block Royale",
+  "rateGame": "Valuta Blox!",
   "dayStreak": "{days, plural, =1{Serie di 1 giorno} other{Serie di {days} giorni}}",
   "rewardCollected": "Hai già riscattato la ricompensa di oggi. Torna domani per il giorno {day}.",
   "dailyReward": "Ricompensa giornaliera",
@@ -142,6 +143,6 @@
   "achGems50Desc": "Raccogli 50 gemme in totale",
   "achStreak7": "Abitudine quotidiana",
   "achStreak7Desc": "Gioca 7 giorni di fila",
-  "couldNotStart": "Impossibile avviare Block Royale:",
+  "couldNotStart": "Impossibile avviare Blox!:",
   "somethingWrong": "Qualcosa è andato storto (fai uno screenshot per lo sviluppatore)"
 }

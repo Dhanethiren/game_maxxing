@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
-import 'package:block_royale/services/pacing.dart';
+import 'package:blox/services/pacing.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Real effect sizes: how much three wordings of the same message differed

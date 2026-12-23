@@ -1,10 +1,10 @@
-import 'package:block_royale/ads/ad_service.dart';
-import 'package:block_royale/main.dart';
-import 'package:block_royale/services/progression.dart';
+import 'package:blox/ads/ad_service.dart';
+import 'package:blox/main.dart';
+import 'package:blox/services/progression.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'widget_test.dart' show makeServices, setScreen;
+import 'widget_test.dart' show adButton, makeServices, setScreen;
 
 void main() {
   testWidgets('double tap on "watch ad" in the daily reward pays the doubled '
@@ -12,15 +12,14 @@ void main() {
     setScreen(tester, const Size(390, 844));
     final services = makeServices();
     final ads = services.offers.ads as SimulatedAdService;
-    await tester.pumpWidget(BlockRoyaleApp(services: services));
+    await tester.pumpWidget(BloxApp(services: services));
     await tester.pump();
     await tester.tap(find.text('Daily'));
     await tester.pump(const Duration(seconds: 1));
 
-    final watch = find.byIcon(Icons.play_circle_rounded);
-    expect(watch, findsOneWidget);
-    await tester.tap(watch);
-    await tester.tap(watch, warnIfMissed: false);
+    expect(adButton, findsOneWidget);
+    await tester.tap(adButton);
+    await tester.tap(adButton, warnIfMissed: false);
     // The home logo animates forever, so pump fixed steps (the ad takes 0 s).
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 500));

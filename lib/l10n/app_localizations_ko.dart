@@ -10,7 +10,7 @@ class L10nKo extends L10n {
   L10nKo([String locale = 'ko']) : super(locale);
 
   @override
-  String get appTitle => 'Block Royale';
+  String get appTitle => 'Blox!';
 
   @override
   String get close => '닫기';
@@ -48,6 +48,11 @@ class L10nKo extends L10n {
   @override
   String reviveCloseBody(int percent, int best) {
     return '최고 기록($best)의 $percent%까지 왔어요. 짧은 광고를 보고 이번 판을 이어가세요.';
+  }
+
+  @override
+  String reviveLevelBody(int percent) {
+    return '이 레벨을 $percent% 진행했어요. 짧은 광고를 보고 계속 이어가세요.';
   }
 
   @override
@@ -107,7 +112,7 @@ class L10nKo extends L10n {
   String get privacyOptions => '개인정보 옵션';
 
   @override
-  String get rateGame => 'Block Royale 평가하기';
+  String get rateGame => 'Blox! 평가하기';
 
   @override
   String dayStreak(int days) {
@@ -502,7 +507,7 @@ class L10nKo extends L10n {
   String get achStreak7Desc => '7일 연속 접속';
 
   @override
-  String get couldNotStart => 'Block Royale을 시작할 수 없어요:';
+  String get couldNotStart => 'Blox!를 시작할 수 없어요:';
 
   @override
   String get somethingWrong => '문제가 발생했어요 (개발자에게 보낼 스크린샷을 찍어 주세요)';

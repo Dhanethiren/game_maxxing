@@ -1,0 +1,190 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:blox/audio/sound_service.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// Mixes the real sound files the way the game plays them, and checks what a
+/// player would hear.
+
+const rate = 44100;
+final Map<String, dynamic> mix = jsonDecode(
+  File('assets/sounds/mix.json').readAsStringSync(),
+);
+final _files = <String, Float32List>{};
+
+/// A sound file as samples from -1 to 1.
+Float32List load(String name) => _files.putIfAbsent(name, () {
+  final bytes = File('assets/sounds/$name.wav').readAsBytesSync();
+  final pcm = ByteData.sublistView(bytes, 44);
+  return Float32List.fromList([
+    for (var i = 0; i + 1 < pcm.lengthInBytes; i += 2)
+      pcm.getInt16(i, Endian.little) / 32768,
+  ]);
+});
+
+/// One sound: when it starts, which file, how loud.
+typedef Note = (Duration at, String file, double volume);
+
+Float32List render(List<Note> notes) {
+  var length = 0;
+  int start(Duration d) => d.inMicroseconds * rate ~/ 1000000;
+  for (final (at, file, _) in notes) {
+    length = max(length, start(at) + load(file).length);
+  }
+  final out = Float32List(length);
+  for (final (at, file, volume) in notes) {
+    final wave = load(file), from = start(at);
+    final gain = volume * (mix[file] as num);
+    for (var i = 0; i < wave.length; i++) {
+      out[from + i] += wave[i] * gain;
+    }
+  }
+  return out;
+}
+
+double peak(Float32List x) {
+  var m = 0.0;
+  for (final v in x) {
+    m = max(m, v.abs());
+  }
+  return m;
+}
+
+/// A clear exactly as SoundService and the game screen play it.
+List<Note> clear(
+  int lines,
+  int combo, {
+  int tock = 0,
+  bool gem = false,
+  bool perfect = false,
+}) => [
+  if (!SoundService.isBig(lines, perfect: perfect))
+    (Duration.zero, 'place_$tock', 1),
+  (
+    Duration.zero,
+    'clear_${combo.clamp(1, 8)}',
+    SoundService.chimeVolume(lines, perfect: perfect),
+  ),
+  (Duration.zero, 'sweep', SoundService.sweepVolume(lines, perfect: perfect)),
+  if (SoundService.linesFile(lines) case final file? when !perfect)
+    (Duration.zero, file, 1),
+  if (perfect) (Duration.zero, 'perfect', 1),
+  if (gem) (SoundService.gemDelay, 'coin', SoundService.gemVolume),
+];
+
+/// Energy in decibels as a small phone speaker gives it (nothing below 300 Hz).
+double energy(Float32List x) {
+  const rc = 1 / (2 * pi * 300), a = rc / (rc + 1 / rate);
+  var low = 0.0, before = 0.0, sum = 0.0;
+  for (final v in x) {
+    low = a * (low + v - before);
+    before = v;
+    sum += low * low;
+  }
+  return 10 * log(sum / rate) / ln10;
+}
+
+void main() {
+  test('no combination of sounds ever crackles (stays under full volume)', () {
+    var loudest = 0.0;
+    var what = '';
+    void check(String name, List<Note> notes) {
+      final p = peak(render(notes));
+      if (p > loudest) (loudest, what) = (p, name);
+      expect(p, lessThan(1), reason: name);
+    }
+
+    for (var combo = 1; combo <= 8; combo++) {
+      for (var lines = 1; lines <= 6; lines++) {
+        for (final gem in [false, true]) {
+          final tocks = SoundService.isBig(lines) ? 1 : 3;
+          for (var tock = 0; tock < tocks; tock++) {
+            check(
+              '$lines lines, combo $combo, tock $tock, gem $gem',
+              clear(lines, combo, tock: tock, gem: gem),
+            );
+          }
+        }
+      }
+      for (var tock = 0; tock < 3; tock++) {
+        for (final gem in [false, true]) {
+          check(
+            'perfect clear, combo $combo, gem $gem',
+            clear(2, combo, tock: tock, perfect: true, gem: gem),
+          );
+        }
+      }
+    }
+    // What may follow a clear waits until it has had its moment.
+    for (var lines = 1; lines <= 6; lines++) {
+      final after = SoundService.after(lines);
+      for (final combo in [1, 4, 8]) {
+        final notes = clear(lines, combo);
+        for (final next in ['levelup', 'coin', 'gameover']) {
+          check('$lines lines, then $next', [...notes, (after, next, 1)]);
+        }
+        const beat = Duration(milliseconds: 250); // a finished Journey level
+        check('$lines lines, then level complete', [
+          ...notes,
+          (after + beat, 'perfect', 1),
+          (after + beat + const Duration(milliseconds: 900), 'levelup', 1),
+        ]);
+      }
+    }
+    // ignore: avoid_print
+    print('loudest mix: ${loudest.toStringAsFixed(2)} ($what)');
+  });
+
+  test('3 and 4 lines are the jumps, 5 and 6 grow on in small steps', () {
+    final level = [
+      for (var lines = 1; lines <= 6; lines++) energy(render(clear(lines, 1))),
+    ];
+    // ignore: avoid_print
+    print(
+      'dB for 1-6 lines: ${level.map((l) => l.toStringAsFixed(1)).join(', ')}',
+    );
+    double step(int lines) => level[lines - 1] - level[lines - 2];
+    expect(step(3), greaterThan(3), reason: 'more than twice the energy');
+    expect(step(4), greaterThan(1.5));
+    for (final lines in [5, 6]) {
+      expect(step(lines), inInclusiveRange(0.2, 1.2), reason: '$lines lines');
+    }
+    // Until version 2.1 the biggest clear of all (6 lines) had -14.8 dB.
+    expect(level[2], greaterThan(-14.8));
+    expect(level[1] - level[0], lessThan(1), reason: '1 and 2 as before');
+  });
+
+  test('each big clear lasts longer than the one before', () {
+    for (var lines = 3; lines <= 6; lines++) {
+      expect(
+        load('lines_$lines').length,
+        greaterThan(load('lines_${lines - 1}').length),
+      );
+    }
+  });
+
+  test('the big hit lands exactly when the screen says so', () {
+    for (var lines = 3; lines <= 6; lines++) {
+      final wave = load('lines_$lines');
+      double power(int ms) {
+        var sum = 0.0;
+        for (var i = ms * rate ~/ 1000; i < (ms + 12) * rate ~/ 1000; i++) {
+          sum += wave[i] * wave[i];
+        }
+        return sum;
+      }
+
+      // The moment around the landing when the sound swells the most.
+      final landing = SoundService.landing(lines).inMilliseconds;
+      double swell(int ms) => power(ms) - power(ms - 12);
+      var hit = landing - 60;
+      for (var ms = hit; ms <= landing + 60; ms += 2) {
+        if (swell(ms) > swell(hit)) hit = ms;
+      }
+      expect(hit, closeTo(landing, 10), reason: '$lines lines');
+    }
+  });
+}

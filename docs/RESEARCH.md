@@ -1,13 +1,13 @@
 # Design research: lessons from famous casual games
 
-The design of Block Royale is based **only on famous, chart-topping casual
+The design of Blox! is based **only on famous, chart-topping casual
 games**. Each lesson below names the game it comes from and how we applied it.
 Wherever possible the sources are the games' own store listings, developer
 statements, or major trade press covering those games.
 
 | Game | Why it counts |
 |---|---|
-| **Block Blast!** (Hungry Studio) | Most downloaded game of 2025 (about 356M installs, AppMagic). The closest relative to Block Royale. |
+| **Block Blast!** (Hungry Studio) | Most downloaded game of 2025 (about 356M installs, AppMagic). The closest relative to Blox!. |
 | **Royal Match** (Dream Games) | Top-grossing mobile game of 2025 (about $1.37B, AppMagic). |
 | **Candy Crush Saga** (King) | The longest-running top-grossing casual puzzle game. |
 | **Woodoku** (Tripledot) | One of the most popular "calm" block puzzles. |
@@ -37,7 +37,7 @@ Sources for the rankings: [Pocket Gamer.biz](https://www.pocketgamer.biz/the-mos
 | "Check back daily and spin the **Daily Booster Wheel**." | Candy Crush App Store listing ([link](https://apps.apple.com/app/553834731)) | A **Daily Spin** wheel for up to 200 coins, plus one extra spin per day for an ad. |
 | A **daily check-in streak** with growing rewards. | Candy Crush Jelly (King) | A **7-day login streak** with a day-7 jackpot. |
 | **Daily challenges**: players report filling a full calendar every month. | Woodoku reviews | **3 daily goals**, plus XP and levels that pay coins. |
-| Cosmetic themes. | Block Blast ("colourful themes") | **6 colour themes**: a light and a dark one free, 4 bought with coins. |
+| Cosmetic themes. | Block Blast ("colourful themes") | **6 colour themes**: 3 free (two light, one dark), 3 bought with coins. |
 
 ## 3. Ads: more views without driving players away
 
@@ -66,9 +66,9 @@ turn them off with `enabled: false`.
 | Lesson | From | What we built |
 |---|---|---|
 | Sound on every step, plus **praise that escalates** with the move ("Sweet → Tasty → Delicious → Divine"). It builds a "feeling of elevation". | Candy Crush ([Game Developer audio breakdown](https://www.gamedeveloper.com/audio/why-candy-crush-saga-is-so-engaging-an-audio-breakdown)) | Praise text grows with the clear: Nice → Great! → Excellent! → Amazing! → Perfect Clear!. It pops in with a bounce. Line-clear chimes **climb in pitch with each combo** (8 steps), every button has a soft tap sound, and the game uses haptics. |
-| Big clears deserve a bigger celebration. | Tetris (the 4-line "Tetris") | 2+ lines add a sparkle layer and a gentle shake. A perfect clear gets a scale run, confetti and a heavy haptic. |
-| A calm, tactile look with satisfying "wood-tile" sound effects. | Woodoku listing | Soft glossy blocks and a soft wooden "tock" when placing, in 3 pitch variants. All sounds are synthesised from scratch (`tool/sound/synth_core.js`). |
-| Clear, colourful blocks. | Block Blast | Seven distinct hues per theme, plus a dark "Midnight" theme. |
+| Big clears deserve a bigger celebration. | Tetris (the 4-line "Tetris") | **3 and 4 lines at once are the big moments**, because they are the biggest clears most players ever see: the lines fill with light while the sound builds up, then burst on its second, harder hit, together with the praise word, a ring of light, a strong vibration and a deep "breath" of the board. 5 and 6 lines each add one more hit. A perfect clear gets a scale run, confetti and a heavy haptic. |
+| A calm, tactile look with satisfying "wood-tile" sound effects. | Woodoku listing | Plain, soft blocks that close up without a gap: a placed piece glides home and light runs along the seams where it fits. A soft wooden "tock" when placing, in 3 pitch variants. All sounds are synthesised from scratch (`tool/sound/synth_core.js`). |
+| Clear, colourful blocks. | Block Blast | Seven hues per theme, all equally light and equally soft, so no block shouts. A dark "Midnight" theme for the evening. |
 
 Note: the chimes use the **pentatonic** scale because it never sounds harsh.
 This is a music-theory choice that also fits the stress-relief goal. A small
@@ -102,5 +102,5 @@ Block Blast and Woodoku run on a huge range of devices, and so must we:
 
 These sources describe *what* famous games do, not exact numbers behind it.
 Store listings and reviews change over time, and several design write-ups are
-third-party analyses. Once Block Royale is live, tune the ad limits and rewards
+third-party analyses. Once Blox! is live, tune the ad limits and rewards
 against its own retention data, with D7 retention as the guardrail.

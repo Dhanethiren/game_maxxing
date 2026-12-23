@@ -1,19 +1,14 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_scope.dart';
-import 'block_face.dart';
-import 'block_painter.dart';
-import 'game_icons.dart';
+import '../l10n/l10n.dart';
+import 'art.dart';
 import 'game_theme.dart';
-import 'scenery.dart';
 
-/// Shifts a colour's lightness (-1..1) for highlights and shadows.
-Color shiftColor(Color c, double amount) {
-  final hsl = HSLColor.fromColor(c);
-  return hsl.withLightness((hsl.lightness + amount).clamp(0.0, 1.0)).toColor();
-}
+export 'art.dart' show GameIcon, GameIconView;
 
 /// WCAG contrast ratio between two opaque colours (1..21).
 double contrast(Color a, Color b) {
@@ -21,77 +16,42 @@ double contrast(Color a, Color b) {
   return (max(x, y) + 0.05) / (min(x, y) + 0.05);
 }
 
-/// White where it can be read on [background], otherwise a very dark shade of
-/// the same hue (e.g. on gold buttons).
-Color onColor(Color background) {
-  if (contrast(Colors.white, background) >= 3) return Colors.white;
-  final hsl = HSLColor.fromColor(background);
-  return hsl
-      .withSaturation(min(hsl.saturation, 0.6))
-      .withLightness(0.16)
-      .toColor();
-}
-
 /// [color] made darker or lighter until text in it reads well (4.5:1) on
 /// [background].
 Color readableOn(Color color, Color background) {
   final step = background.computeLuminance() > 0.4 ? -0.02 : 0.02;
   var c = color;
-  for (var i = 0; i < 40 && contrast(c, background) < 4.5; i++) {
-    c = shiftColor(c, step);
+  for (var i = 0; i < 50 && contrast(c, background) < 4.5; i++) {
+    c = tone(c, step);
   }
   return c;
 }
 
-/// The colours buttons mean: play or go on, and watch an ad for a reward.
-abstract final class ActionColor {
-  static const play = Color(0xFF16A35F);
-  static const reward = Color(0xFFFFC53D);
+/// Colours with a fixed meaning in every theme.
+abstract final class Signal {
+  /// Done, reached, on its way there.
+  static const good = Color(0xFF45B386);
+
+  /// Watch an ad for a reward: always this warm yellow, and only this.
+  static const reward = Color(0xFFF7C75B);
+  static const rewardEdge = Color(0xFFD99A35);
+  static const rewardInk = Color(0xFF4B3310);
+
+  /// "Something is waiting here" dots.
+  static const badge = Color(0xFFEE6A7C);
 }
 
-/// Soft, wide shadow under cards and buttons: they float instead of being
-/// outlined.
-List<BoxShadow> liftShadow(Color tint, {double strength = 1}) => [
+/// Soft, wide shadow under cards and buttons, in a deep shade of the theme.
+List<BoxShadow> liftShadow(GameTheme theme, {double strength = 1}) => [
   BoxShadow(
-    color: tint.withValues(alpha: 0.2 * strength),
-    blurRadius: 20 * strength,
-    offset: Offset(0, 8 * strength),
-  ),
-  BoxShadow(
-    color: Colors.black.withValues(alpha: 0.05 * strength),
-    blurRadius: 4,
-    offset: const Offset(0, 1),
+    color: theme.shade.withValues(alpha: (theme.dark ? 0.5 : 0.13) * strength),
+    blurRadius: 18 * strength,
+    offset: Offset(0, 7 * strength),
   ),
 ];
 
-/// The game's lettering: a light fill with a dark outline and a drop edge, so
-/// it reads on any scene.
-TextStyle gameText(
-  double size, {
-  required Color ink,
-  Color fill = Colors.white,
-  double outline = 0.07,
-}) {
-  final o = size * outline;
-  return TextStyle(
-    fontFamily: GameFont.family,
-    fontSize: size,
-    height: 1.1,
-    fontWeight: FontWeight.w700,
-    color: fill,
-    shadows: [
-      Shadow(color: ink, offset: Offset(0, o * 2.1)),
-      for (var i = 0; i < 12; i++)
-        Shadow(
-          color: ink,
-          offset: Offset(cos(i * pi / 6), sin(i * pi / 6)) * o,
-        ),
-    ],
-  );
-}
-
-/// The painted world of the current theme. [quiet] softens it behind the
-/// board. Painted once per size (no per-frame cost).
+/// The world of the current theme behind the menus. [quiet] leaves only its
+/// colours, so nothing behind the board asks for attention.
 class ThemedBackground extends StatelessWidget {
   const ThemedBackground({super.key, required this.child, this.quiet = false});
 
@@ -101,70 +61,524 @@ class ThemedBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = AppScope.of(context).theme;
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        RepaintBoundary(
-          child: CustomPaint(
-            painter: SceneryPainter(theme, quiet: quiet),
-            isComplex: true,
-          ),
-        ),
-        child,
-      ],
+    final size = MediaQuery.sizeOf(context);
+    return DecoratedBox(
+      decoration: theme.background,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (!quiet)
+            Image.asset(
+              theme.scene(wide: size.width > size.height),
+              fit: BoxFit.cover,
+              alignment: Alignment.bottomCenter,
+              gaplessPlayback: true,
+              filterQuality: FilterQuality.medium,
+              excludeFromSemantics: true,
+              frameBuilder: (_, child, frame, sync) => AnimatedOpacity(
+                opacity: frame == null ? 0 : 1,
+                duration: Duration(milliseconds: sync ? 0 : 260),
+                child: child,
+              ),
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+            ),
+          child,
+        ],
+      ),
     );
   }
 }
 
-/// A single living block. It blinks and glances around while it is awake.
-class BlockView extends StatelessWidget {
-  const BlockView({
+// ----------------------------------------------------------------- pressing
+
+/// The one thing every button in the game is made of: a smooth cap on a
+/// slightly deeper base, built like the blocks. It sinks onto its base under
+/// the finger and springs back.
+class PressCap extends StatefulWidget {
+  const PressCap({
     super.key,
-    required this.size,
-    required this.color,
-    required this.look,
-    this.mood = FaceMood.awake,
+    required this.child,
+    required this.onPressed,
+    required this.face,
+    required this.edge,
+    required this.radius,
+    required this.lip,
+    this.label,
+    this.lit = true,
   });
 
-  /// The game's mascot.
-  const BlockView.hero({
-    super.key,
-    required this.size,
-    this.mood = FaceMood.awake,
-  }) : color = BlockFace.hero,
-       look = BlockFace.heroLook;
+  final Widget child;
 
-  final double size;
-  final Color color;
+  /// Null = nothing happens and it lies flat.
+  final VoidCallback? onPressed;
+  final Color face;
+  final Color edge;
+  final double radius;
 
-  /// Which character it is (see [BlockFace]).
-  final int look;
-  final FaceMood mood;
+  /// How far the cap stands above the base.
+  final double lip;
+
+  /// What screen readers say.
+  final String? label;
+
+  /// With a shadow and light on its rim.
+  final bool lit;
+
+  @override
+  State<PressCap> createState() => _PressCapState();
+}
+
+class _PressCapState extends State<PressCap> {
+  bool _down = false;
+  DateTime _since = DateTime(0);
+  Timer? _release;
+
+  /// Even the quickest tap shows the whole movement.
+  static const _shortest = Duration(milliseconds: 90);
+
+  void _press() {
+    _release?.cancel();
+    _since = DateTime.now();
+    setState(() => _down = true);
+  }
+
+  void _lift() {
+    final left = _shortest - DateTime.now().difference(_since);
+    _release?.cancel();
+    if (left <= Duration.zero) {
+      setState(() => _down = false);
+    } else {
+      _release = Timer(left, () {
+        if (mounted) setState(() => _down = false);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _release?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    Widget art(FaceMood m, [Offset gaze = Offset.zero]) => PieceArt(
-      cells: const [(0, 0)],
-      color: color,
-      cellSize: size,
-      face: (0, 0),
-      look: look,
-      mood: m,
-      gaze: gaze,
-    );
-    return ExcludeSemantics(
-      child: mood == FaceMood.awake || mood == FaceMood.sad
-          ? Living(
-              offset: look,
-              builder: (_, closed, gaze) =>
-                  art(closed ? FaceMood.blink : mood, gaze),
-            )
-          : art(mood),
+    final app = AppScope.of(context);
+    final enabled = widget.onPressed != null;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: widget.label,
+      excludeSemantics: widget.label != null,
+      onTap: widget.label != null && enabled ? widget.onPressed : null,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: enabled ? (_) => _press() : null,
+        onTapCancel: enabled ? _lift : null,
+        onTapUp: enabled ? (_) => _lift() : null,
+        onTap: enabled
+            ? () {
+                app.tap();
+                widget.onPressed!();
+              }
+            : null,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(end: _down || !enabled ? 1 : 0),
+          duration: Duration(milliseconds: _down ? 55 : 260),
+          curve: _down ? Curves.easeOut : Curves.easeOutBack,
+          builder: (context, v, child) => CustomPaint(
+            painter: _CapPainter(
+              face: widget.face,
+              edge: widget.edge,
+              radius: widget.radius,
+              lip: widget.lip,
+              sink: v,
+              shade: widget.lit && enabled ? app.theme.shade : null,
+              dark: app.theme.dark,
+            ),
+            child: Transform.translate(
+              offset: Offset(0, widget.lip * 0.85 * v),
+              child: child,
+            ),
+          ),
+          child: Padding(
+            padding: EdgeInsets.only(bottom: widget.lip),
+            child: widget.child,
+          ),
+        ),
+      ),
     );
   }
 }
 
-/// A screen's title in a quiet capsule, matching the other top bar controls.
+class _CapPainter extends CustomPainter {
+  const _CapPainter({
+    required this.face,
+    required this.edge,
+    required this.radius,
+    required this.lip,
+    required this.sink,
+    required this.shade,
+    required this.dark,
+  });
+
+  final Color face;
+  final Color edge;
+  final double radius;
+  final double lip;
+
+  /// 0 = up, 1 = pressed down. A little below 0 while it springs back.
+  final double sink;
+  final Color? shade;
+  final bool dark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = Radius.circular(min(radius, (size.height - lip) / 2));
+    final down = lip * 0.85 * sink;
+    final base = RRect.fromLTRBR(0, max(down, 0), size.width, size.height, r);
+    if (shade case final shade?) {
+      canvas.drawRRect(
+        base.shift(Offset(0, lip * 1.1 * (1 - sink * 0.8))),
+        Paint()
+          ..color = Color.lerp(shade, edge, 0.45)!.withValues(
+            alpha: (dark ? 0.5 : 0.24) * (1 - sink * 0.5).clamp(0.0, 1.0),
+          )
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, lip * 1.7),
+      );
+    }
+    final cap = RRect.fromLTRBR(
+      0,
+      down,
+      size.width,
+      size.height - lip + down,
+      r,
+    );
+    final top = tone(face, 0.035, 0.94);
+    canvas
+      ..drawRRect(base, Paint()..color = edge)
+      ..drawRRect(
+        cap,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [top, face],
+          ).createShader(cap.outerRect),
+      );
+    if (shade != null) {
+      // Light on the upper rim, as on the blocks.
+      canvas.drawRRect(
+        cap.deflate(0.9),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.8
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            stops: const [0, 0.42],
+            colors: [
+              Colors.white.withValues(alpha: dark ? 0.28 : 0.5),
+              Colors.white.withValues(alpha: 0),
+            ],
+          ).createShader(cap.outerRect),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CapPainter old) =>
+      old.sink != sink ||
+      old.face != face ||
+      old.edge != edge ||
+      old.radius != radius ||
+      old.lip != lip ||
+      old.shade != shade;
+}
+
+/// What a button means, which decides how it looks. A screen has one primary
+/// button; everything else steps back.
+enum ButtonKind {
+  /// The one main action, in the theme's colour.
+  primary,
+
+  /// Other actions: white, with coloured lettering.
+  secondary,
+
+  /// Watch an ad for a reward: warm yellow, with the film sign.
+  reward,
+}
+
+/// Button with a label and, if given, an icon.
+class SoftButton extends StatelessWidget {
+  const SoftButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.picture,
+    this.kind = ButtonKind.primary,
+    this.large = false,
+    this.minWidth = 0,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+
+  /// One of the game's own pictures instead of [icon].
+  final GameIcon? picture;
+  final ButtonKind kind;
+
+  /// The big buttons of a screen: the icon sits in a round badge at the
+  /// start, the label in the middle.
+  final bool large;
+
+  /// Smallest width on a 390dp phone (scales with the screen).
+  final double minWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = AppScope.of(context).theme;
+    final s = uiScale(context);
+    final enabled = onPressed != null;
+    final (face, edge, ink) = switch (kind) {
+      _ when !enabled => (
+        Color.lerp(theme.card, theme.textSoft, theme.dark ? 0.16 : 0.13)!,
+        Color.lerp(theme.card, theme.textSoft, theme.dark ? 0.06 : 0.24)!,
+        Color.lerp(theme.card, theme.textSoft, 0.82)!,
+      ),
+      ButtonKind.primary => (
+        theme.action,
+        tone(theme.action, -0.12, 1.05),
+        Colors.white,
+      ),
+      ButtonKind.secondary => (
+        theme.card,
+        theme.cardEdge,
+        readableOn(theme.accent, theme.card),
+      ),
+      ButtonKind.reward => (Signal.reward, Signal.rewardEdge, Signal.rewardInk),
+    };
+    final height = (large ? 60.0 : 50.0) * s;
+    final picture =
+        this.picture ?? (kind == ButtonKind.reward ? GameIcon.video : null);
+    final glyph = (large ? 40.0 : 27.0) * s;
+    final Widget? mark = picture != null
+        ? Opacity(
+            opacity: enabled ? 1 : 0.45,
+            child: GameIconView(picture, size: large ? glyph * 0.92 : glyph),
+          )
+        : icon == null
+        ? null
+        : large
+        ? Container(
+            width: glyph,
+            height: glyph,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: ink.withValues(
+                alpha: kind == ButtonKind.primary && enabled ? 0.2 : 0.1,
+              ),
+            ),
+            child: Icon(icon, color: ink, size: 27 * s),
+          )
+        : Icon(icon, color: ink, size: 24 * s);
+
+    // Long (e.g. translated) labels shrink to fit instead of being cut.
+    final text = FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        label,
+        maxLines: 1,
+        style: TextStyle(
+          color: ink,
+          fontSize: (large ? 22 : 17.5) * s,
+          height: 1.15,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+
+    return PressCap(
+      label: label,
+      onPressed: onPressed,
+      face: face,
+      edge: edge,
+      radius: height * 0.36,
+      lip: (large ? 5 : 4) * s,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minWidth: minWidth * s,
+          minHeight: height,
+          maxHeight: height,
+        ),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: (large ? 10 : 18) * s),
+          child: large && mark != null
+              ? CustomMultiChildLayout(
+                  delegate: _MarkAndLabel(6 * s),
+                  children: [
+                    LayoutId(id: 'mark', child: mark),
+                    LayoutId(id: 'label', child: text),
+                  ],
+                )
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (mark != null) ...[mark, SizedBox(width: 8 * s)],
+                    Flexible(child: text),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The mark at the start, the label in the middle of the button. A label too
+/// long for that takes the free room at the end before it shrinks.
+class _MarkAndLabel extends MultiChildLayoutDelegate {
+  _MarkAndLabel(this.gap);
+  final double gap;
+
+  @override
+  void performLayout(Size size) {
+    final mark = layoutChild('mark', BoxConstraints.loose(size));
+    final start = mark.width + gap;
+    final label = layoutChild(
+      'label',
+      BoxConstraints(
+        maxWidth: max(0, size.width - start - gap),
+        maxHeight: size.height,
+      ),
+    );
+    positionChild('mark', Offset(0, (size.height - mark.height) / 2));
+    positionChild(
+      'label',
+      Offset(
+        max(start, (size.width - label.width) / 2),
+        (size.height - label.height) / 2,
+      ),
+    );
+  }
+
+  @override
+  bool shouldRelayout(_MarkAndLabel old) => old.gap != gap;
+}
+
+/// The quietest action ("No thanks", "Close"): only words, but easy to read
+/// and to hit.
+class QuietButton extends StatelessWidget {
+  const QuietButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.color,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final s = uiScale(context);
+    final ink = color ?? app.theme.textSoft;
+    return TextButton(
+      style: TextButton.styleFrom(
+        foregroundColor: ink,
+        minimumSize: Size(64 * s, 46 * s),
+        padding: EdgeInsets.symmetric(horizontal: 18 * s),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16 * s),
+        ),
+      ),
+      onPressed: onPressed == null
+          ? null
+          : () {
+              app.tap();
+              onPressed!();
+            },
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 21 * s, color: ink),
+            SizedBox(width: 8 * s),
+          ],
+          Flexible(
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: GameFont.family,
+                fontSize: 16 * s,
+                fontWeight: FontWeight.w700,
+                color: ink,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Square icon button for top bars.
+class RoundIconButton extends StatelessWidget {
+  const RoundIconButton({
+    super.key,
+    required this.icon,
+    required this.onPressed,
+    required this.tooltip,
+  });
+
+  final IconData icon;
+  final VoidCallback? onPressed;
+  final String tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = AppScope.of(context).theme;
+    final s = uiScale(context);
+    return Tooltip(
+      message: tooltip,
+      excludeFromSemantics: true,
+      child: PressCap(
+        label: tooltip,
+        onPressed: onPressed,
+        face: theme.card,
+        edge: theme.cardEdge,
+        radius: 16 * s,
+        lip: 3.5 * s,
+        child: SizedBox.square(
+          dimension: 46 * s,
+          child: Icon(
+            icon,
+            size: 26 * s,
+            color: readableOn(theme.accent, theme.card),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ----------------------------------------------------------------- surfaces
+
+/// Light surface for things that float over a scene but can't be pressed.
+BoxDecoration floatingDecoration(GameTheme theme, double radius) =>
+    BoxDecoration(
+      color: theme.card,
+      borderRadius: BorderRadius.circular(radius),
+      boxShadow: liftShadow(theme, strength: 0.8),
+    );
+
+/// A screen's title.
 class TitlePill extends StatelessWidget {
   const TitlePill(this.text, {super.key});
 
@@ -175,9 +589,9 @@ class TitlePill extends StatelessWidget {
     final theme = AppScope.of(context).theme;
     final s = uiScale(context);
     return Container(
-      height: 44 * s,
-      padding: EdgeInsets.symmetric(horizontal: 22 * s),
-      decoration: floatingDecoration(theme, 22 * s),
+      height: 42 * s,
+      padding: EdgeInsets.symmetric(horizontal: 20 * s),
+      decoration: floatingDecoration(theme, 21 * s),
       child: FittedBox(
         fit: BoxFit.scaleDown,
         child: Text(
@@ -194,398 +608,7 @@ class TitlePill extends StatelessWidget {
   }
 }
 
-/// The block that looks over the top edge of a pop-up.
-class Peek {
-  const Peek({
-    this.color = BlockFace.hero,
-    this.look = BlockFace.heroLook,
-    this.mood = FaceMood.awake,
-  });
-
-  final Color color;
-  final int look;
-  final FaceMood mood;
-}
-
-/// Pop-up card: one clean surface with big corners, a soft tint at the top
-/// and, if given, a block holding on to its edge.
-class PopCard extends StatelessWidget {
-  const PopCard({
-    super.key,
-    required this.title,
-    required this.child,
-    this.peek,
-    this.tint,
-    this.scrollable = false,
-  });
-
-  final String title;
-  final Widget child;
-  final Peek? peek;
-
-  /// Colour of the soft glow behind the title.
-  final Color? tint;
-
-  /// The content scrolls inside the card when it doesn't fit.
-  final bool scrollable;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = AppScope.of(context).theme;
-    final s = uiScale(context);
-    // Short windows need the room for the content.
-    final peek = MediaQuery.sizeOf(context).height > 560 * s ? this.peek : null;
-    final inner = EdgeInsets.fromLTRB(22 * s, 14 * s, 22 * s, 22 * s);
-    final block = 88 * s;
-
-    final card = Stack(
-      clipBehavior: Clip.none,
-      alignment: Alignment.topCenter,
-      children: [
-        Container(
-          width: double.infinity,
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(34 * s),
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              stops: const [0, 0.5],
-              colors: [
-                Color.lerp(
-                  theme.card,
-                  tint ?? theme.accent,
-                  theme.dark ? 0.22 : 0.16,
-                )!,
-                theme.card,
-              ],
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF12062B).withValues(alpha: 0.35),
-                blurRadius: 40 * s,
-                offset: Offset(0, 18 * s),
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(height: (peek == null ? 24 : 28) * s),
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 22 * s),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    style: TextStyle(
-                      fontSize: 27 * s,
-                      height: 1.15,
-                      fontWeight: FontWeight.w700,
-                      color: theme.text,
-                    ),
-                  ),
-                ),
-              ),
-              if (scrollable)
-                Flexible(
-                  child: SingleChildScrollView(padding: inner, child: child),
-                )
-              else
-                Padding(padding: inner, child: child),
-            ],
-          ),
-        ),
-        if (peek != null)
-          Positioned(
-            top: -9 * s,
-            child: CustomPaint(
-              size: Size(block * 0.94, 20 * s),
-              painter: _HandsPainter(peek.color),
-            ),
-          ),
-      ],
-    );
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (peek != null)
-          SizedBox(
-            height: block * 0.8,
-            child: OverflowBox(
-              alignment: Alignment.topCenter,
-              minHeight: 0,
-              maxHeight: block * 1.2,
-              child: BlockView(
-                size: block,
-                color: peek.color,
-                look: peek.look,
-                mood: peek.mood,
-              ),
-            ),
-          ),
-        if (scrollable) Flexible(child: card) else card,
-      ],
-    );
-  }
-}
-
-/// Two little hands on the edge of a card.
-class _HandsPainter extends CustomPainter {
-  _HandsPainter(this.color);
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-    for (final left in const [true, false]) {
-      final rect = Rect.fromLTWH(left ? w * 0.04 : w * 0.72, 0, w * 0.24, h);
-      final hand = RRect.fromRectAndRadius(rect, Radius.circular(h * 0.5));
-      canvas
-        ..drawRRect(
-          hand.shift(Offset(0, h * 0.14)),
-          Paint()..color = const Color(0x33200A30),
-        )
-        ..drawRRect(
-          hand,
-          Paint()
-            ..shader = LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color.lerp(color, Colors.white, 0.35)!, color],
-            ).createShader(rect),
-        );
-      // Fingers.
-      final line = Paint()
-        ..color = Color.lerp(color, const Color(0xFF5A1040), 0.35)!
-        ..strokeWidth = h * 0.07
-        ..strokeCap = StrokeCap.round;
-      for (final x in const [0.36, 0.64]) {
-        final dx = rect.left + rect.width * x;
-        canvas.drawLine(Offset(dx, h * 0.55), Offset(dx, h * 0.86), line);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_HandsPainter old) => old.color != color;
-}
-
-/// Progress bar in a soft groove.
-class SoftProgress extends StatelessWidget {
-  const SoftProgress({
-    super.key,
-    required this.value,
-    required this.color,
-    required this.height,
-    this.width,
-  });
-
-  final double value;
-  final Color color;
-  final double height;
-  final double? width;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = AppScope.of(context).theme;
-    return Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        color: Color.lerp(theme.card, theme.text, 0.14),
-        borderRadius: BorderRadius.circular(height),
-      ),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: FractionallySizedBox(
-          widthFactor: value.clamp(0.0, 1.0),
-          heightFactor: 1,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(height),
-              color: color,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Solid capsule button with a soft glow, tap sound and haptic. It sinks a
-/// little when pressed.
-class SoftButton extends StatefulWidget {
-  const SoftButton({
-    super.key,
-    required this.label,
-    required this.onPressed,
-    this.icon,
-    this.picture,
-    this.color,
-    this.large = false,
-    this.outlined = false,
-    this.minWidth = 0,
-  });
-
-  final String label;
-  final VoidCallback? onPressed;
-  final IconData? icon;
-
-  /// One of the game's own pictures instead of [icon].
-  final GameIcon? picture;
-  final Color? color;
-  final bool large;
-
-  /// Secondary style: a quiet tint with coloured text.
-  final bool outlined;
-
-  /// Smallest width on a 390dp phone (scales with the screen).
-  final double minWidth;
-
-  @override
-  State<SoftButton> createState() => _SoftButtonState();
-}
-
-class _SoftButtonState extends State<SoftButton> {
-  bool _down = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final app = AppScope.of(context);
-    final theme = app.theme;
-    final s = uiScale(context);
-    final enabled = widget.onPressed != null;
-    final secondary = widget.outlined;
-    final color = widget.color ?? (secondary ? theme.accent : theme.ribbon);
-    final base = secondary
-        ? Color.lerp(theme.card, color, theme.dark ? 0.24 : 0.13)!
-        : color;
-    final fg = secondary ? readableOn(color, base) : onColor(color);
-    final height = (widget.large ? 60.0 : 50.0) * s;
-    final lip = secondary ? 0.0 : 4 * s;
-    final radius = BorderRadius.circular(height * 0.42);
-
-    final face = Container(
-      height: height,
-      padding: EdgeInsets.symmetric(horizontal: 22 * s),
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        gradient: secondary
-            ? null
-            : LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [shiftColor(color, 0.045), color],
-              ),
-        color: secondary ? base : null,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          if (widget.picture case final picture?) ...[
-            GameIconView(picture, size: (widget.large ? 32 : 26) * s),
-            SizedBox(width: 7 * s),
-          ] else if (widget.icon != null) ...[
-            Icon(widget.icon, color: fg, size: (widget.large ? 29 : 23) * s),
-            SizedBox(width: 8 * s),
-          ],
-          // Long (e.g. translated) labels shrink to fit instead of being cut.
-          Flexible(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                widget.label,
-                maxLines: 1,
-                style: TextStyle(
-                  color: fg,
-                  fontSize: (widget.large ? 23 : 18) * s,
-                  height: 1.15,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      label: widget.label,
-      child: GestureDetector(
-        onTapDown: enabled ? (_) => setState(() => _down = true) : null,
-        onTapCancel: () => setState(() => _down = false),
-        onTapUp: enabled ? (_) => setState(() => _down = false) : null,
-        onTap: enabled
-            ? () {
-                app.tap();
-                widget.onPressed!();
-              }
-            : null,
-        child: AnimatedOpacity(
-          opacity: !enabled
-              ? (secondary ? 0.9 : 0.5)
-              : secondary && _down
-              ? 0.7
-              : 1,
-          duration: const Duration(milliseconds: 150),
-          child: Stack(
-            // The face gets the same width constraints as the button, so a
-            // full-width button has a full-width face.
-            fit: StackFit.passthrough,
-            children: [
-              // The lower edge, a shade darker, and the glow under it.
-              if (!secondary)
-                Positioned.fill(
-                  top: lip,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: shiftColor(color, -0.09),
-                      borderRadius: radius,
-                      boxShadow: _down || !enabled
-                          ? null
-                          : [
-                              BoxShadow(
-                                color: color.withValues(alpha: 0.32),
-                                blurRadius: 14 * s,
-                                offset: Offset(0, 6 * s),
-                              ),
-                            ],
-                    ),
-                  ),
-                ),
-              AnimatedContainer(
-                constraints: BoxConstraints(minWidth: widget.minWidth * s),
-                duration: const Duration(milliseconds: 70),
-                margin: EdgeInsets.only(
-                  top: _down ? lip * 0.75 : 0,
-                  bottom: _down ? lip * 0.25 : lip,
-                ),
-                child: face,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Light surface for controls that float over a scene.
-BoxDecoration floatingDecoration(GameTheme theme, double radius) =>
-    BoxDecoration(
-      color: (theme.dark ? shiftColor(theme.card, 0.1) : theme.card).withValues(
-        alpha: 0.95,
-      ),
-      borderRadius: BorderRadius.circular(radius),
-      boxShadow: liftShadow(theme.ink),
-    );
-
-/// Capsule for numbers on top of a scene.
+/// Capsule for a number, with its picture at the start.
 class HudPill extends StatelessWidget {
   const HudPill({super.key, required this.icon, required this.child});
 
@@ -598,12 +621,12 @@ class HudPill extends StatelessWidget {
     final s = uiScale(context);
     return Container(
       height: 38 * s,
-      padding: EdgeInsets.only(left: 7 * s, right: 15 * s),
+      padding: EdgeInsets.only(left: 5 * s, right: 14 * s),
       decoration: floatingDecoration(theme, 19 * s),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          GameIconView(icon, size: 25 * s),
+          GameIconView(icon, size: 28 * s),
           SizedBox(width: 7 * s),
           child,
         ],
@@ -622,6 +645,7 @@ class CoinChip extends StatelessWidget {
     return TweenAnimationBuilder<double>(
       tween: Tween(end: app.profile.coins.toDouble()),
       duration: const Duration(milliseconds: 600),
+      curve: Curves.easeOutCubic,
       builder: (context, v, _) => HudPill(
         icon: GameIcon.coin,
         child: Text(
@@ -637,17 +661,234 @@ class CoinChip extends StatelessWidget {
   }
 }
 
-/// Card on top of a scene.
-class Panel extends StatelessWidget {
-  const Panel({
+/// Shows [builder]'s pop-up over a soft veil. It rises a little as it fades in
+/// and settles without a wobble.
+Future<T?> showSoftDialog<T>(
+  BuildContext context,
+  WidgetBuilder builder, {
+  bool dismissible = true,
+}) => showGeneralDialog<T>(
+  context: context,
+  barrierDismissible: dismissible,
+  barrierLabel: context.l10n.close,
+  barrierColor: AppScope.read(context).theme.scrim,
+  transitionDuration: const Duration(milliseconds: 280),
+  pageBuilder: (context, _, _) => builder(context),
+  transitionBuilder: (context, anim, _, child) {
+    final t = CurvedAnimation(
+      parent: anim,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeIn,
+    );
+    return FadeTransition(
+      opacity: t,
+      child: SlideTransition(
+        position: Tween(
+          begin: const Offset(0, 0.035),
+          end: Offset.zero,
+        ).animate(t),
+        child: ScaleTransition(
+          scale: Tween(begin: 0.94, end: 1.0).animate(t),
+          child: child,
+        ),
+      ),
+    );
+  },
+);
+
+/// Where a pop-up sits: in the middle, as wide as is comfortable. In a window
+/// that is too short for it the whole card gets a little smaller (down to
+/// [smallest]), so that no button hides below the edge. What still doesn't fit
+/// scrolls inside it.
+class PopupRoom extends StatelessWidget {
+  const PopupRoom({super.key, required this.child, this.smallest = 0.6});
+  final Widget child;
+  final double smallest;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = uiScale(context);
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.all(20 * s),
+        child: LayoutBuilder(
+          builder: (context, room) => Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: min(344 * s, room.maxWidth),
+                  maxHeight: room.maxHeight / smallest,
+                ),
+                child: child,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A pop-up's card with its title, picture and buttons.
+class DialogFrame extends StatelessWidget {
+  const DialogFrame({
     super.key,
-    required this.child,
-    this.padding,
-    this.solid = false,
+    required this.title,
+    required this.children,
+    this.picture,
+    this.footer,
   });
 
-  /// Opaque: nothing behind the panel shows through.
-  final bool solid;
+  final String title;
+  final GameIcon? picture;
+  final List<Widget> children;
+
+  /// For a long list: a button that stays in place while the list scrolls.
+  final Widget? footer;
+
+  @override
+  Widget build(BuildContext context) {
+    return PopupRoom(
+      smallest: footer == null ? 0.6 : 1,
+      child: Material(
+        color: Colors.transparent,
+        child: PopCard(
+          title: title,
+          picture: picture,
+          footer: footer,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Buttons share one comfortable width.
+              for (final child in children)
+                child is SoftButton
+                    ? SizedBox(width: double.infinity, child: child)
+                    : child,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Pop-up card: one clean surface with a deeper lower edge. A picture, if
+/// given, sits on its upper edge.
+class PopCard extends StatelessWidget {
+  const PopCard({
+    super.key,
+    required this.title,
+    required this.child,
+    this.picture,
+    this.footer,
+  });
+
+  final String title;
+  final Widget child;
+  final GameIcon? picture;
+  final Widget? footer;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = AppScope.of(context).theme;
+    final s = uiScale(context);
+    // Short windows need the room for the content.
+    final picture = MediaQuery.sizeOf(context).height > 560 * s
+        ? this.picture
+        : null;
+    final inner = EdgeInsets.fromLTRB(
+      22 * s,
+      14 * s,
+      22 * s,
+      footer == null ? 24 * s : 0,
+    );
+    final disc = 100 * s, sticksOut = 50 * s;
+
+    final card = Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: theme.cardEdge,
+        borderRadius: BorderRadius.circular(30 * s),
+        boxShadow: [
+          BoxShadow(
+            color: theme.shade.withValues(alpha: 0.32),
+            blurRadius: 36 * s,
+            offset: Offset(0, 16 * s),
+          ),
+        ],
+      ),
+      padding: EdgeInsets.only(bottom: 6 * s),
+      child: Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: theme.card,
+          borderRadius: BorderRadius.circular(30 * s),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              height: picture == null ? 24 * s : disc - sticksOut + 4 * s,
+            ),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 22 * s),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 27 * s,
+                    height: 1.15,
+                    fontWeight: FontWeight.w700,
+                    color: theme.text,
+                  ),
+                ),
+              ),
+            ),
+            Flexible(
+              child: SingleChildScrollView(padding: inner, child: child),
+            ),
+            if (footer case final footer?)
+              Padding(
+                padding: EdgeInsets.fromLTRB(22 * s, 12 * s, 22 * s, 20 * s),
+                child: SizedBox(width: double.infinity, child: footer),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (picture == null) return card;
+    return Stack(
+      alignment: Alignment.topCenter,
+      children: [
+        Padding(
+          padding: EdgeInsets.only(top: sticksOut),
+          child: card,
+        ),
+        Container(
+          width: disc,
+          height: disc,
+          decoration: BoxDecoration(color: theme.card, shape: BoxShape.circle),
+          alignment: Alignment.center,
+          // It lands on the card just after the card itself.
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: 1),
+            duration: const Duration(milliseconds: 520),
+            curve: const Interval(0.3, 1, curve: Curves.easeOutBack),
+            builder: (_, v, child) => Transform.scale(scale: v, child: child),
+            child: GameIconView(picture, size: 78 * s),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Card on top of a scene.
+class Panel extends StatelessWidget {
+  const Panel({super.key, required this.child, this.padding});
 
   final Widget child;
   final EdgeInsets? padding;
@@ -659,11 +900,7 @@ class Panel extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: padding ?? EdgeInsets.all(16 * s),
-      decoration: BoxDecoration(
-        color: theme.card.withValues(alpha: solid ? 1 : 0.94),
-        borderRadius: BorderRadius.circular(26 * s),
-        boxShadow: liftShadow(theme.ink),
-      ),
+      decoration: floatingDecoration(theme, 24 * s),
       child: child,
     );
   }
@@ -671,10 +908,9 @@ class Panel extends StatelessWidget {
 
 /// Small tinted box inside a card: a statistic, a prize, a day.
 class TintBox extends StatelessWidget {
-  const TintBox({super.key, required this.child, this.color, this.padding});
+  const TintBox({super.key, required this.child, this.padding});
 
   final Widget child;
-  final Color? color;
   final EdgeInsets? padding;
 
   @override
@@ -685,66 +921,57 @@ class TintBox extends StatelessWidget {
       padding:
           padding ?? EdgeInsets.symmetric(horizontal: 13 * s, vertical: 7 * s),
       decoration: BoxDecoration(
-        color: Color.lerp(
-          theme.card,
-          color ?? theme.accent,
-          theme.dark ? 0.2 : 0.11,
-        ),
-        borderRadius: BorderRadius.circular(16 * s),
+        color: theme.tint,
+        borderRadius: BorderRadius.circular(14 * s),
       ),
       child: child,
     );
   }
 }
 
-/// Round icon button for top bars.
-class RoundIconButton extends StatefulWidget {
-  const RoundIconButton({
+/// Progress bar in a soft groove.
+class SoftProgress extends StatelessWidget {
+  const SoftProgress({
     super.key,
-    required this.icon,
-    required this.onPressed,
-    this.tooltip,
+    required this.value,
+    required this.height,
+    this.color = Signal.good,
+    this.width,
   });
 
-  final IconData icon;
-  final VoidCallback? onPressed;
-  final String? tooltip;
-
-  @override
-  State<RoundIconButton> createState() => _RoundIconButtonState();
-}
-
-class _RoundIconButtonState extends State<RoundIconButton> {
-  bool _down = false;
+  final double value;
+  final Color color;
+  final double height;
+  final double? width;
 
   @override
   Widget build(BuildContext context) {
-    final app = AppScope.of(context);
-    final s = uiScale(context);
-    return Tooltip(
-      message: widget.tooltip ?? '',
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _down = true),
-        onTapCancel: () => setState(() => _down = false),
-        onTapUp: (_) => setState(() => _down = false),
-        onTap: widget.onPressed == null
-            ? null
-            : () {
-                app.tap();
-                widget.onPressed!();
-              },
-        child: AnimatedScale(
-          scale: _down ? 0.9 : 1,
-          duration: const Duration(milliseconds: 80),
-          child: Container(
-            width: 46 * s,
-            height: 46 * s,
-            decoration: floatingDecoration(app.theme, 23 * s),
-            child: Icon(widget.icon, size: 25 * s, color: app.theme.text),
-          ),
-        ),
+    final theme = AppScope.of(context).theme;
+    final share = value.clamp(0.0, 1.0);
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: Color.lerp(theme.card, theme.text, 0.13),
+        borderRadius: BorderRadius.circular(height),
       ),
+      alignment: Alignment.centerLeft,
+      child: share == 0
+          ? null
+          : LayoutBuilder(
+              builder: (context, box) => Container(
+                // Never narrower than its round ends.
+                width: max(height, box.maxWidth * share),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(height),
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [tone(color, 0.05), color],
+                  ),
+                ),
+              ),
+            ),
     );
   }
 }

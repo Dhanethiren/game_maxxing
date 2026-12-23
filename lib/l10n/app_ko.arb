@@ -1,6 +1,6 @@
 {
   "@@locale": "ko",
-  "appTitle": "Block Royale",
+  "appTitle": "Blox!",
   "close": "닫기",
   "back": "뒤로",
   "ok": "확인",
@@ -13,6 +13,7 @@
   "reviveQuickBody": "짧은 광고를 보고 공간을 비운 뒤 계속 플레이하세요.",
   "reviveCloseTitle": "거의 다 왔어요!",
   "reviveCloseBody": "최고 기록({best})의 {percent}%까지 왔어요. 짧은 광고를 보고 이번 판을 이어가세요.",
+  "reviveLevelBody": "이 레벨을 {percent}% 진행했어요. 짧은 광고를 보고 계속 이어가세요.",
   "reviveGreatTitle": "멋진 플레이!",
   "reviveGreatBody": "현재 {score}점이에요. 짧은 광고를 보고 이번 판을 이어가세요.",
   "reviveCalmTitle": "잠깐 숨 고르기",
@@ -31,7 +32,7 @@
   "music": "음악",
   "vibrate": "진동",
   "privacyOptions": "개인정보 옵션",
-  "rateGame": "Block Royale 평가하기",
+  "rateGame": "Blox! 평가하기",
   "dayStreak": "{days}일 연속",
   "rewardCollected": "오늘의 보상을 받았어요. 내일 다시 오면 {day}일차 보상을 받을 수 있어요.",
   "dailyReward": "일일 보상",
@@ -142,6 +143,6 @@
   "achGems50Desc": "보석 총 50개 모으기",
   "achStreak7": "매일의 습관",
   "achStreak7Desc": "7일 연속 접속",
-  "couldNotStart": "Block Royale을 시작할 수 없어요:",
+  "couldNotStart": "Blox!를 시작할 수 없어요:",
   "somethingWrong": "문제가 발생했어요 (개발자에게 보낼 스크린샷을 찍어 주세요)"
 }

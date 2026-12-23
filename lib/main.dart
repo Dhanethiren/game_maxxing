@@ -10,6 +10,7 @@ import 'audio/sound_service.dart';
 import 'services/player_profile.dart';
 import 'l10n/l10n.dart';
 import 'services/reward_offers.dart';
+import 'ui/art.dart';
 import 'ui/game_theme.dart';
 import 'ui/home_screen.dart';
 
@@ -34,21 +35,21 @@ void main() {
       _report(details.exception, details.stack);
     };
     // Draw something straight away. Everything that can fail loads after.
-    runApp(const BlockRoyaleApp());
+    runApp(const BloxApp());
   }, _report);
 }
 
-class BlockRoyaleApp extends StatefulWidget {
-  const BlockRoyaleApp({super.key, this.services});
+class BloxApp extends StatefulWidget {
+  const BloxApp({super.key, this.services});
 
   /// Injected in tests.
   final AppServices? services;
 
   @override
-  State<BlockRoyaleApp> createState() => _BlockRoyaleAppState();
+  State<BloxApp> createState() => _BloxAppState();
 }
 
-class _BlockRoyaleAppState extends State<BlockRoyaleApp> {
+class _BloxAppState extends State<BloxApp> {
   AppServices? _services;
   String? _bootError;
   AppLifecycleListener? _lifecycle;
@@ -67,6 +68,7 @@ class _BlockRoyaleAppState extends State<BlockRoyaleApp> {
   }
 
   Future<void> _boot() async {
+    final pictures = Art.load();
     try {
       // Phones play in portrait. Tablets and foldables may rotate: Play ranks
       // apps that meet its large-screen quality guidelines (both orientations,
@@ -92,6 +94,9 @@ class _BlockRoyaleAppState extends State<BlockRoyaleApp> {
       _report('Storage unavailable: $e', s);
       profile = PlayerProfile(MemoryStore());
     }
+
+    // The pictures take a moment; never wait long for them.
+    await pictures.timeout(const Duration(seconds: 2), onTimeout: () {});
 
     try {
       final sound = SoundService.create();

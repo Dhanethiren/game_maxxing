@@ -1,10 +1,10 @@
 import 'dart:math';
 
-import 'package:block_royale/ads/ad_service.dart';
-import 'package:block_royale/game/game_state.dart';
-import 'package:block_royale/services/pacing.dart';
-import 'package:block_royale/services/player_profile.dart';
-import 'package:block_royale/services/reward_offers.dart';
+import 'package:blox/ads/ad_service.dart';
+import 'package:blox/game/game_state.dart';
+import 'package:blox/services/pacing.dart';
+import 'package:blox/services/player_profile.dart';
+import 'package:blox/services/reward_offers.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Runs [n] answers from a simulated player who says yes to style s with
@@ -33,15 +33,20 @@ GameState gameWithScore(int score) {
 
 void main() {
   test('learns the style a simulated player prefers', () {
-    final rnd = Random(42);
-    final p = Pacer(random: rnd);
-    simulate(p, [0.2, 0.6, 0.3], 400, rnd);
-    var picks = 0;
-    for (var i = 0; i < 200; i++) {
-      if (p.pick(0, 2) == 1) picks++;
+    // It listens to the last few dozen answers, so one player's estimate
+    // moves with their mood; the average over players must be right.
+    var picks = 0, estimate = 0.0;
+    for (var seed = 0; seed < 40; seed++) {
+      final rnd = Random(seed);
+      final p = Pacer(random: rnd);
+      simulate(p, [0.2, 0.6, 0.3], 300, rnd);
+      for (var i = 0; i < 50; i++) {
+        if (p.pick(0, 2) == 1) picks++;
+      }
+      estimate += p.chance(0, 1, 2) / 40;
     }
-    expect(picks, greaterThan(150));
-    expect(p.chance(0, 1, 2), closeTo(0.6, 0.12));
+    expect(picks / 2000, greaterThan(0.85));
+    expect(estimate, closeTo(0.6, 0.05));
   });
 
   test('beats picking the wording at random by a wide margin', () {
@@ -109,7 +114,7 @@ void main() {
     test('a player who keeps saying no is asked less, never not at all', () {
       final p = Pacer(random: Random(3));
       expect(p.rest(0, 2, highStakes: false), isFalse); // new player
-      for (var i = 0; i < 12; i++) {
+      for (var i = 0; i < 18; i++) {
         p.learn(0, i % 3, 2, yes: false);
       }
       final shown = <bool>[];
@@ -134,9 +139,10 @@ void main() {
 
     test('never rests at high stakes, and a yes resets it', () {
       final p = Pacer(random: Random(3));
-      for (var i = 0; i < 12; i++) {
+      for (var i = 0; i < 18; i++) {
         p.learn(0, i % 3, 2, yes: false);
       }
+      expect(p.rest(0, 2, highStakes: false), isTrue);
       expect(p.rest(0, 3, highStakes: true), isFalse);
       p.learn(0, 1, 2, yes: true);
       expect(p.rest(0, 2, highStakes: false), isFalse);

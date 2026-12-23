@@ -2,23 +2,24 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
-import 'package:block_royale/ads/ad_service.dart';
-import 'package:block_royale/app/app_scope.dart';
-import 'package:block_royale/game/game_state.dart';
-import 'package:block_royale/game/level.dart';
-import 'package:block_royale/game/piece.dart';
-import 'package:block_royale/l10n/l10n.dart';
-import 'package:block_royale/main.dart';
-import 'package:block_royale/services/achievements.dart';
-import 'package:block_royale/services/progression.dart';
-import 'package:block_royale/ui/dialogs.dart';
-import 'package:block_royale/ui/game_screen.dart';
-import 'package:block_royale/ui/game_theme.dart';
-import 'package:block_royale/ui/widgets.dart';
+import 'package:blox/ads/ad_service.dart';
+import 'package:blox/app/app_scope.dart';
+import 'package:blox/game/game_state.dart';
+import 'package:blox/game/level.dart';
+import 'package:blox/game/piece.dart';
+import 'package:blox/l10n/l10n.dart';
+import 'package:blox/main.dart';
+import 'package:blox/services/achievements.dart';
+import 'package:blox/services/progression.dart';
+import 'package:blox/ui/dialogs.dart';
+import 'package:blox/ui/game_screen.dart';
+import 'package:blox/ui/game_theme.dart';
+import 'package:blox/ui/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'widget_test.dart' show makeServices, playUntilLost, setScreen;
+import 'widget_test.dart'
+    show iconButton, makeServices, playUntilLost, setScreen;
 
 Map<String, dynamic> readArb(String path) =>
     jsonDecode(File(path).readAsStringSync()) as Map<String, dynamic>;
@@ -100,7 +101,7 @@ void main() {
       useLocale(tester, locale);
       final l = lookupL10n(locale);
       final services = makeServices();
-      await tester.pumpWidget(BlockRoyaleApp(services: services));
+      await tester.pumpWidget(BloxApp(services: services));
       await tester.pump();
       expect(find.text(l.classic), findsOneWidget);
 
@@ -124,7 +125,7 @@ void main() {
       expect(find.text(l.dailyReward), findsOneWidget);
       await open(find.widgetWithText(SoftButton, l.claimCoins(20)));
 
-      await open(find.byTooltip(l.settings));
+      await open(iconButton(l.settings));
       expect(find.text(l.settings), findsOneWidget);
       await open(find.widgetWithText(SoftButton, l.done));
 
@@ -134,15 +135,15 @@ void main() {
 
       await open(find.text(l.themes));
       expect(find.text(l.inUse), findsOneWidget);
-      await open(find.byTooltip(l.back));
+      await open(iconButton(l.back));
 
       await open(find.text(l.journeyLevel(1)));
       expect(find.text(l.playLevel(1)), findsOneWidget);
-      await open(find.byTooltip(l.back));
+      await open(iconButton(l.back));
 
       await tester.tap(find.text(l.classic));
       await tester.pumpAndSettle(const Duration(milliseconds: 100));
-      expect(find.byTooltip(l.pause), findsOneWidget);
+      expect(iconButton(l.pause), findsOneWidget);
       expect(find.text(l.dragHint), findsOneWidget);
       // Overflows (text too long for its box) fail the test automatically.
     });

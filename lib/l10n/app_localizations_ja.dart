@@ -10,7 +10,7 @@ class L10nJa extends L10n {
   L10nJa([String locale = 'ja']) : super(locale);
 
   @override
-  String get appTitle => 'Block Royale';
+  String get appTitle => 'Blox!';
 
   @override
   String get close => '閉じる';
@@ -48,6 +48,11 @@ class L10nJa extends L10n {
   @override
   String reviveCloseBody(int percent, int best) {
     return 'ベストスコア（$best）の$percent%まで来ています。短い広告を見て、このゲームを続けましょう。';
+  }
+
+  @override
+  String reviveLevelBody(int percent) {
+    return 'このレベルの$percent%まで進んでいます。短い広告を見て、続けましょう。';
   }
 
   @override
@@ -107,7 +112,7 @@ class L10nJa extends L10n {
   String get privacyOptions => 'プライバシー設定';
 
   @override
-  String get rateGame => 'Block Royaleを評価';
+  String get rateGame => 'Blox!を評価';
 
   @override
   String dayStreak(int days) {
@@ -502,7 +507,7 @@ class L10nJa extends L10n {
   String get achStreak7Desc => '7日連続でログイン';
 
   @override
-  String get couldNotStart => 'Block Royaleを起動できませんでした：';
+  String get couldNotStart => 'Blox!を起動できませんでした：';
 
   @override
   String get somethingWrong => '問題が発生しました（開発者向けにスクリーンショットを撮ってください）';

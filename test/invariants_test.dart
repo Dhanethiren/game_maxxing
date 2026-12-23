@@ -1,10 +1,10 @@
 import 'dart:math';
 
-import 'package:block_royale/game/board.dart';
-import 'package:block_royale/game/game_state.dart';
-import 'package:block_royale/game/level.dart';
-import 'package:block_royale/game/piece.dart';
-import 'package:block_royale/services/progression.dart';
+import 'package:blox/game/board.dart';
+import 'package:blox/game/game_state.dart';
+import 'package:blox/game/level.dart';
+import 'package:blox/game/piece.dart';
+import 'package:blox/services/progression.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Every legal move for the current tray.

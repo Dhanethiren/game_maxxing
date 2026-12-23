@@ -10,7 +10,7 @@ class L10nTr extends L10n {
   L10nTr([String locale = 'tr']) : super(locale);
 
   @override
-  String get appTitle => 'Block Royale';
+  String get appTitle => 'Blox!';
 
   @override
   String get close => 'Kapat';
@@ -49,6 +49,11 @@ class L10nTr extends L10n {
   @override
   String reviveCloseBody(int percent, int best) {
     return 'Rekorunun %$percent kadarına ulaştın ($best). Bu oyuna devam etmek için kısa bir reklam izle.';
+  }
+
+  @override
+  String reviveLevelBody(int percent) {
+    return 'Bu seviyenin %$percent kadarını tamamladın. Devam etmek için kısa bir reklam izle.';
   }
 
   @override
@@ -111,7 +116,7 @@ class L10nTr extends L10n {
   String get privacyOptions => 'Gizlilik seçenekleri';
 
   @override
-  String get rateGame => 'Block Royale\'i değerlendir';
+  String get rateGame => 'Blox!\'u değerlendir';
 
   @override
   String dayStreak(int days) {
@@ -509,7 +514,7 @@ class L10nTr extends L10n {
   String get achStreak7Desc => '7 gün üst üste giriş yap';
 
   @override
-  String get couldNotStart => 'Block Royale başlatılamadı:';
+  String get couldNotStart => 'Blox! başlatılamadı:';
 
   @override
   String get somethingWrong =>

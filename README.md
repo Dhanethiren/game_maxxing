@@ -1,4 +1,4 @@
-# Block Royale
+# Blox!
 
 A calm, no-timer block puzzle made to help people unwind. Drag pieces onto an
 8×8 grid and fill rows or columns to clear them.
@@ -6,19 +6,21 @@ A calm, no-timer block puzzle made to help people unwind. Drag pieces onto an
 **Features**
 - **Two modes**:
   - **Classic**: endless, chase your best score.
-  - **Journey**: a road map from level 1 at the bottom upwards, score or gem goals, 1–3 stars
-    and a win-streak bonus.
+  - **Journey**: a road map that climbs from level 1 at the bottom, score or
+    gem goals, 1–3 stars and a win-streak bonus.
 - **Home screen**: Classic and Journey buttons, best score, level, coins, the
   daily reward, the daily spin and today's goals.
-- **Satisfying clears**: glossy blocks, a ghost preview while dragging, a
-  clear wave, particles, praise text, a gentle screen shake, haptics, and
-  pentatonic chimes that climb with each combo.
+- **Satisfying moves**: plain, soft blocks that close up without a gap, a
+  placed piece that glides home while light runs along its seams, a clear
+  wave, haptics, and pentatonic chimes that climb with each combo. Three and
+  four lines at once are the big moments: they fill with light and burst on
+  the second hit of the sound, with a deep "breath" of the board.
 - **Reasons to come back**:
   - a 7-day login streak,
   - a daily spin wheel,
   - 3 daily goals,
   - levels and XP,
-  - coins and 6 painted themes (3 free, 3 to unlock),
+  - coins and 6 themes (3 free, 3 to unlock),
   - auto-saving after every move.
 - **Ads**:
   - opt-in rewarded ads for revive, double coins, double daily reward, an
@@ -58,9 +60,11 @@ lib/
   services/                  player profile, progression (levels, streaks, missions), reward offers
   ui/                        home, game, Journey map, spin wheel, themes, dialogs, effects
   l10n/                      translations: app_<language>.arb (11 languages) + helpers
+assets/art/                  logo, icons, theme landscapes, Journey map
 assets/sounds/               generated sound effects and music
+tool/art/                    renders assets/art and the icon's blocks (Blender as a Python module)
 tool/sound/                  sound engine + sounds.config.js, renderer, checker, Sound Studio page
-tool/generate_icons.js       draws the app icon and store graphics (Playwright)
+tool/generate_icons.js       writes the app icon and store graphics in every size (Playwright)
 tool/preflight.py            release checklist: run before every Play upload
 store/                       Play Store icon, feature graphic and screenshots
 docs/PLAY_STORE.md           policy audit, launch steps, form answers, legal risk
@@ -156,7 +160,7 @@ python3 tool/preflight.py
    The output is `build/app/outputs/bundle/release/app-release.aab`. Keep a
    copy of `build/debug-info` for every release: `flutter symbolize` needs
    it to turn crash reports back into readable stack traces.
-5. **App icon:** already drawn by `tool/generate_icons.js` (adaptive icon
+5. **App icon:** already made by `tool/generate_icons.js` (adaptive icon
    plus the 512 px store icon).
 6. **Play Console forms:**
    * *Ads:* yes, contains ads.

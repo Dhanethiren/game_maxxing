@@ -1,20 +1,20 @@
 import 'dart:math';
 
-import 'package:block_royale/ui/home_screen.dart';
-import 'package:block_royale/ads/ad_service.dart';
-import 'package:block_royale/app/app_scope.dart';
-import 'package:block_royale/audio/sound_service.dart';
-import 'package:block_royale/game/game_state.dart';
-import 'package:block_royale/game/level.dart';
-import 'package:block_royale/l10n/l10n.dart';
-import 'package:block_royale/main.dart';
-import 'package:block_royale/services/pacing.dart';
-import 'package:block_royale/services/player_profile.dart';
-import 'package:block_royale/services/reward_offers.dart';
-import 'package:block_royale/services/review_prompter.dart';
-import 'package:block_royale/ui/board_painter.dart';
-import 'package:block_royale/ui/game_screen.dart';
-import 'package:block_royale/ui/widgets.dart';
+import 'package:blox/ui/home_screen.dart';
+import 'package:blox/ads/ad_service.dart';
+import 'package:blox/app/app_scope.dart';
+import 'package:blox/audio/sound_service.dart';
+import 'package:blox/game/game_state.dart';
+import 'package:blox/game/level.dart';
+import 'package:blox/l10n/l10n.dart';
+import 'package:blox/main.dart';
+import 'package:blox/services/pacing.dart';
+import 'package:blox/services/player_profile.dart';
+import 'package:blox/services/reward_offers.dart';
+import 'package:blox/services/review_prompter.dart';
+import 'package:blox/ui/board_painter.dart';
+import 'package:blox/ui/game_screen.dart';
+import 'package:blox/ui/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -40,6 +40,14 @@ Widget gameApp(AppServices services, GameState game) => AppScope(
     home: GameScreen(game: game),
   ),
 );
+
+/// The buttons that play an ad for a reward.
+final adButton = find.byWidgetPredicate(
+  (w) => w is SoftButton && w.kind == ButtonKind.reward,
+);
+
+Finder iconButton(String tooltip) =>
+    find.byWidgetPredicate((w) => w is RoundIconButton && w.tooltip == tooltip);
 
 void playUntilLost(GameState game, Random rnd) {
   while (!game.isGameOver) {
@@ -75,7 +83,7 @@ void main() {
     testWidgets('home and game fit without overflow on $name', (tester) async {
       setScreen(tester, size);
       final services = makeServices();
-      await tester.pumpWidget(BlockRoyaleApp(services: services));
+      await tester.pumpWidget(BloxApp(services: services));
       await tester.pump();
       expect(find.byType(GameLogo), findsOneWidget);
       expect(find.text('Classic'), findsOneWidget);
@@ -88,7 +96,7 @@ void main() {
 
       await tester.tap(find.text('Classic'));
       await tester.pumpAndSettle(const Duration(milliseconds: 100));
-      expect(find.byTooltip('Pause'), findsOneWidget);
+      expect(iconButton('Pause'), findsOneWidget);
       // Exceptions such as RenderFlex overflows fail the test automatically.
     });
   }
@@ -182,9 +190,8 @@ void main() {
     final coinsBefore = services.profile.coins;
     expect(coinsBefore, greaterThan(0));
 
-    final doubleButton = find.byIcon(Icons.play_circle_rounded);
-    expect(doubleButton, findsOneWidget);
-    await tester.tap(doubleButton);
+    expect(adButton, findsOneWidget);
+    await tester.tap(adButton);
     await tester.pumpAndSettle();
     expect(services.profile.coins, greaterThan(coinsBefore));
     expect(ads.rewardedShown, 2);
@@ -206,7 +213,7 @@ void main() {
     final i = game.tray.indexWhere((p) => p != null);
     game.place(i, 0, 0);
     await services.profile.saveGame(game.toJson());
-    await tester.pumpWidget(BlockRoyaleApp(services: services));
+    await tester.pumpWidget(BloxApp(services: services));
     await tester.pump();
     expect(find.text('Continue Classic'), findsOneWidget);
     expect(find.text('New Classic game'), findsOneWidget);
@@ -263,7 +270,7 @@ void main() {
   ) async {
     setScreen(tester, const Size(390, 844));
     final services = makeServices();
-    await tester.pumpWidget(BlockRoyaleApp(services: services));
+    await tester.pumpWidget(BloxApp(services: services));
     await tester.pump();
     await tester.tap(find.text('Spin'));
     await tester.pump(const Duration(seconds: 1));
@@ -297,7 +304,7 @@ void main() {
   ) async {
     setScreen(tester, const Size(390, 844));
     final services = makeServices();
-    await tester.pumpWidget(BlockRoyaleApp(services: services));
+    await tester.pumpWidget(BloxApp(services: services));
     await tester.pump();
 
     await tester.tap(find.text('Goals'));

@@ -1,8 +1,8 @@
-import 'package:block_royale/ads/ad_policy.dart';
-import 'package:block_royale/game/game_state.dart';
-import 'package:block_royale/game/piece.dart';
-import 'package:block_royale/services/player_profile.dart';
-import 'package:block_royale/services/progression.dart';
+import 'package:blox/ads/ad_policy.dart';
+import 'package:blox/game/game_state.dart';
+import 'package:blox/game/piece.dart';
+import 'package:blox/services/player_profile.dart';
+import 'package:blox/services/progression.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

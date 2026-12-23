@@ -1,7 +1,7 @@
 {
   "@@locale": "en",
 
-  "appTitle": "Block Royale",
+  "appTitle": "Blox!",
   "@appTitle": {"description": "Game name. Keep it as is in every language."},
   "close": "Close",
   "back": "Back",
@@ -17,6 +17,8 @@
   "reviveCloseTitle": "So close!",
   "reviveCloseBody": "You're {percent}% of the way to your best ({best}). Watch a short ad to keep this run going.",
   "@reviveCloseBody": {"placeholders": {"percent": {"type": "int"}, "best": {"type": "int"}}},
+  "reviveLevelBody": "You've done {percent}% of this level. Watch a short ad to keep going.",
+  "@reviveLevelBody": {"placeholders": {"percent": {"type": "int"}}},
   "reviveGreatTitle": "Great run!",
   "reviveGreatBody": "You're on {score} points. Watch a short ad to keep this run going.",
   "@reviveGreatBody": {"placeholders": {"score": {"type": "int"}}},
@@ -39,7 +41,7 @@
   "music": "Music",
   "vibrate": "Vibrate",
   "privacyOptions": "Privacy options",
-  "rateGame": "Rate Block Royale",
+  "rateGame": "Rate Blox!",
 
   "dayStreak": "{days, plural, =1{1-day streak} other{{days}-day streak}}",
   "@dayStreak": {"placeholders": {"days": {"type": "int"}}},
@@ -195,6 +197,6 @@
   "achStreak7": "Daily habit",
   "achStreak7Desc": "Reach a 7-day login streak",
 
-  "couldNotStart": "Block Royale could not start:",
+  "couldNotStart": "Blox! could not start:",
   "somethingWrong": "Something went wrong (screenshot this for the developer)"
 }

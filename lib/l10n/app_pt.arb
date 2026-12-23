@@ -1,6 +1,6 @@
 {
   "@@locale": "pt",
-  "appTitle": "Block Royale",
+  "appTitle": "Blox!",
   "close": "Fechar",
   "back": "Voltar",
   "ok": "OK",
@@ -13,6 +13,7 @@
   "reviveQuickBody": "Assista a um anúncio curto para liberar espaço e continuar jogando.",
   "reviveCloseTitle": "Quase lá!",
   "reviveCloseBody": "Você chegou a {percent}% do seu recorde ({best}). Assista a um anúncio curto para continuar esta partida.",
+  "reviveLevelBody": "Você já fez {percent}% deste nível. Assista a um anúncio curto para continuar.",
   "reviveGreatTitle": "Ótima partida!",
   "reviveGreatBody": "Você tem {score} pontos. Assista a um anúncio curto para continuar esta partida.",
   "reviveCalmTitle": "Respire fundo",
@@ -31,7 +32,7 @@
   "music": "Música",
   "vibrate": "Vibração",
   "privacyOptions": "Opções de privacidade",
-  "rateGame": "Avaliar o Block Royale",
+  "rateGame": "Avaliar o Blox!",
   "dayStreak": "{days, plural, =1{Sequência de 1 dia} other{Sequência de {days} dias}}",
   "rewardCollected": "A recompensa de hoje já foi coletada. Volte amanhã para a do dia {day}.",
   "dailyReward": "Recompensa diária",
@@ -142,6 +143,6 @@
   "achGems50Desc": "Colete 50 gemas no total",
   "achStreak7": "Hábito diário",
   "achStreak7Desc": "Entre 7 dias seguidos",
-  "couldNotStart": "Não foi possível iniciar o Block Royale:",
+  "couldNotStart": "Não foi possível iniciar o Blox!:",
   "somethingWrong": "Algo deu errado (tire um print para o desenvolvedor)"
 }

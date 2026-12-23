@@ -1,6 +1,6 @@
 {
   "@@locale": "de",
-  "appTitle": "Block Royale",
+  "appTitle": "Blox!",
   "close": "Schließen",
   "back": "Zurück",
   "ok": "OK",
@@ -13,6 +13,7 @@
   "reviveQuickBody": "Sieh dir eine kurze Werbung an, um Platz zu schaffen und weiterzuspielen.",
   "reviveCloseTitle": "So knapp!",
   "reviveCloseBody": "Du hast {percent} % deines Rekords ({best}) erreicht. Sieh dir eine kurze Werbung an, um diese Runde fortzusetzen.",
+  "reviveLevelBody": "Du hast {percent} % dieses Levels geschafft. Sieh dir eine kurze Werbung an, um weiterzuspielen.",
   "reviveGreatTitle": "Starke Runde!",
   "reviveGreatBody": "Du hast {score} Punkte. Sieh dir eine kurze Werbung an, um diese Runde fortzusetzen.",
   "reviveCalmTitle": "Durchatmen",
@@ -31,7 +32,7 @@
   "music": "Musik",
   "vibrate": "Vibration",
   "privacyOptions": "Datenschutzoptionen",
-  "rateGame": "Block Royale bewerten",
+  "rateGame": "Blox! bewerten",
   "dayStreak": "{days, plural, =1{1 Tag in Folge} other{{days} Tage in Folge}}",
   "rewardCollected": "Die heutige Belohnung ist abgeholt. Komm morgen für Tag {day} wieder.",
   "dailyReward": "Tagesbelohnung",
@@ -142,6 +143,6 @@
   "achGems50Desc": "Sammle insgesamt 50 Edelsteine",
   "achStreak7": "Tägliche Gewohnheit",
   "achStreak7Desc": "Spiele 7 Tage in Folge",
-  "couldNotStart": "Block Royale konnte nicht starten:",
+  "couldNotStart": "Blox! konnte nicht starten:",
   "somethingWrong": "Etwas ist schiefgelaufen (bitte einen Screenshot für den Entwickler machen)"
 }

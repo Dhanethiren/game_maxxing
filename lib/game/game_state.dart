@@ -20,7 +20,6 @@ class PlaceEvent {
     required this.perfect,
     required this.origin,
     this.gemsCollected = const {},
-    this.clearedFaces = const {},
   });
 
   final int id;
@@ -41,9 +40,6 @@ class PlaceEvent {
 
   /// Gems freed by this move (Journey gem levels).
   final Set<Cell> gemsCollected;
-
-  /// Faces whose line was cleared.
-  final Set<Cell> clearedFaces;
 
   /// Short praise shown on screen, or null for a plain placement.
   String? get praise {
@@ -73,9 +69,6 @@ class GameState extends ChangeNotifier {
   /// The Journey level being played, or null for Classic mode.
   final LevelSpec? level;
 
-  /// Cells with a face (one per placed piece). Looks only.
-  final Set<Cell> faces = {};
-
   /// Gems still on the board (Journey gem levels).
   final Set<Cell> gems = {};
   int gemsCollected = 0;
@@ -100,22 +93,12 @@ class GameState extends ChangeNotifier {
   void _loadLevelBoard() {
     final l = level;
     gems.clear();
-    faces.clear();
     gemsCollected = 0;
     if (l == null) return;
     for (var i = 0; i < l.cells.length; i++) {
       board.setCell(i ~/ boardSize, i % boardSize, l.cells[i]);
     }
     gems.addAll(l.gems);
-    // A few of the level's own blocks have faces too.
-    for (var i = 0; i < l.cells.length; i++) {
-      final cell = Cell(i ~/ boardSize, i % boardSize);
-      if (l.cells[i] != null &&
-          !gems.contains(cell) &&
-          (i * 7 + l.number) % 5 == 0) {
-        faces.add(cell);
-      }
-    }
   }
 
   static const int traySize = 3;
@@ -163,18 +146,12 @@ class GameState extends ChangeNotifier {
   int _movesSinceClear = 0;
   int _eventId = 0;
 
-  Duration _elapsedBefore = Duration.zero;
-  DateTime _segmentStart = DateTime.now();
-
   PlaceEvent? lastEvent;
 
   bool get canRevive => isGameOver && revivesUsed < maxRevivesPerGame;
 
   /// Placements left to clear a line before the combo runs out (0 = none).
   int get comboMovesLeft => combo > 0 ? comboGraceMoves - _movesSinceClear : 0;
-
-  Duration get elapsed =>
-      _elapsedBefore + DateTime.now().difference(_segmentStart);
 
   /// Points a clear of [lines] lines is worth at combo level [combo].
   static int clearPoints(int lines, int combo) =>
@@ -193,8 +170,6 @@ class GameState extends ChangeNotifier {
     bestBefore = null;
     isGameOver = false;
     _movesSinceClear = 0;
-    _elapsedBefore = Duration.zero;
-    _segmentStart = DateTime.now();
     lastEvent = null;
     _dealTray();
     notifyListeners();
@@ -235,10 +210,6 @@ class GameState extends ChangeNotifier {
     }
     score += points;
 
-    faces.add(Cell(row + piece.faceCell.row, col + piece.faceCell.col));
-    final cheering = faces.intersection(result.clearedCells);
-    faces.removeAll(cheering);
-
     final freed = gems.intersection(result.clearedCells);
     gems.removeAll(freed);
     gemsCollected += freed.length;
@@ -256,7 +227,6 @@ class GameState extends ChangeNotifier {
       perfect: perfect,
       origin: Cell(row, col),
       gemsCollected: freed,
-      clearedFaces: cheering,
     );
 
     if (tray.every((p) => p == null)) _dealTray();
@@ -271,7 +241,6 @@ class GameState extends ChangeNotifier {
     if (!canRevive) return {};
     revivesUsed++;
     final cleared = board.clearFullestRows(3);
-    faces.removeAll(cleared);
     // Gems in the cleared rows count as collected, never lost.
     final freed = gems.intersection(cleared);
     gems.removeAll(freed);
@@ -344,10 +313,6 @@ class GameState extends ChangeNotifier {
     'perfect': perfectClears,
     'revives': revivesUsed,
     'sinceClear': _movesSinceClear,
-    'elapsedMs': elapsed.inMilliseconds,
-    'faces': [
-      for (final c in faces) [c.row, c.col],
-    ],
     if (bestBefore != null) 'bestBefore': bestBefore,
     if (level != null) ...{
       'level': level!.number,
@@ -379,12 +344,6 @@ class GameState extends ChangeNotifier {
         g.gemsCollected = json['gemsCollected'] as int;
       }
       g.bestBefore = json['bestBefore'] as int?;
-      g.faces
-        ..clear()
-        ..addAll([
-          for (final c in json['faces'] as List? ?? const [])
-            Cell((c as List)[0] as int, c[1] as int),
-        ]);
       final cells = [for (final v in json['board'] as List) v as int?];
       if (cells.length != size * size) return null;
       for (var i = 0; i < cells.length; i++) {
@@ -405,8 +364,7 @@ class GameState extends ChangeNotifier {
         ..movesMade = json['moves'] as int
         ..perfectClears = json['perfect'] as int
         ..revivesUsed = json['revives'] as int
-        .._movesSinceClear = json['sinceClear'] as int
-        .._elapsedBefore = Duration(milliseconds: json['elapsedMs'] as int);
+        .._movesSinceClear = json['sinceClear'] as int;
       g._checkGameOver();
       return g;
     } catch (_) {

@@ -13,12 +13,11 @@ import '../l10n/l10n.dart';
 import '../services/reward_offers.dart';
 import '../services/achievements.dart';
 import '../services/progression.dart';
-import 'block_face.dart';
 import 'block_painter.dart';
 import 'board_painter.dart';
 import 'dialogs.dart';
-import 'game_icons.dart';
 import 'effects.dart';
+import 'game_theme.dart';
 import 'widgets.dart';
 
 class GameScreen extends StatefulWidget {
@@ -54,17 +53,26 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   Set<Cell> _previewClear = {};
 
   // Animations.
+  static const _clearTime = Duration(milliseconds: 750);
+  static const _burstTime = Duration(milliseconds: 400);
   late final _clearAnim = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 750),
+    duration: _clearTime,
   );
-  late final _settleAnim = AnimationController(
+
+  /// How long the lines of a big clear glow before they burst.
+  Duration _charge = Duration.zero;
+
+  /// The placed piece glides home, then light runs along its seams.
+  late final _landAnim = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 260),
+    duration: const Duration(milliseconds: 400),
   );
-  late final _shakeAnim = AnimationController(
+
+  /// The board takes a deep breath at a big clear.
+  late final _breathAnim = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 320),
+    duration: const Duration(milliseconds: 460),
   );
   late final _lossAnim = AnimationController(
     vsync: this,
@@ -91,20 +99,19 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   final _repaint = ValueNotifier<int>(0);
   List<int> _sweepRows = [], _sweepCols = [];
   bool _noMoves = false;
+
+  /// The revive pop-up is open: the "No more moves" banner steps aside.
+  bool _asking = false;
   double _trayCell = 0;
   bool _prewarmed = false;
-  Timer? _reviewTimer;
   Map<Cell, int> _clearing = {};
-  Set<Cell> _clearedFaces = const {};
-
-  // The faces on the board blink and glance around by themselves.
-  final _random = Random();
-  Timer? _lifeTimer;
-  Set<Cell> _blinking = const {};
-  Map<Cell, Offset> _glances = const {};
   Cell? _clearOrigin;
-  Set<Cell> _settling = {};
-  double _shakeAmp = 0;
+  Set<Cell> _landing = {};
+  Offset _landingFrom = Offset.zero;
+
+  /// Where the piece was let go, relative to the place it takes.
+  Offset? _drop;
+  double _breath = 0;
   PlaceEvent? _praise;
   int _lastEventId = 0;
 
@@ -116,6 +123,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   bool _coinsDoubled = false;
   List<int> _levelsReached = [];
   OfferDecision? _doubleDecision;
+  bool _doubleShown = false;
   bool _doubleAnswered = false;
   bool _watchingAd = false;
 
@@ -123,10 +131,17 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   /// (it could close the home screen too, or skip a level).
   bool _leaving = false;
 
-  // Messages: text, icon, whether it plays the coin sound.
-  final _toasts = <(String, IconData?, bool)>[];
-  (String, IconData?, bool)? _toastNow;
+  // Messages: text, picture, whether it plays the coin sound.
+  final _toasts = <(String, GameIcon?, bool)>[];
+  (String, GameIcon?, bool)? _toastNow;
   Timer? _toastTimer;
+
+  /// Runs while a clear has its moment. Messages wait until it is over.
+  Timer? _hush;
+
+  /// Things about to happen in this game. They stop when it is left or
+  /// started again.
+  final _soon = <Timer>{};
 
   // Journey.
   bool get _journey => game.level != null;
@@ -149,7 +164,6 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     _lastEventId = game.lastEvent?.id ?? 0;
     game.addListener(_onGameChanged);
     app.profile.onGameStarted();
-    _live();
     WidgetsBinding.instance.addPostFrameCallback((_) => _prewarm());
     if (game.levelComplete) {
       WidgetsBinding.instance.addPostFrameCallback(
@@ -174,60 +188,33 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   void dispose() {
     game.removeListener(_onGameChanged);
     _clearAnim.dispose();
-    _settleAnim.dispose();
-    _shakeAnim.dispose();
+    _landAnim.dispose();
+    _breathAnim.dispose();
     _lossAnim.dispose();
     _liftAnim.dispose();
     _returnAnim.dispose();
-    _reviewTimer?.cancel();
-    _lifeTimer?.cancel();
+    _cancelSoon();
     _toastTimer?.cancel();
+    _hush?.cancel();
     _repaint.dispose();
     _effects.dispose();
     super.dispose();
   }
 
-  /// Every second or two a few faces blink or look somewhere else. Nothing is
-  /// redrawn in between.
-  void _live() {
-    _lifeTimer = Timer(
-      Duration(
-        milliseconds: _blinking.isEmpty ? 700 + _random.nextInt(1300) : 130,
-      ),
-      () {
-        final playing =
-            TickerMode.valuesOf(context).enabled &&
-            _dragIndex == null &&
-            !_noMoves &&
-            !_showGameOver;
-        final faces = game.faces.toList()..shuffle(_random);
-        if (_blinking.isNotEmpty) {
-          _blinking = const {};
-          _repaint.value++;
-        } else if (playing && faces.isNotEmpty) {
-          if (_random.nextDouble() < 0.6) {
-            _blinking = faces.take(1 + faces.length ~/ 6).toSet();
-          } else {
-            _glances = {
-              for (final cell in faces.take(1 + faces.length ~/ 4))
-                cell: Offset.fromDirection(_random.nextDouble() * 2 * pi, 0.9),
-            };
-          }
-          _repaint.value++;
-        }
-        _live();
-      },
-    );
+  void _later(Duration delay, VoidCallback run) {
+    late final Timer timer;
+    timer = Timer(delay, () {
+      _soon.remove(timer);
+      run();
+    });
+    _soon.add(timer);
   }
 
-  /// Centre of the held piece in the board's coordinates: what faces watch.
-  Offset? _heldCentre(Piece? piece) {
-    final pointer = _dragPointer, board = _box(_boardKey);
-    if (piece == null || pointer == null || board == null) return null;
-    return board.globalToLocal(
-      _dragTopLeft(piece, pointer) +
-          Offset(piece.cols / 2, piece.rows / 2) * _boardCell,
-    );
+  void _cancelSoon() {
+    for (final timer in _soon) {
+      timer.cancel();
+    }
+    _soon.clear();
   }
 
   void _onGameChanged() {
@@ -248,10 +235,21 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   // ------------------------------------------------------------ placement fx
 
   void _onPlaced(PlaceEvent e) {
-    app.sound.place();
-    app.lightHaptic();
-    _settling = e.placedCells;
-    _settleAnim.forward(from: 0);
+    final big = SoundService.isBig(e.lines, perfect: e.perfect);
+    if (!big) app.sound.place();
+    if (e.lines == 0) app.lightHaptic();
+    _landing = e.placedCells;
+    _landingFrom = _drop ?? Offset.zero;
+    _drop = null;
+    _landAnim.forward(from: 0);
+    // A quick move while earlier lines are still going: they make room for
+    // the new piece. Lines of a big clear that only glow so far stay lit and
+    // go together with the ones cleared now.
+    final glowing = _clearAge < _charge;
+    _clearing = {
+      for (final MapEntry(key: cell, value: color) in _clearing.entries)
+        if (game.board.isEmpty(cell.row, cell.col)) cell: color,
+    };
 
     if (e.lines > 0) {
       final cleared = e.clearedColors.keys.toSet();
@@ -272,35 +270,49 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
           ).every((x) => x))
             c,
       ];
-      _clearing = e.clearedColors;
-      _clearedFaces = e.clearedFaces;
+      _clearing = {if (glowing) ..._clearing, ...e.clearedColors};
       _clearOrigin = e.origin;
-      _clearAnim.forward(from: 0);
+      _charge = big ? SoundService.landing(e.lines) : Duration.zero;
+      _clearAnim
+        ..duration = big ? _charge + _burstTime : _clearTime
+        ..forward(from: 0);
       app.sound.clear(lines: e.lines, combo: e.combo, perfect: e.perfect);
       if (e.perfect) app.sound.play(Sfx.perfect);
-      // Feel grows with the moment: a firmer tap from 3 lines at once.
-      if (e.perfect || e.lines >= 3) {
-        app.heavyHaptic();
+      // The feel follows the sound: 1 and 2 lines are a treat; 3 and 4 are
+      // the big moments, with a second hit that everything lands on.
+      big || e.perfect ? app.heavyHaptic() : app.mediumHaptic();
+      if (big) {
+        final landing = SoundService.landing(e.lines);
+        _breathe(0.012);
+        for (var k = SoundService.leadIns(e.lines); k > 0; k--) {
+          _later(landing - SoundService.beat * k, app.mediumHaptic);
+        }
+        _later(landing, () => _landBigClear(e));
       } else {
-        app.mediumHaptic();
-      }
-      _praise = e;
-      if (e.lines >= 2 || e.perfect) {
-        _shakeAmp = e.perfect ? 7 : min(3.0 + (e.lines - 2) * 1.5, 7);
-        _shakeAnim.forward(from: 0);
+        _praise = e;
+        if (e.lines >= 2 || e.perfect) _breathe(e.perfect ? 0.03 : 0.01);
       }
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => _spawnClearEffects(e),
       );
     }
 
+    if (e.lines > 0) {
+      _hush?.cancel();
+      _hush = Timer(_moment(e), () {
+        if (_toastTimer == null) _nextToast();
+      });
+    }
     final missions = app.profile.missions();
     final done = [...missions.onPlace(e), ...missions.onScore(game.score)];
     app.profile.commitMissions(done);
     _announceMissions(done);
 
     if (e.gemsCollected.isNotEmpty) {
-      app.sound.play(Sfx.coin);
+      _later(
+        SoundService.gemDelay,
+        () => app.sound.play(Sfx.coin, volume: SoundService.gemVolume),
+      );
       WidgetsBinding.instance.addPostFrameCallback((_) => _spawnGemEffects(e));
     }
 
@@ -309,6 +321,46 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     if (!app.profile.tutorialDone) app.profile.setTutorialDone();
     _save();
     if (!_journey) _trackBest(e);
+  }
+
+  /// How long a move needs before the next thing may happen.
+  static Duration _moment(PlaceEvent? e) => e == null || e.lines == 0
+      ? Duration.zero
+      : SoundService.after(e.lines, perfect: e.perfect);
+
+  /// The second hit of a big clear: the word, a burst and a deep breath of
+  /// the board, together with the sound.
+  void _landBigClear(PlaceEvent e) {
+    // Words only go forward: a quick next clear may have had its own.
+    if (e.id > (_praise?.id ?? -1)) setState(() => _praise = e);
+    app.heavyHaptic();
+    _breathe(0.022 + 0.005 * (e.lines - 3));
+    final board = _boardRectInStack();
+    if (board == null) return;
+    final theme = app.theme, colors = theme.blocks;
+    if (!MediaQuery.disableAnimationsOf(context)) {
+      _effects.ring(
+        board.center,
+        board.width * 0.72,
+        (theme.dark ? Colors.white : theme.accent).withValues(alpha: 0.32),
+      );
+    }
+    for (var i = 0; i < 10 + e.lines * 8; i++) {
+      _effects.burst(
+        board.center,
+        colors[i % colors.length],
+        count: 1,
+        speed: board.width * 1.15,
+        spread: Size(board.width * 0.5, board.width * 0.1),
+      );
+    }
+  }
+
+  /// The board swells by [amount] and settles again.
+  void _breathe(double amount) {
+    if (MediaQuery.disableAnimationsOf(context)) return;
+    _breath = amount;
+    _breathAnim.forward(from: 0);
   }
 
   /// Saved after every move, also when it was the last one: closing the app
@@ -323,9 +375,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     app.profile.submitScore(game.score);
     final best = game.bestBefore ?? 0;
     if (best <= 0 || game.score <= best || game.score - e.points > best) return;
-    // Just after the landing or clear sound, so both can be heard.
-    Future<void>.delayed(const Duration(milliseconds: 420), () {
-      if (!mounted) return;
+    _later(_moment(e), () {
       app.sound.play(Sfx.levelup);
       app.mediumHaptic();
       _celebrateAt(_scoreKey);
@@ -408,7 +458,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
           a.titleIn(context.l10n),
           Achievement.reward,
         ),
-        icon: Icons.emoji_events_rounded,
+        picture: GameIcon.trophy,
       );
     }
   }
@@ -418,22 +468,23 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     for (final m in done) {
       _toast(
         context.l10n.missionToast(m.titleIn(context.l10n), m.reward),
-        icon: Icons.flag_rounded,
+        picture: GameIcon.target,
       );
     }
   }
 
   /// A short message at the bottom. Messages wait their turn, and touches go
   /// straight through them: they must never block a piece or a button.
-  void _toast(String text, {IconData? icon, bool coin = true}) {
-    _toasts.add((text, icon, coin));
+  void _toast(String text, {GameIcon? picture, bool coin = true}) {
+    _toasts.add((text, picture, coin));
     if (_toastTimer == null) _nextToast();
   }
 
   void _nextToast() {
     _toastTimer = null;
     if (!mounted) return;
-    setState(() => _toastNow = _toasts.isEmpty ? null : _toasts.removeAt(0));
+    final wait = _toasts.isEmpty || (_hush?.isActive ?? false);
+    setState(() => _toastNow = wait ? null : _toasts.removeAt(0));
     final now = _toastNow;
     if (now == null) return;
     if (now.$3) app.sound.play(Sfx.coin);
@@ -454,23 +505,14 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                 constraints: BoxConstraints(maxWidth: 420 * s),
                 padding: EdgeInsets.symmetric(
                   horizontal: 16 * s,
-                  vertical: 9 * s,
+                  vertical: 8 * s,
                 ),
-                decoration: BoxDecoration(
-                  color: theme.text.withValues(alpha: 0.94),
-                  borderRadius: BorderRadius.circular(22 * s),
-                ),
+                decoration: floatingDecoration(theme, 22 * s),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (now.$2 != null) ...[
-                      Icon(
-                        now.$2,
-                        size: 18 * s,
-                        color: theme.dark
-                            ? theme.backgroundTop
-                            : const Color(0xFFF2C14E),
-                      ),
+                      GameIconView(now.$2!, size: 24 * s),
                       SizedBox(width: 8 * s),
                     ],
                     Flexible(
@@ -478,10 +520,8 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                         now.$1,
                         style: TextStyle(
                           fontSize: 14 * s,
-                          fontWeight: FontWeight.w600,
-                          color: theme.dark
-                              ? theme.backgroundTop
-                              : Colors.white,
+                          fontWeight: FontWeight.w500,
+                          color: theme.text,
                         ),
                       ),
                     ),
@@ -604,6 +644,8 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     }
     _hoverRow = row;
     _hoverCol = col;
+    // A tick in the hand: letting go here completes a line.
+    if (preview.isNotEmpty && _previewClear.isEmpty) app.lightHaptic();
     _previewClear = preview;
     _repaint.value++;
   }
@@ -616,6 +658,9 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     final row = _hoverRow, col = _hoverCol;
     final overBoard = _isPointerOverBoard();
     final placing = !cancelled && row != null && col != null;
+    if (placing && !MediaQuery.disableAnimationsOf(context)) {
+      _drop = _offsetTo(row, col, game.tray[index]!, _dragPointer!);
+    }
     setState(() {
       if (!placing) {
         _returnIndex = index;
@@ -638,6 +683,15 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     }
   }
 
+  /// How far the held piece is from its place at [row], [col].
+  Offset? _offsetTo(int row, int col, Piece piece, Offset pointer) {
+    final board = _box(_boardKey);
+    if (board == null) return null;
+    final cell = _boardCell, pad = cell * BoardPainter.framePadding;
+    return board.globalToLocal(_dragTopLeft(piece, pointer)) -
+        Offset(pad + col * cell, pad + row * cell);
+  }
+
   bool _isPointerOverBoard() {
     final pointer = _dragPointer, board = _box(_boardKey), index = _dragIndex;
     if (pointer == null || board == null || index == null) return false;
@@ -652,9 +706,14 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   /// Out of moves: the board fades to grey in a gentle wave, "No more moves"
   /// appears with a soft sound, then the revive offer or the loss menu.
   Future<void> _handleGameOver() async {
+    setState(() => _busy = true);
+    // The last move may have cleared lines: let that finish first.
+    final clear = _moment(game.lastEvent);
+    if (clear > Duration.zero) await Future<void>.delayed(clear);
+    if (!mounted) return;
     setState(() {
-      _busy = true;
       _noMoves = true;
+      _asking = false;
     });
     app.sound.play(Sfx.gameover);
     app.mediumHaptic();
@@ -681,11 +740,13 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
         await Future<void>.delayed(const Duration(milliseconds: 900));
         if (!mounted) return false;
       }
+      setState(() => _asking = true);
       final accepted = await showReviveOffer(
         context,
         variant: decision.variant,
         score: game.score,
         bestScore: game.bestBefore ?? app.profile.bestScore,
+        goal: _journey ? game.goalProgress : null,
       );
       await app.offers.recordAnswer(decision, accepted: accepted);
       if (accepted) {
@@ -708,8 +769,13 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       for (final c in cleared) c: before[c.row * game.boardSize + c.col] ?? 0,
     };
     _clearOrigin = Cell(game.boardSize ~/ 2, game.boardSize ~/ 2);
-    _sweepRows = _sweepCols = const []; // not the last clear's light bands
-    _clearAnim.forward(from: 0);
+    // Not the last clear's light bands and praise once more.
+    _sweepRows = _sweepCols = const [];
+    _praise = null;
+    _charge = Duration.zero;
+    _clearAnim
+      ..duration = _clearTime
+      ..forward(from: 0);
     app.sound.play(Sfx.revive);
     app.mediumHaptic();
     _lossAnim.reverse();
@@ -726,7 +792,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     if (_journey) {
       await p.failLevel(game.level!.number);
       await p.clearSavedLevel(game.level!.number);
-      await _endOfGameBookkeeping(saveScore: false);
+      await _endOfGameBookkeeping();
       _coinsEarned = 0;
       _doubleDecision = null;
       if (!mounted) return;
@@ -744,22 +810,10 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     await p.recordClassicResult(game.score, best: best);
     _coinsEarned = Progression.coinsForGame(game.score, game.linesClearedTotal);
     await p.addCoins(_coinsEarned);
-    _levelsReached = await p.addXp(game.score);
-    final missions = p.missions();
-    final done = missions.onGameEnd(game.score);
-    await p.commitMissions(done);
-    _announceMissions(done);
-    await p.onGameFinished();
-    _doubleDecision = app.offers.decide(OfferPlacement.doubleCoins, game);
-    _doubleAnswered = false;
-    _coinsDoubled = false;
-    if (_levelsReached.isNotEmpty || _newBest) {
-      Future<void>.delayed(
-        const Duration(milliseconds: 900),
-        () => app.sound.play(Sfx.levelup),
-      );
-    }
+    await _endOfGameBookkeeping();
+    _offerDouble();
     if (!mounted) return;
+    if (_levelsReached.isNotEmpty || _newBest) _fanfare();
     setState(() {
       _showGameOver = true;
       _busy = false;
@@ -770,19 +824,25 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   /// A rating request, if appropriate, once the result panel has settled.
   void _askForReviewLater({required bool happy}) {
     if (!happy) return;
-    _reviewTimer?.cancel();
-    _reviewTimer = Timer(const Duration(milliseconds: 1800), () {
-      if (mounted && _showGameOver) {
-        app.maybeAskForReview(happyMoment: true);
-      }
-    });
+    _later(
+      const Duration(milliseconds: 1800),
+      () => app.maybeAskForReview(happyMoment: true),
+    );
   }
+
+  /// Plays as the result panel settles.
+  void _fanfare() => _later(
+    const Duration(milliseconds: 900),
+    () => app.sound.play(Sfx.levelup),
+  );
 
   /// Journey: the goal was reached. Celebrate, rate with stars, pay coins.
   Future<void> _handleLevelComplete() async {
     final level = game.level!;
     setState(() => _busy = true);
-    await Future<void>.delayed(const Duration(milliseconds: 700));
+    await Future<void>.delayed(
+      _moment(game.lastEvent) + const Duration(milliseconds: 250),
+    );
     if (!mounted) return;
     app.sound.play(Sfx.perfect);
     app.heavyHaptic();
@@ -801,15 +861,10 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     _coinsEarned = await app.profile.completeLevel(level.number, _stars);
     await app.profile.clearSavedLevel(game.level!.number);
     _announceAchievements(await app.checkStatAchievements());
-    await _endOfGameBookkeeping(saveScore: false);
-    _doubleDecision = app.offers.decide(OfferPlacement.doubleCoins, game);
-    _doubleAnswered = false;
-    _coinsDoubled = false;
-    Future<void>.delayed(
-      const Duration(milliseconds: 900),
-      () => app.sound.play(Sfx.levelup),
-    );
+    await _endOfGameBookkeeping();
+    _offerDouble();
     if (!mounted) return;
+    _fanfare();
     setState(() {
       _levelWon = true;
       _showGameOver = true;
@@ -819,7 +874,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   }
 
   /// XP, missions and counters shared by every way a game can end.
-  Future<void> _endOfGameBookkeeping({required bool saveScore}) async {
+  Future<void> _endOfGameBookkeeping() async {
     final p = app.profile;
     _levelsReached = await p.addXp(game.score);
     final missions = p.missions();
@@ -827,6 +882,12 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     await p.commitMissions(done);
     _announceMissions(done);
     await p.onGameFinished();
+  }
+
+  /// Prepares the "double your coins" button of the result panel.
+  void _offerDouble() {
+    _doubleDecision = app.offers.decide(OfferPlacement.doubleCoins, game);
+    _doubleShown = _doubleAnswered = _coinsDoubled = false;
   }
 
   Future<void> _nextLevel() async {
@@ -870,7 +931,8 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     _leaving = true;
     try {
       final decision = _doubleDecision;
-      if (decision != null && !_doubleAnswered && app.offers.ads.isReady) {
+      // Only an offer the player saw teaches the wording anything.
+      if (decision != null && _doubleShown && !_doubleAnswered) {
         _doubleAnswered = true;
         await app.offers.recordAnswer(decision, accepted: false);
       }
@@ -892,15 +954,15 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   /// A clean board with nothing left over from the last game: no effects,
   /// no held piece, no old result.
   void _startFresh() {
-    _reviewTimer?.cancel();
-    for (final a in [_lossAnim, _clearAnim, _settleAnim, _shakeAnim]) {
+    _cancelSoon();
+    for (final a in [_lossAnim, _clearAnim, _landAnim, _breathAnim]) {
       a.value = 0;
     }
     setState(() {
       _showGameOver = _newBest = _levelWon = _noMoves = false;
       _praise = null;
       _clearing = {};
-      _settling = {};
+      _landing = {};
       _sweepRows = _sweepCols = const [];
       _returnIndex = null;
       _levelsReached = [];
@@ -1009,21 +1071,18 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   Widget _layout(BoxConstraints c) {
     final s = uiScale(context);
     final w = c.maxWidth, h = c.maxHeight;
-    final topBar = 72.0 * s;
+    var topBar = 72.0 * s;
     final wide = w > h * 0.95;
 
-    // Only the board shakes, driven by its own AnimatedBuilder.
-    Widget shaking(Widget board) => AnimatedBuilder(
-      animation: _shakeAnim,
-      builder: (context, child) => Transform.translate(
-        offset: _shakeAnim.isAnimating
-            ? Offset(
-                sin(_shakeAnim.value * pi * 10) *
-                    _shakeAmp *
-                    (1 - _shakeAnim.value),
-                0,
-              )
-            : Offset.zero,
+    // Only the board breathes, driven by its own AnimatedBuilder.
+    Widget breathing(Widget board) => AnimatedBuilder(
+      animation: _breathAnim,
+      builder: (context, child) => Transform.scale(
+        scale: _breathAnim.isAnimating
+            ? 1 +
+                  _breath *
+                      sin(pi * Curves.easeOut.transform(_breathAnim.value))
+            : 1,
         child: child,
       ),
       child: board,
@@ -1043,11 +1102,14 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
         60.0,
         min(cell * 3.0, h - topBar - boardSide - hint - 12 * s),
       );
+      // Tall phones have room to spare: the score grows into it.
+      final spare = h - topBar - boardSide - trayHeight - hint - 12 * s;
+      topBar += (spare * 0.4).clamp(0.0, 40.0 * s);
       return Column(
         children: [
-          SizedBox(height: topBar, child: _topBar()),
+          SizedBox(height: topBar, child: _topBar(topBar)),
           const Spacer(),
-          shaking(_boardArea(boardSide)),
+          breathing(_boardArea(boardSide)),
           // Pieces sit close under the board (like the genre leaders), with
           // the spare room below rather than in between.
           SizedBox(height: min(cell * 0.3, 12 * s)),
@@ -1069,13 +1131,13 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     return Row(
       children: [
         const Spacer(),
-        shaking(_boardArea(boardSide)),
+        breathing(_boardArea(boardSide)),
         SizedBox(width: 24 * s),
         SizedBox(
           width: min(w - boardSide - 48 * s, cell * 4.5),
           child: Column(
             children: [
-              SizedBox(height: topBar, child: _topBar()),
+              SizedBox(height: topBar, child: _topBar(topBar)),
               Expanded(child: _tray(Axis.vertical, cell)),
               if (_hintVisible)
                 SizedBox(height: 30 * s, child: _tutorialHint()),
@@ -1087,7 +1149,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     );
   }
 
-  Widget _topBar() {
+  Widget _topBar(double height) {
     final theme = app.theme;
     final s = uiScale(context);
     return Padding(
@@ -1099,6 +1161,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
             tooltip: context.l10n.pause,
             onPressed: _pause,
           ),
+          SizedBox(width: 8 * s),
           Expanded(
             child: FittedBox(
               fit: BoxFit.scaleDown,
@@ -1112,7 +1175,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                     builder: (context, v, _) => Text(
                       '${v.round()}',
                       style: TextStyle(
-                        fontSize: 42 * s,
+                        fontSize: height * 0.58,
                         height: 1.1,
                         fontWeight: FontWeight.w700,
                         color: theme.text,
@@ -1151,6 +1214,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
               ),
             ),
           ),
+          SizedBox(width: 8 * s),
           SizedBox(
             width: 48 * s,
             child: game.combo >= 2
@@ -1217,10 +1281,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
               ),
             ),
             if (gems) ...[
-              CustomPaint(
-                size: Size.square(16 * s),
-                painter: _GemIconPainter(),
-              ),
+              GameIconView(GameIcon.gem, size: 18 * s),
               SizedBox(width: 4 * s),
             ],
             Text(
@@ -1237,16 +1298,17 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
         TweenAnimationBuilder<double>(
           tween: Tween(end: game.goalProgress),
           duration: const Duration(milliseconds: 400),
-          builder: (context, v, _) => SoftProgress(
-            value: v,
-            width: 150 * s,
-            height: 9 * s,
-            color: gems ? const Color(0xFF1E9BE0) : ActionColor.play,
-          ),
+          builder: (context, v, _) =>
+              SoftProgress(value: v, width: 150 * s, height: 9 * s),
         ),
       ],
     );
   }
+
+  /// How long ago the last clear began, while there is something to see.
+  Duration get _clearAge => _clearAnim.isAnimating
+      ? _clearAnim.duration! * _clearAnim.value
+      : const Duration(days: 1);
 
   BoardVisuals _visuals() {
     final hoverPiece = _dragIndex == null ? null : game.tray[_dragIndex!];
@@ -1255,21 +1317,26 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
         for (final c in hoverPiece.cells)
           Cell(_hoverRow! + c.row, _hoverCol! + c.col),
     };
+    final age = _clearAge;
+    double part(Duration time, Duration of) =>
+        (time.inMicroseconds / of.inMicroseconds).clamp(0.0, 1.0);
     return BoardVisuals(
       ghost: ghost,
       ghostColor: ghost.isEmpty ? null : hoverPiece!.colorIndex,
       previewClear: ghost.isEmpty ? const {} : _previewClear,
       clearing: _clearing,
       clearOrigin: _clearOrigin,
-      clearProgress: _clearAnim.isAnimating ? _clearAnim.value : 1,
-      settling: _settling,
-      settleProgress: _settleAnim.isAnimating ? _settleAnim.value : 1,
+      clearProgress: part(age, _clearTime),
+      big: _charge == Duration.zero
+          ? null
+          : (
+              charge: part(age, _charge),
+              burst: part(age - _charge, _burstTime),
+            ),
+      landing: _landing,
+      landingFrom: _landingFrom,
+      landProgress: _landAnim.isAnimating ? _landAnim.value : 1,
       gems: game.gems,
-      faces: game.faces,
-      clearedFaces: _clearedFaces,
-      blinking: _blinking,
-      glances: _glances,
-      watch: _heldCentre(hoverPiece),
       sweepRows: _sweepRows,
       sweepCols: _sweepCols,
       lossProgress: _lossAnim.value,
@@ -1278,7 +1345,15 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
   Widget _boardArea(double side) {
     final praise = _praise;
+    final theme = app.theme;
     final s = uiScale(context);
+    // One line is its own reward (light, sound, points); words are for more.
+    final word = praise != null && (praise.lines > 1 || praise.perfect)
+        ? praise.praiseIn(context.l10n)
+        : null;
+    final streak = praise != null && praise.combo >= 2
+        ? context.l10n.comboSub(praise.combo)
+        : null;
     return SizedBox(
       width: side,
       height: side,
@@ -1287,16 +1362,18 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
         children: [
           DecoratedBox(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(side * 0.048),
+              borderRadius: BorderRadius.circular(
+                BoardPainter.cornerRadius(side, game.boardSize),
+              ),
               boxShadow: [
                 BoxShadow(
-                  color: shiftColor(app.theme.board, -0.3),
-                  offset: Offset(0, side * 0.016),
+                  color: theme.shade.withValues(alpha: theme.dark ? 0.5 : 0.15),
+                  blurRadius: 26 * s,
+                  offset: Offset(0, side * 0.032),
                 ),
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.2),
-                  blurRadius: 20,
-                  offset: Offset(0, side * 0.035),
+                  color: theme.cardEdge,
+                  offset: Offset(0, side * 0.013),
                 ),
               ],
             ),
@@ -1311,7 +1388,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                   visualsOf: _visuals,
                   repaint: Listenable.merge([
                     _clearAnim,
-                    _settleAnim,
+                    _landAnim,
                     _lossAnim,
                     _repaint,
                   ]),
@@ -1319,30 +1396,36 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
               ),
             ),
           ),
-          if (praise?.praiseIn(context.l10n) != null && !_noMoves)
-            PraiseBanner(
-              key: ValueKey(praise!.id),
-              text: praise.praiseIn(context.l10n)!,
-              sub: praise.combo >= 2
-                  ? context.l10n.comboSub(praise.combo)
-                  : null,
-              color: praise.lines >= 3 || praise.perfect
-                  ? const Color(0xFFFFD23C)
-                  : Colors.white,
-              outline: app.theme.ink,
-              // Bigger words for bigger clears: 4 lines and up grow to 40.
-              fontSize:
-                  (praise.perfect
-                          ? 40
-                          : 34 + 2 * (praise.lines - 3).clamp(0, 3))
-                      .toDouble() *
-                  s,
+          if ((word ?? streak) != null && !_noMoves)
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: PraiseBanner(
+                key: ValueKey(praise!.id),
+                text: word ?? streak!,
+                sub: word == null ? null : streak,
+                color: theme.dark ? theme.action : theme.accent,
+                strong: SoundService.isBig(
+                  praise.lines,
+                  perfect: praise.perfect,
+                ),
+                // Bigger words for bigger clears, with the same jumps at 3
+                // and 4 lines as the sound.
+                fontSize:
+                    s *
+                    switch (praise) {
+                      _ when word == null => 26,
+                      PlaceEvent(perfect: true) => 46,
+                      PlaceEvent(lines: < 3) => 34,
+                      PlaceEvent(lines: 3) => 41,
+                      PlaceEvent(:final lines) => 46 + 2 * (min(lines, 6) - 4),
+                    },
+              ),
             ),
           if (_noMoves && !_showGameOver)
-            _NoMovesBanner(
-              color: app.theme.text,
-              background: app.theme.card.withValues(alpha: 0.94),
-              fontSize: 32 * s,
+            AnimatedOpacity(
+              opacity: _asking ? 0 : 1,
+              duration: const Duration(milliseconds: 180),
+              child: _NoMovesBanner(theme: theme, fontSize: 28 * s),
             ),
         ],
       ),
@@ -1405,21 +1488,10 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                 child: AnimatedOpacity(
                   duration: const Duration(milliseconds: 200),
                   opacity: fits ? 1 : 0.4,
-                  child: Living(
-                    offset: index,
-                    builder: (_, closed, gaze) => PieceArt(
-                      cells: [for (final c in piece.cells) (c.row, c.col)],
-                      color: app.theme.blocks[piece.colorIndex],
-                      cellSize: trayCell,
-                      face: (piece.faceCell.row, piece.faceCell.col),
-                      look: piece.colorIndex,
-                      mood: closed
-                          ? FaceMood.blink
-                          : fits
-                          ? FaceMood.awake
-                          : FaceMood.sad,
-                      gaze: gaze,
-                    ),
+                  child: PieceArt(
+                    cells: [for (final c in piece.cells) (c.row, c.col)],
+                    color: app.theme.blocks[piece.colorIndex],
+                    cellSize: trayCell,
                   ),
                 ),
               ),
@@ -1440,7 +1512,6 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       piece,
       Offset.lerp(_slotTopLeft(_dragIndex!) ?? held, held, t)!,
       t,
-      opacity: _hoverRow == null ? 0.85 : 1,
     );
   }
 
@@ -1455,12 +1526,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   }
 
   /// [size] 0 = as small as in the tray, 1 = as big as on the board.
-  Widget _floatingPiece(
-    Piece piece,
-    Offset globalTopLeft,
-    double size, {
-    double opacity = 1,
-  }) {
+  Widget _floatingPiece(Piece piece, Offset globalTopLeft, double size) {
     final topLeft = _box(_stackKey)!.globalToLocal(globalTopLeft);
     final cell = _boardCell, small = _trayCell / cell;
     return Positioned(
@@ -1469,38 +1535,29 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       child: Transform.scale(
         alignment: Alignment.topLeft,
         scale: small + (1 - small) * size,
-        child: Opacity(
-          opacity: opacity,
-          child: PieceArt(
-            cells: [for (final c in piece.cells) (c.row, c.col)],
-            color: app.theme.blocks[piece.colorIndex],
-            cellSize: cell,
-            lift: 2,
-            face: (piece.faceCell.row, piece.faceCell.col),
-            look: piece.colorIndex,
-            // Delighted when it is about to clear a line.
-            mood: _dragIndex != null && _previewClear.isNotEmpty
-                ? FaceMood.joy
-                : FaceMood.awake,
-          ),
+        child: PieceArt(
+          cells: [for (final c in piece.cells) (c.row, c.col)],
+          color: app.theme.blocks[piece.colorIndex],
+          cellSize: cell,
+          lift: 1 + size,
         ),
       ),
     );
   }
 
-  /// Draws every tile image this screen needs during the first frames, a few
+  /// Draws every block image this screen needs during the first frames, a few
   /// per frame, so the first clears and drags never stutter on slow phones.
   Future<void> _prewarm() async {
     if (_prewarmed || !mounted) return;
     _prewarmed = true;
     final dpr = MediaQuery.devicePixelRatioOf(context);
-    final sizes = {_boardCell * 0.94, if (_trayCell > 0) _trayCell * 0.94};
+    final sizes = {_boardCell, if (_trayCell > 0) _trayCell};
     var n = 0;
     for (final color in app.theme.blocks) {
-      for (var v = 0; v < BlockArt.variants; v++) {
+      for (var joins = 0; joins < 16; joins++) {
         for (final size in sizes) {
-          BlockArt.image(color, size, dpr, v);
-          if (++n % 6 == 0) {
+          BlockArt.image(color, size, dpr, joins);
+          if (++n % 12 == 0) {
             await WidgetsBinding.instance.endOfFrame;
             if (!mounted) return;
           }
@@ -1545,161 +1602,155 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       _ => l.doubleCoinsQuick,
     };
     return Container(
-      color: const Color(0xFF1C0F33).withValues(alpha: 0.55),
-      child: Center(
-        child: SingleChildScrollView(
-          padding: EdgeInsets.all(20 * s),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: 400 * s),
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0.85, end: 1),
-              duration: const Duration(milliseconds: 380),
-              curve: Curves.easeOutBack,
-              builder: (context, v, child) =>
-                  Transform.scale(scale: v, child: child),
-              child: PopCard(
-                title: _journey && _levelWon
-                    ? l.levelComplete(game.level!.number)
-                    : l.noMoreMoves,
-                tint: _levelWon || _newBest ? ActionColor.reward : null,
-                peek: Peek(
-                  mood: _levelWon || _newBest ? FaceMood.joy : FaceMood.asleep,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (_journey)
-                      ..._levelResultHeader(s)
-                    else ...[
-                      Text(
-                        _newBest ? l.newBest : l.wellPlayed,
-                        style: TextStyle(
-                          fontSize: 15 * s,
-                          fontWeight: _newBest
-                              ? FontWeight.w800
-                              : FontWeight.w500,
-                          color: _newBest
-                              ? readableOn(theme.accent, theme.card)
-                              : theme.textSoft,
-                        ),
+      color: theme.scrim,
+      child: PopupRoom(
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0.85, end: 1),
+          duration: const Duration(milliseconds: 380),
+          curve: Curves.easeOutBack,
+          builder: (context, v, child) =>
+              Transform.scale(scale: v, child: child),
+          child: PopCard(
+            title: _journey && _levelWon
+                ? l.levelComplete(game.level!.number)
+                : l.noMoreMoves,
+            picture: _newBest ? GameIcon.trophy : null,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_journey)
+                  ..._levelResultHeader(s)
+                else ...[
+                  Text(
+                    _newBest ? l.newBest : l.wellPlayed,
+                    style: TextStyle(
+                      fontSize: 15 * s,
+                      fontWeight: _newBest ? FontWeight.w800 : FontWeight.w500,
+                      color: _newBest
+                          ? readableOn(theme.accent, theme.card)
+                          : theme.textSoft,
+                    ),
+                  ),
+                  SizedBox(height: 6 * s),
+                  TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: game.score.toDouble()),
+                    duration: const Duration(milliseconds: 900),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, v, _) => Text(
+                      '${v.round()}',
+                      style: TextStyle(
+                        fontSize: 64 * s,
+                        height: 1.1,
+                        fontWeight: FontWeight.w700,
+                        color: readableOn(theme.accent, theme.card),
                       ),
-                      SizedBox(height: 6 * s),
-                      TweenAnimationBuilder<double>(
-                        tween: Tween(begin: 0, end: game.score.toDouble()),
-                        duration: const Duration(milliseconds: 900),
-                        curve: Curves.easeOutCubic,
-                        builder: (context, v, _) => Text(
-                          '${v.round()}',
-                          style: TextStyle(
-                            fontSize: 64 * s,
-                            height: 1.1,
-                            fontWeight: FontWeight.w700,
-                            color: readableOn(theme.accent, theme.card),
-                          ),
-                        ),
-                      ),
-                      SizedBox(height: 8 * s),
-                      Wrap(
-                        alignment: WrapAlignment.center,
-                        spacing: 6 * s,
-                        runSpacing: 6 * s,
-                        children: [
-                          for (final fact in [
-                            if (!_newBest) l.summaryBest(app.profile.bestScore),
-                            l.summaryLines(game.linesClearedTotal),
-                            if (game.maxCombo >= 2)
-                              l.summaryCombo(game.maxCombo),
-                          ])
-                            TintBox(
-                              child: Text(
-                                fact,
-                                style: TextStyle(
-                                  fontSize: 14 * s,
-                                  fontWeight: FontWeight.w500,
-                                  color: theme.text,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ],
-                    SizedBox(height: 14 * s),
-                    if (!_journey || _levelWon)
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          GameIconView(GameIcon.coin, size: 32 * s),
-                          SizedBox(width: 6 * s),
-                          Text(
-                            '+${_coinsDoubled ? _coinsEarned * 2 : _coinsEarned}',
+                    ),
+                  ),
+                  SizedBox(height: 8 * s),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 6 * s,
+                    runSpacing: 6 * s,
+                    children: [
+                      for (final fact in [
+                        if (!_newBest) l.summaryBest(app.profile.bestScore),
+                        l.summaryLines(game.linesClearedTotal),
+                        if (game.maxCombo >= 2) l.summaryCombo(game.maxCombo),
+                      ])
+                        TintBox(
+                          child: Text(
+                            fact,
                             style: TextStyle(
-                              fontSize: 22 * s,
-                              fontWeight: FontWeight.w800,
+                              fontSize: 14 * s,
+                              fontWeight: FontWeight.w500,
                               color: theme.text,
                             ),
                           ),
-                        ],
-                      ),
-                    if (_levelsReached.isNotEmpty) ...[
-                      SizedBox(height: 6 * s),
+                        ),
+                    ],
+                  ),
+                ],
+                SizedBox(height: 14 * s),
+                if (!_journey || _levelWon)
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      GameIconView(GameIcon.coin, size: 32 * s),
+                      SizedBox(width: 6 * s),
                       Text(
-                        l.levelUpLine(
-                          _levelsReached.last,
-                          _levelsReached
-                              .map(Progression.levelUpReward)
-                              .reduce((a, b) => a + b),
-                        ),
-                        textAlign: TextAlign.center,
+                        '+${_coinsDoubled ? _coinsEarned * 2 : _coinsEarned}',
                         style: TextStyle(
-                          fontSize: 15 * s,
-                          fontWeight: FontWeight.w700,
-                          color: theme.accent,
+                          fontSize: 22 * s,
+                          fontWeight: FontWeight.w800,
+                          color: theme.text,
                         ),
                       ),
                     ],
-                    SizedBox(height: 18 * s),
-                    if (_doubleDecision != null &&
-                        !_coinsDoubled &&
-                        !_doubleAnswered &&
-                        app.offers.ads.isReady) ...[
-                      SoftButton(
-                        minWidth: 250,
-                        label: doubleLabel,
-                        icon: Icons.play_circle_rounded,
-                        color: ActionColor.reward,
-                        onPressed: _doubleCoins,
-                      ),
-                      SizedBox(height: 10 * s),
-                    ],
-                    if (_journey && _levelWon)
-                      SoftButton(
-                        minWidth: 250,
-                        label: l.nextLevel,
-                        color: ActionColor.play,
-                        icon: Icons.arrow_forward_rounded,
-                        large: true,
-                        onPressed: _nextLevel,
-                      )
-                    else
-                      SoftButton(
-                        minWidth: 250,
-                        label: l.tryAgain,
-                        color: ActionColor.play,
-                        icon: Icons.replay_rounded,
-                        large: true,
-                        onPressed: _playAgain,
-                      ),
-                    SizedBox(height: 10 * s),
-                    SoftButton(
-                      minWidth: 250,
-                      label: _journey ? l.map : l.home,
-                      icon: _journey ? Icons.map_rounded : Icons.home_rounded,
-                      outlined: true,
-                      onPressed: _goHome,
+                  ),
+                if (_levelsReached.isNotEmpty) ...[
+                  SizedBox(height: 6 * s),
+                  Text(
+                    l.levelUpLine(
+                      _levelsReached.last,
+                      _levelsReached
+                          .map(Progression.levelUpReward)
+                          .reduce((a, b) => a + b),
                     ),
-                  ],
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 15 * s,
+                      fontWeight: FontWeight.w700,
+                      color: readableOn(theme.accent, theme.card),
+                    ),
+                  ),
+                ],
+                SizedBox(height: 18 * s),
+                // The ad may arrive while the panel is open.
+                if (_doubleDecision != null)
+                  ListenableBuilder(
+                    listenable: app.offers.ads.changes,
+                    builder: (context, _) {
+                      if (_doubleAnswered || !app.offers.ads.isReady) {
+                        return const SizedBox.shrink();
+                      }
+                      _doubleShown = true;
+                      return Padding(
+                        padding: EdgeInsets.only(bottom: 12 * s),
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: SoftButton(
+                            label: doubleLabel,
+                            kind: ButtonKind.reward,
+                            large: true,
+                            onPressed: _doubleCoins,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                SizedBox(
+                  width: double.infinity,
+                  child: _journey && _levelWon
+                      ? SoftButton(
+                          label: l.nextLevel,
+                          icon: Icons.arrow_forward_rounded,
+                          large: true,
+                          onPressed: _nextLevel,
+                        )
+                      : SoftButton(
+                          label: l.tryAgain,
+                          icon: Icons.replay_rounded,
+                          large: true,
+                          onPressed: _playAgain,
+                        ),
                 ),
-              ),
+                SizedBox(height: 4 * s),
+                QuietButton(
+                  label: _journey ? l.map : l.home,
+                  icon: _journey ? Icons.map_rounded : Icons.home_rounded,
+                  onPressed: _goHome,
+                ),
+              ],
             ),
           ),
         ),
@@ -1748,7 +1799,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
           style: TextStyle(
             fontSize: 14 * s,
             fontWeight: FontWeight.w700,
-            color: theme.accent,
+            color: readableOn(theme.accent, theme.card),
           ),
         ),
       ],
@@ -1756,23 +1807,10 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   }
 }
 
-class _GemIconPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) => paintGem(canvas, Offset.zero & size);
-
-  @override
-  bool shouldRepaint(_GemIconPainter old) => false;
-}
-
 /// "No more moves" banner that fades and drops in over the greyed board.
 class _NoMovesBanner extends StatelessWidget {
-  const _NoMovesBanner({
-    required this.color,
-    required this.background,
-    required this.fontSize,
-  });
-  final Color background;
-  final Color color;
+  const _NoMovesBanner({required this.theme, required this.fontSize});
+  final GameTheme theme;
   final double fontSize;
 
   @override
@@ -1794,17 +1832,13 @@ class _NoMovesBanner extends StatelessWidget {
             horizontal: fontSize * 0.8,
             vertical: fontSize * 0.45,
           ),
-          decoration: BoxDecoration(
-            color: background,
-            borderRadius: BorderRadius.circular(fontSize),
-            boxShadow: liftShadow(color),
-          ),
+          decoration: floatingDecoration(theme, fontSize),
           child: Text(
             context.l10n.noMoreMoves,
             style: TextStyle(
               fontSize: fontSize,
               fontWeight: FontWeight.w700,
-              color: color,
+              color: theme.text,
             ),
           ),
         ),

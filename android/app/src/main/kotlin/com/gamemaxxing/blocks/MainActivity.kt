@@ -67,7 +67,7 @@ class MainActivity : FlutterActivity() {
             setPadding(48, 24, 48, 24)
         }
         AlertDialog.Builder(this)
-            .setTitle("Block Royale closed unexpectedly last time")
+            .setTitle("Blox! closed unexpectedly last time")
             .setView(ScrollView(this).apply { addView(text) })
             .setPositiveButton("Share report") { _, _ ->
                 val send = Intent(Intent.ACTION_SEND).apply {

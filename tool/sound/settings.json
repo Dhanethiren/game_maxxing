@@ -50,15 +50,18 @@
     "lines": {
       "accentNote": 10,
       "strikeGap": 85,
-      "runSpeed": 30,
+      "runSpeed": 26,
       "brightness": 1.25,
-      "impact": 0.5,
+      "impact": 0.35,
+      "fullness": 10,
       "chordRing": 1.8,
       "shimmer": 0.6,
       "swell": 0.5,
-      "growth": 1.5,
+      "big": -10.75,
+      "jump": 1.25,
+      "growth": 0.5,
       "reverb": 0.32,
-      "volume": 0.82,
+      "volume": 0.411,
       "gameVolume": 0.85
     },
     "perfect": {

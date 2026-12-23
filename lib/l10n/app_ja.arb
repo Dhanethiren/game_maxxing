@@ -1,6 +1,6 @@
 {
   "@@locale": "ja",
-  "appTitle": "Block Royale",
+  "appTitle": "Blox!",
   "close": "閉じる",
   "back": "戻る",
   "ok": "OK",
@@ -13,6 +13,7 @@
   "reviveQuickBody": "短い広告を見てスペースを空け、プレイを続けましょう。",
   "reviveCloseTitle": "あと少し！",
   "reviveCloseBody": "ベストスコア（{best}）の{percent}%まで来ています。短い広告を見て、このゲームを続けましょう。",
+  "reviveLevelBody": "このレベルの{percent}%まで進んでいます。短い広告を見て、続けましょう。",
   "reviveGreatTitle": "ナイスプレイ！",
   "reviveGreatBody": "現在{score}点です。短い広告を見て、このゲームを続けましょう。",
   "reviveCalmTitle": "ひと息つこう",
@@ -31,7 +32,7 @@
   "music": "音楽",
   "vibrate": "振動",
   "privacyOptions": "プライバシー設定",
-  "rateGame": "Block Royaleを評価",
+  "rateGame": "Blox!を評価",
   "dayStreak": "{days}日連続",
   "rewardCollected": "今日の報酬は受け取り済みです。明日また来ると{day}日目の報酬がもらえます。",
   "dailyReward": "デイリー報酬",
@@ -142,6 +143,6 @@
   "achGems50Desc": "ジェムを合計50個集める",
   "achStreak7": "毎日の習慣",
   "achStreak7Desc": "7日連続でログイン",
-  "couldNotStart": "Block Royaleを起動できませんでした：",
+  "couldNotStart": "Blox!を起動できませんでした：",
   "somethingWrong": "問題が発生しました（開発者向けにスクリーンショットを撮ってください）"
 }

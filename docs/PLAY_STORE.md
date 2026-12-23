@@ -1,7 +1,6 @@
 # Google Play launch guide and policy audit
 
-The status below reflects the app at version 1.3.0+3003, checked on 18 Nov
-2026. Run `python3 tool/preflight.py` before every upload. It checks the
+The status below reflects the app at version 2.2.0, checked in December 2026. Run `python3 tool/preflight.py` before every upload. It checks the
 blocking items automatically.
 
 ## 1. Status at a glance
@@ -65,10 +64,10 @@ blocking items automatically.
 | AdMob rewarded disclosure | ✅ (fixed now) | Every rewarded button names the ad and the reward, e.g. "Watch ad: ×2 coins", "Watch ad & spin" with "Prize is random: 10 to 200 coins". |
 | AdMob interstitial placement | ✅ | Never on app launch or exit, never on every tap, always preloaded. |
 | GDPR/UK consent (Google-certified CMP) | ✅ code / you | UMP is built in. **Create the GDPR message in AdMob → Privacy & messaging**, or no form shows. |
-| Families policy | ✅ | Target audience is 13+. The blocks have cute faces, so Play may ask whether the game appeals to children: answer that it is made for players from 13 and don't use child-directed wording or pictures in ads and the listing. |
+| Families policy | ✅ | Target audience is 13+. Nothing in the art (plain blocks, no characters) or the wording is aimed at children; keep it that way in ads and the listing. |
 | Simulated gambling / loot boxes | ✅ | The daily spin costs nothing (free or rewarded ad) and pays only in-game coins. If you ever **sell** spins or random items, you must show the odds before purchase. |
 | Misleading claims / health | ⚠️ | Say "relaxing" and "calming". **Don't** claim it "reduces stress or anxiety" or treats anything. Unproven health claims break the Misleading Claims policy. |
-| Intellectual property | ⚠️ you | The game code, art and sounds are original. **Check the name** "Block Royale": **it is already used by other block puzzles** (web search, December 2026): "Block Royale" by Matchstars on Google Play (`com.matchstars.blockroyale`, 100K+ installs) and on the App Store, "Block Royale!" by Polarcade on the App Store, another "Block Royale" on Google Play (`com.Vixtpt.BlockRoyale`) and "Blocks Royale" by Bear Hug. Same name, same category: expect confusion in search and a possible complaint. Decide before the first upload; the app ID `com.gamemaxxing.blocks` is neutral, so the name can still change. A web search is not a trademark search. Search USPTO/EUIPO and Play before launch. Renaming later loses ratings and search position. |
+| Intellectual property | ⚠️ you | The game code, art and sounds are original. **Check the name** "Blox!": it is short and easy to remember, but **the word is crowded**. Block games already called something like it (web search, December 2026): [Blox - The Game of Blocks](https://apps.apple.com/app/id1470664581), [Blox Tiles](https://apps.apple.com/ca/app/blox-tiles/id6476071819), [Bloxie - Block Puzzle](https://apps.apple.com/app/id6473837006) and [Blox block puzzle](https://sourceforge.net/app/blox-block-puzzle-game/android/) on Android. Roblox has opposed a "BLOX" trademark in games: it stopped "HOT BLOX" in May 2024, when the other side didn't answer ([case 91289835](https://ocr.docketalarm.com/cases/TTAB/91289835/Roblox_Corporation_v._High_5_Games_LLC)). We found no case against a game simply called "Blox". Expect other results next to yours in search, and don't register the name as a trademark without a lawyer. The app ID `com.gamemaxxing.blocks` is neutral, so the name can still change before the first upload. A web search is not a trademark search. Search USPTO/EUIPO and Play before launch. Renaming later loses ratings and search position. |
 | Metadata policy | ✅ | The listing text below has no rankings, prices, "#1" claims or keyword stuffing. |
 | Account deletion | n/a | There are no accounts. |
 | Permissions | ✅ | No sensitive or runtime permissions. |
@@ -212,15 +211,15 @@ up.** Here is how the law has treated cases like this:
 | *Spry Fox v. 6waves* (US, 2012, settled) | The court said nobody owns the idea of the game, but very similar art and style could be infringement. | The same lesson: ideas are free, expression is protected. |
 | **Aretis (Hungry Studio, Block Blast) v. Oakever Games** (N.D. Cal., filed May 2025, Hungry Studio won in April 2026) | The complaint was about QBlock using "essentially the same **artwork and design interface**" and **sound effects** as Block Blast. It was **not** about the rules. Oakever lost and rebranded. | Block Blast's maker *does* sue copycats, so take this seriously. They went after **art, UI and audio**. |
 
-**Where Block Royale stands today**
+**Where Blox! stands today**
 
 | Area | Status |
 |---|---|
 | Mechanics: 8×8 grid, 3 pieces, row/column clears | Shared by the whole genre (1010!, Woodoku, Blockudoku, Block Blast) and not protectable. |
-| Name | ⚠️ "Block Royale" is used by other block puzzles (see Intellectual property above). |
-| Logo, icon | Original: a living block with our own face design. |
-| Art | Original and generated by our own code. Block Blast uses glossy blocks on a dark navy board; ours are characters with their own faces on coloured trays in painted worlds. The dark theme is warm plum, on purpose. |
-| Interface | Our own layout and styling: painted scenes, light cards and capsule buttons drawn in code, our own mascot, a road map with our own lands. |
+| Name | ⚠️ "Blox" is used by other block puzzles (see Intellectual property above). |
+| Logo, icon | Original: our own letter shapes and blocks, modelled and rendered by `tool/art/`. |
+| Art | Original and generated by our own code (`tool/art/`, `lib/ui/block_painter.dart`). Block Blast uses glossy, jewel-like blocks on a dark navy board; ours are plain and pastel, close up without a gap and sit on a white tray. The dark theme is warm plum, on purpose. |
+| Interface | Our own layout and styling: rendered block landscapes, light cards, buttons drawn in code, a road map with our own lands. |
 | Sounds and music | 100% synthesised from scratch by our own engine (`tool/sound/synth_core.js`). None of their audio. |
 | Code | Written for this project. |
 | Modes | The *idea* of a level mode is generic. Our Journey uses generated symmetric boards and gem goals, not Block Blast's jigsaw-picture levels. |

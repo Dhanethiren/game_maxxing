@@ -9,7 +9,7 @@ tell Claude "build the release" (or follow step 8 yourself).
 1. **Create an AdMob account** at <https://admob.google.com> (free). Add your
    payment details under Payments, or you can't be paid.
 2. **Add the app**: Apps → Add app → Android → "not published yet" → name it
-   "Block Royale". You get an **App ID** like `ca-app-pub-1234…~5678…`.
+   "Blox!". You get an **App ID** like `ca-app-pub-1234…~5678…`.
 3. **Create two ad units** in that app:
    - one **Rewarded** ad unit (revive, double coins, extra spin, free coins);
    - one **Interstitial** ad unit (the rare full-screen ad between games).
@@ -74,7 +74,7 @@ tell Claude "build the release" (or follow step 8 yourself).
 
 9. **Play Console account**: <https://play.google.com/console>, one-time
    US$25 fee and identity verification (can take a few days).
-10. **Create the app**: Create app → name "Block Royale: Block Puzzle" → Game →
+10. **Create the app**: Create app → name "Blox! Relaxing Block Puzzle" → Game →
     Free.
 11. **Fill in "App content"** (answers are in `docs/PLAY_STORE.md`):
     privacy policy URL from step 7; Ads: **Yes**; target audience **13+**;
@@ -95,7 +95,7 @@ tell Claude "build the release" (or follow step 8 yourself).
     production* and answer the short questions about your test.
 15. **Release**: Production → Create release → upload the same (or a newer)
     `.aab` → Review → **Start rollout**. Google's review usually takes a few
-    days. Then anyone can find and download Block Royale.
+    days. Then anyone can find and download Blox!.
 
 ## E. After launch
 

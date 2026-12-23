@@ -1,11 +1,11 @@
 import 'dart:math';
 
-import 'package:block_royale/game/game_state.dart';
-import 'package:block_royale/game/level.dart';
-import 'package:block_royale/game/piece.dart';
-import 'package:block_royale/services/player_profile.dart';
-import 'package:block_royale/services/progression.dart';
-import 'package:block_royale/ui/spin_wheel.dart';
+import 'package:blox/game/game_state.dart';
+import 'package:blox/game/level.dart';
+import 'package:blox/game/piece.dart';
+import 'package:blox/services/player_profile.dart';
+import 'package:blox/services/progression.dart';
+import 'package:blox/ui/spin_wheel.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -148,11 +148,13 @@ void main() {
       final p = PlayerProfile(MemoryStore());
       expect(p.freeSpinAvailable, isTrue);
       expect(p.extraSpinAvailable, isFalse);
-      await p.useSpin(extra: false);
+      await p.useSpin(extra: false, prize: 20);
       expect(p.freeSpinAvailable, isFalse);
       expect(p.extraSpinAvailable, isTrue);
-      await p.useSpin(extra: true);
+      await p.useSpin(extra: true, prize: 50);
       expect(p.extraSpinAvailable, isFalse);
+      // The prize is safe before the wheel has even stopped.
+      expect(p.coins, 70);
     });
   });
 }

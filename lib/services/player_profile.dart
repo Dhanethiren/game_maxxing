@@ -321,10 +321,19 @@ class PlayerProfile extends ChangeNotifier {
       !freeSpinAvailable &&
       _store.get('extraSpinDay') != Progression.dayKey(DateTime.now());
 
-  Future<void> useSpin({required bool extra}) => _set(
-    extra ? 'extraSpinDay' : 'spinDay',
-    Progression.dayKey(DateTime.now()),
-  );
+  /// Uses up a spin and books its prize straight away, so leaving while the
+  /// wheel still turns can't lose it. The screen hears of it only when the
+  /// wheel has stopped ([announceSpin]): the coin counter must not give the
+  /// result away.
+  Future<void> useSpin({required bool extra, required int prize}) async {
+    await _store.set(
+      extra ? 'extraSpinDay' : 'spinDay',
+      Progression.dayKey(DateTime.now()),
+    );
+    await _store.set('coins', coins + prize);
+  }
+
+  void announceSpin() => notifyListeners();
 
   // ------------------------------------------------------------- achievements
   Set<String> get unlockedAchievements => {

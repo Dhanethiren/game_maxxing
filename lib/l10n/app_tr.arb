@@ -1,6 +1,6 @@
 {
   "@@locale": "tr",
-  "appTitle": "Block Royale",
+  "appTitle": "Blox!",
   "close": "Kapat",
   "back": "Geri",
   "ok": "Tamam",
@@ -13,6 +13,7 @@
   "reviveQuickBody": "Yer açmak ve oynamaya devam etmek için kısa bir reklam izle.",
   "reviveCloseTitle": "Çok yaklaştın!",
   "reviveCloseBody": "Rekorunun %{percent} kadarına ulaştın ({best}). Bu oyuna devam etmek için kısa bir reklam izle.",
+  "reviveLevelBody": "Bu seviyenin %{percent} kadarını tamamladın. Devam etmek için kısa bir reklam izle.",
   "reviveGreatTitle": "Harika oyun!",
   "reviveGreatBody": "{score} puanın var. Bu oyuna devam etmek için kısa bir reklam izle.",
   "reviveCalmTitle": "Derin bir nefes al",
@@ -31,7 +32,7 @@
   "music": "Müzik",
   "vibrate": "Titreşim",
   "privacyOptions": "Gizlilik seçenekleri",
-  "rateGame": "Block Royale'i değerlendir",
+  "rateGame": "Blox!'u değerlendir",
   "dayStreak": "{days} günlük seri",
   "rewardCollected": "Bugünün ödülü alındı. {day}. günün ödülü için yarın tekrar gel.",
   "dailyReward": "Günlük ödül",
@@ -142,6 +143,6 @@
   "achGems50Desc": "Toplam 50 mücevher topla",
   "achStreak7": "Günlük alışkanlık",
   "achStreak7Desc": "7 gün üst üste giriş yap",
-  "couldNotStart": "Block Royale başlatılamadı:",
+  "couldNotStart": "Blox! başlatılamadı:",
   "somethingWrong": "Bir şeyler ters gitti (geliştirici için ekran görüntüsü al)"
 }

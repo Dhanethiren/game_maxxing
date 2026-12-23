@@ -1,6 +1,6 @@
 {
   "@@locale": "fr",
-  "appTitle": "Block Royale",
+  "appTitle": "Blox!",
   "close": "Fermer",
   "back": "Retour",
   "ok": "OK",
@@ -13,6 +13,7 @@
   "reviveQuickBody": "Regardez une courte pub pour libérer de la place et continuer à jouer.",
   "reviveCloseTitle": "Si près du but !",
   "reviveCloseBody": "Vous êtes à {percent} % de votre record ({best}). Regardez une courte pub pour prolonger cette partie.",
+  "reviveLevelBody": "Vous avez fait {percent} % de ce niveau. Regardez une courte pub pour continuer.",
   "reviveGreatTitle": "Belle partie !",
   "reviveGreatBody": "Vous avez {score} points. Regardez une courte pub pour prolonger cette partie.",
   "reviveCalmTitle": "Respirez un instant",
@@ -31,7 +32,7 @@
   "music": "Musique",
   "vibrate": "Vibration",
   "privacyOptions": "Options de confidentialité",
-  "rateGame": "Noter Block Royale",
+  "rateGame": "Noter Blox!",
   "dayStreak": "{days, plural, =1{Série de 1 jour} other{Série de {days} jours}}",
   "rewardCollected": "La récompense du jour est récupérée. Revenez demain pour le jour {day}.",
   "dailyReward": "Récompense du jour",
@@ -142,6 +143,6 @@
   "achGems50Desc": "Récoltez 50 gemmes au total",
   "achStreak7": "Habitude quotidienne",
   "achStreak7Desc": "Venez jouer 7 jours d'affilée",
-  "couldNotStart": "Block Royale n'a pas pu démarrer :",
+  "couldNotStart": "Blox! n'a pas pu démarrer :",
   "somethingWrong": "Un problème est survenu (faites une capture d'écran pour le développeur)"
 }

@@ -1,8 +1,8 @@
-# Privacy Policy: Block Royale
+# Privacy Policy: Blox!
 
 _Last updated: [DATE]_
 
-This policy describes how **Block Royale** ("the app"), published by **[YOUR NAME
+This policy describes how **Blox!** ("the app"), published by **[YOUR NAME
 OR STUDIO]**, handles information.
 
 ## What the app stores on your device

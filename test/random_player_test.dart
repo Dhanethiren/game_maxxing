@@ -1,9 +1,9 @@
 import 'dart:math';
 
-import 'package:block_royale/ui/home_screen.dart';
-import 'package:block_royale/game/game_state.dart';
-import 'package:block_royale/main.dart';
-import 'package:block_royale/ui/board_painter.dart';
+import 'package:blox/ui/home_screen.dart';
+import 'package:blox/game/game_state.dart';
+import 'package:blox/main.dart';
+import 'package:blox/ui/board_painter.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -31,7 +31,7 @@ void main() {
         }
       }
 
-      await tester.pumpWidget(BlockRoyaleApp(services: services));
+      await tester.pumpWidget(BloxApp(services: services));
       await wait();
       var best = 0, coins = 0, xp = 0, level = 1, topSeen = 0, stuck = 0;
 
@@ -72,7 +72,7 @@ void main() {
           } else if (roll < 8) {
             // The app is closed and opened again.
             await tester.pumpWidget(const SizedBox());
-            await tester.pumpWidget(BlockRoyaleApp(services: services));
+            await tester.pumpWidget(BloxApp(services: services));
             await wait();
             done['reopen'] = (done['reopen'] ?? 0) + 1;
             acted = true;

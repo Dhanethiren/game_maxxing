@@ -42,6 +42,10 @@ abstract class AdService {
   /// True when a rewarded ad is loaded and can be shown immediately.
   bool get isReady;
 
+  /// Notifies when [isReady] may have changed. An ad needs a few seconds to
+  /// load after the app starts, so offers listen and light up when it's there.
+  Listenable get changes;
+
   bool get interstitialReady;
 
   /// Shows a rewarded ad. Completes with `true` only if the player earned the
@@ -64,6 +68,10 @@ abstract class AdService {
             defaultTargetPlatform == TargetPlatform.iOS);
     return mobile ? AdMobService() : SimulatedAdService();
   }
+}
+
+class _Signal extends ChangeNotifier {
+  void fire() => notifyListeners();
 }
 
 /// Load state of one cached full-screen ad. Google's guidance when you cache
@@ -128,8 +136,12 @@ class _Cache<T extends AdWithoutView> {
 class AdMobService implements AdService {
   final _rewarded = _Cache<RewardedAd>();
   final _interstitial = _Cache<InterstitialAd>();
+  final _changes = _Signal();
   bool _canRequestAds = false;
   bool _started = false;
+
+  @override
+  Listenable get changes => _changes;
 
   /// Some ad networks report the reward just after the ad closes.
   static const _lateRewardGrace = Duration(milliseconds: 600);
@@ -184,7 +196,10 @@ class AdMobService implements AdService {
       adUnitId: AdIds.rewarded,
       request: const AdRequest(),
       rewardedAdLoadCallback: RewardedAdLoadCallback(
-        onAdLoaded: _rewarded.onLoaded,
+        onAdLoaded: (ad) {
+          _rewarded.onLoaded(ad);
+          _changes.fire();
+        },
         onAdFailedToLoad: (_) => _rewarded.onFailed(_loadRewarded),
       ),
     );
@@ -227,6 +242,7 @@ class AdMobService implements AdService {
   @override
   Future<bool> showRewarded() async {
     final ad = _rewarded.take();
+    _changes.fire();
     if (ad == null) {
       _loadRewarded();
       return false;
@@ -310,8 +326,17 @@ class SimulatedAdService implements AdService {
   int rewardedShown = 0;
   int interstitialsShown = 0;
 
+  /// Whether the player watches to the end.
+  bool earns = true;
+
+  final _ready = ValueNotifier(true);
+  set ready(bool value) => _ready.value = value;
+
   @override
-  bool get isReady => true;
+  Listenable get changes => _ready;
+
+  @override
+  bool get isReady => _ready.value;
 
   @override
   bool get interstitialReady => true;
@@ -329,7 +354,7 @@ class SimulatedAdService implements AdService {
   Future<bool> showRewarded() async {
     rewardedShown++;
     await Future<void>.delayed(delay);
-    return true;
+    return earns;
   }
 
   @override

@@ -1,6 +1,6 @@
 {
   "@@locale": "ru",
-  "appTitle": "Block Royale",
+  "appTitle": "Blox!",
   "close": "Закрыть",
   "back": "Назад",
   "ok": "ОК",
@@ -13,6 +13,7 @@
   "reviveQuickBody": "Посмотрите короткую рекламу, чтобы освободить место и играть дальше.",
   "reviveCloseTitle": "Почти получилось!",
   "reviveCloseBody": "Вы набрали {percent}% от своего рекорда ({best}). Посмотрите короткую рекламу, чтобы продолжить эту игру.",
+  "reviveLevelBody": "Вы прошли {percent}% этого уровня. Посмотрите короткую рекламу, чтобы продолжить.",
   "reviveGreatTitle": "Отличная игра!",
   "reviveGreatBody": "Ваш счёт: {score}. Посмотрите короткую рекламу, чтобы продолжить эту игру.",
   "reviveCalmTitle": "Сделайте вдох",
@@ -31,7 +32,7 @@
   "music": "Музыка",
   "vibrate": "Вибрация",
   "privacyOptions": "Настройки конфиденциальности",
-  "rateGame": "Оценить Block Royale",
+  "rateGame": "Оценить Blox!",
   "dayStreak": "{days, plural, one{{days} день подряд} few{{days} дня подряд} many{{days} дней подряд} other{{days} дня подряд}}",
   "rewardCollected": "Сегодняшняя награда получена. Возвращайтесь завтра за наградой дня {day}.",
   "dailyReward": "Ежедневная награда",
@@ -142,6 +143,6 @@
   "achGems50Desc": "Соберите всего 50 кристаллов",
   "achStreak7": "Ежедневная привычка",
   "achStreak7Desc": "Заходите 7 дней подряд",
-  "couldNotStart": "Не удалось запустить Block Royale:",
+  "couldNotStart": "Не удалось запустить Blox!:",
   "somethingWrong": "Что-то пошло не так (сделайте скриншот для разработчика)"
 }

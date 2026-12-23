@@ -9,22 +9,63 @@ import 'art.dart';
 import 'block_painter.dart';
 import 'game_theme.dart';
 
+/// Lines on their way out.
+class Clearing {
+  Clearing(
+    this.cells, {
+    required this.from,
+    this.wave = false,
+    this.rows = const [],
+    this.cols = const [],
+  });
+
+  /// The blocks that go -> their colour.
+  final Map<Cell, int> cells;
+
+  /// Where it starts, in cells: the place of the piece that did it.
+  final Rect from;
+
+  /// Three or more lines at once go in one long wave: light runs from the
+  /// piece over the board, and the blocks melt away behind it.
+  final bool wave;
+
+  /// Full rows and columns; a band of light sweeps along them.
+  final List<int> rows, cols;
+
+  /// 0..1
+  double progress = 0;
+
+  /// The wave in parts of its whole time: when it sets off, how long it takes
+  /// from one block to the next, and how long a block takes to melt.
+  static const _start = 0.05, _pace = 0.054, melt = 0.5;
+
+  /// How far the light has come, in blocks from the piece.
+  double get reach => max(0, progress - _start) / _pace;
+
+  /// When the light gets to [cell].
+  double arrival(Cell cell) {
+    double beyond(double at, double low, double high) =>
+        max(0, max(low - at, at + 1 - high));
+    return _start +
+        _pace *
+            Offset(
+              beyond(cell.col.toDouble(), from.left, from.right),
+              beyond(cell.row.toDouble(), from.top, from.bottom),
+            ).distance;
+  }
+}
+
 /// Everything the board needs to draw one frame.
 class BoardVisuals {
   const BoardVisuals({
     this.ghost = const {},
     this.ghostColor,
     this.previewClear = const {},
-    this.clearing = const {},
-    this.clearOrigin,
-    this.clearProgress = 1,
-    this.big,
+    this.clears = const [],
     this.landing = const {},
     this.landingFrom = Offset.zero,
     this.landProgress = 1,
     this.gems = const {},
-    this.sweepRows = const [],
-    this.sweepCols = const [],
     this.lossProgress = 0,
   });
 
@@ -35,16 +76,8 @@ class BoardVisuals {
   /// Cells in lines the dragged piece would complete (shown in its colour).
   final Set<Cell> previewClear;
 
-  /// Cells being cleared right now -> their colour.
-  final Map<Cell, int> clearing;
-  final Cell? clearOrigin;
-
-  /// 0..1 progress of the clear animation.
-  final double clearProgress;
-
-  /// Three or more lines at once don't go straight away: they fill with light
-  /// ([charge] 0..1) and burst on the second hit of the sound ([burst] 0..1).
-  final ({double charge, double burst})? big;
+  /// Usually one at most; after a quick next clear two run side by side.
+  final Iterable<Clearing> clears;
 
   /// The piece that was just placed glides from where the finger let go
   /// ([landingFrom], relative to its place) into its place. Then light runs
@@ -55,10 +88,6 @@ class BoardVisuals {
 
   /// Blocks holding a gem (Journey gem levels).
   final Set<Cell> gems;
-
-  /// Full rows / columns being cleared: a band of light sweeps along them.
-  final List<int> sweepRows;
-  final List<int> sweepCols;
 
   /// 0..1 "no more moves" wave that fades the blocks to grey.
   final double lossProgress;
@@ -100,6 +129,10 @@ class BoardPainter extends CustomPainter {
     final n = board.size;
     final cell = cellSize(size.width, n);
     final pad = cell * framePadding;
+
+    for (final clear in v.clears) {
+      if (clear.wave) _paintAura(canvas, clear, size, cell);
+    }
 
     // The empty board is drawn once per theme and size, then reused.
     final bg = _background(size, n, cell, pad);
@@ -163,7 +196,16 @@ class BoardPainter extends CustomPainter {
     if (landing.isNotEmpty) {
       _paintLanding(canvas, v, landing, glide, arrive, cell, cellRect, filled);
     }
-    _paintClearing(canvas, v, landing, glide, cell, cellRect);
+    Rect place(Cell pos) {
+      final rect = cellRect(pos.row, pos.col);
+      return landing.contains(pos) ? rect.shift(glide) : rect;
+    }
+
+    for (final clear in v.clears) {
+      clear.wave
+          ? _paintWave(canvas, clear, cell, place)
+          : _paintLines(canvas, clear, cell, place);
+    }
 
     // The next piece stays visible above lines that are still going.
     if (ghostColor != null && v.previewClear.isNotEmpty) {
@@ -190,8 +232,11 @@ class BoardPainter extends CustomPainter {
       }
     }
 
-    _paintSweep(canvas, v, size, cell, pad);
-    _paintRipple(canvas, v, size, cellRect);
+    for (final clear in v.clears) {
+      clear.wave
+          ? _paintFront(canvas, clear, size, cell, pad)
+          : _paintSweep(canvas, clear, cell, pad);
+    }
   }
 
   /// The placed piece slides home as one body, then the seams where it
@@ -275,19 +320,11 @@ class BoardPainter extends CustomPainter {
       ..drawPath(seams, line(0.05, 0.95));
   }
 
-  /// A soft band of light travels along each cleared row (left to right) and
-  /// column (top to bottom) at the start of the clear.
-  void _paintSweep(
-    Canvas canvas,
-    BoardVisuals visuals,
-    Size size,
-    double cell,
-    double pad,
-  ) {
-    final t = visuals.clearProgress;
-    if (t >= 0.6 || (visuals.sweepRows.isEmpty && visuals.sweepCols.isEmpty)) {
-      return;
-    }
+  /// One or two lines: a soft band of light travels along each row (left to
+  /// right) and column (top to bottom) at the start.
+  void _paintSweep(Canvas canvas, Clearing clear, double cell, double pad) {
+    final t = clear.progress;
+    if (t >= 0.6) return;
     final k = Curves.easeOut.transform(t / 0.6);
     final length = cell * 8;
     final band = cell * 2.2;
@@ -307,7 +344,7 @@ class BoardPainter extends CustomPainter {
     canvas
       ..save()
       ..clipRect(Rect.fromLTWH(pad, pad, length, length));
-    for (final row in visuals.sweepRows) {
+    for (final row in clear.rows) {
       final r = Rect.fromLTWH(
         pad + pos - band / 2,
         pad + row * cell,
@@ -316,7 +353,7 @@ class BoardPainter extends CustomPainter {
       );
       canvas.drawRect(r, bandPaint(r, true));
     }
-    for (final col in visuals.sweepCols) {
+    for (final col in clear.cols) {
       final r = Rect.fromLTWH(
         pad + col * cell,
         pad + pos - band / 2,
@@ -328,102 +365,160 @@ class BoardPainter extends CustomPainter {
     canvas.restore();
   }
 
-  /// Cleared blocks light up, swell a little and vanish, in a wave spreading
-  /// out from where the piece landed.
-  void _paintClearing(
+  /// One or two lines: the blocks light up, swell a little and vanish, one
+  /// after the other from where the piece landed.
+  void _paintLines(
     Canvas canvas,
-    BoardVisuals visuals,
-    Set<Cell> landing,
-    Offset glide,
+    Clearing clear,
     double cell,
-    Rect Function(int, int) cellRect,
+    Rect Function(Cell) place,
   ) {
-    final big = visuals.big;
-    final t = visuals.clearProgress;
-    if (visuals.clearing.isEmpty || (big?.burst ?? t) >= 1) return;
-    final origin = visuals.clearOrigin ?? const Cell(0, 0);
-    for (final MapEntry(key: pos, value: color) in visuals.clearing.entries) {
-      final dist = (pos.row - origin.row).abs() + (pos.col - origin.col).abs();
-      final double local, glow;
-      if (big != null) {
-        // Light fills the lines from the piece outwards and gathers until
-        // they burst.
-        local = ((big.burst - min(dist * 0.035, 0.3)) / 0.7).clamp(0.0, 1.0);
-        final lit = ((big.charge * 1.45 - dist * 0.06) / 0.7).clamp(0.0, 1.0);
-        // On a dark board the same light would dazzle.
-        final (gather, flash) = theme.dark ? (0.42, 0.58) : (0.62, 0.85);
-        glow = big.burst > 0 ? flash : gather * Curves.easeOut.transform(lit);
-      } else {
-        // The piece is home before its lines go.
-        final delay = 0.09 + min(dist * 0.04, 0.38);
-        local = ((t - delay) / 0.5).clamp(0.0, 1.0);
-        glow = local < 0.3 ? 0.25 + 0.55 * local / 0.3 : 0.8;
-      }
+    for (final MapEntry(key: pos, value: color) in clear.cells.entries) {
+      final dist =
+          (pos.row - clear.from.top).abs() + (pos.col - clear.from.left).abs();
+      // The piece is home before its lines go.
+      final delay = 0.09 + min(dist * 0.04, 0.38);
+      final local = ((clear.progress - delay) / 0.5).clamp(0.0, 1.0);
       if (local >= 1) continue;
-      final (swell, until, shrink) = big == null
-          ? (0.08, 0.3, Curves.easeInCubic)
-          : (0.14, 0.16, Curves.easeInQuad);
-      final scale = local < until
-          ? 1 + swell * sin(pi / 2 * local / until)
-          : (1 + swell) * (1 - shrink.transform((local - until) / (1 - until)));
-      var rect = cellRect(pos.row, pos.col);
-      if (landing.contains(pos)) rect = rect.shift(glide);
-      rect = Rect.fromCenter(
-        center: rect.center,
-        width: rect.width * scale,
-        height: rect.height * scale,
-      );
-      if (rect.width <= 0.5) continue;
-      // At rest the line is still one closed band.
-      final joins = local > 0
-          ? Joins.none
-          : Joins.at(
-              pos.row,
-              pos.col,
-              (r, c) => visuals.clearing.containsKey(Cell(r, c)),
-            );
-      BlockArt.draw(
+      final scale = local < 0.3
+          ? 1 + 0.08 * sin(pi / 2 * local / 0.3)
+          : 1.08 * (1 - Curves.easeInCubic.transform((local - 0.3) / 0.7));
+      final glow = local < 0.3 ? 0.25 + 0.55 * local / 0.3 : 0.8;
+      _paintLeaving(
         canvas,
-        rect,
-        theme.blocks[color],
-        dpr,
-        size: cell,
+        clear,
+        pos,
+        color,
+        place(pos),
+        cell,
+        closed: local == 0,
+        scale: scale,
         opacity: 1 - local * 0.4,
-        joins: joins,
-      );
-      canvas.drawRRect(
-        BlockArt.outline(rect, joins),
-        Paint()..color = Colors.white.withValues(alpha: glow * (1 - local)),
+        light: glow * (1 - local) / (1 - local * 0.4),
       );
     }
   }
 
-  /// Three or more lines at once send a ring of light over the whole board.
-  void _paintRipple(
+  /// Three or more lines: the light of the wave fills each block as it passes,
+  /// and the block melts away and upwards behind it. Every curve starts and
+  /// ends softly: nothing waits, swells or bursts.
+  void _paintWave(
     Canvas canvas,
-    BoardVisuals visuals,
-    Size size,
-    Rect Function(int, int) cellRect,
+    Clearing clear,
+    double cell,
+    Rect Function(Cell) place,
   ) {
-    final t = visuals.clearProgress;
-    if (t >= 1 || visuals.sweepRows.length + visuals.sweepCols.length < 3) {
-      return;
+    // On a dark board the same light would dazzle.
+    final glow = theme.dark ? 0.22 : 0.3;
+    for (final MapEntry(key: pos, value: color) in clear.cells.entries) {
+      final t = (clear.progress - clear.arrival(pos)) / Clearing.melt;
+      if (t >= 1) continue;
+      final gone = _ease((t - 0.15) / 0.85);
+      _paintLeaving(
+        canvas,
+        clear,
+        pos,
+        color,
+        place(pos).translate(0, -0.4 * cell * gone),
+        cell,
+        closed: gone == 0,
+        scale: 1 - 0.8 * gone,
+        opacity: 1 - _ease((t - 0.55) / 0.45),
+        light: glow * _ease(t / 0.35) * (1 - 0.6 * gone),
+      );
     }
-    final origin = visuals.clearOrigin ?? const Cell(0, 0);
-    final center = cellRect(origin.row, origin.col).center;
-    final radius = size.width * 1.35 * Curves.easeOutCubic.transform(t) + 1;
-    final light = Colors.white.withValues(alpha: 0.75 * (1 - t));
-    final none = Colors.white.withValues(alpha: 0);
-    final board = RRect.fromRectAndRadius(
-      Offset.zero & size,
-      Radius.circular(cornerRadius(size.width, this.board.size)),
+  }
+
+  static double _ease(double t) =>
+      Curves.easeInOutSine.transform(t.clamp(0.0, 1.0));
+
+  /// One block on its way out, with [light] on top.
+  void _paintLeaving(
+    Canvas canvas,
+    Clearing clear,
+    Cell pos,
+    int color,
+    Rect rect,
+    double cell, {
+    required bool closed,
+    required double scale,
+    required double opacity,
+    required double light,
+  }) {
+    final box = Rect.fromCenter(
+      center: rect.center,
+      width: rect.width * scale,
+      height: rect.height * scale,
     );
+    if (box.width <= 0.5) return;
+    // At rest the line is still one closed band.
+    final joins = closed
+        ? Joins.at(
+            pos.row,
+            pos.col,
+            (r, c) => clear.cells.containsKey(Cell(r, c)),
+          )
+        : Joins.none;
+    BlockArt.draw(
+      canvas,
+      box,
+      theme.blocks[color],
+      dpr,
+      size: cell,
+      opacity: opacity,
+      joins: joins,
+    );
+    if (light <= 0) return;
     canvas.drawRRect(
-      board,
+      BlockArt.outline(box, joins),
+      Paint()..color = Colors.white.withValues(alpha: light * opacity),
+    );
+  }
+
+  /// Light behind the board that swells with the wave and fades with it.
+  void _paintAura(Canvas canvas, Clearing clear, Size size, double cell) {
+    final strength = sin(pi * Curves.easeOutSine.transform(clear.progress));
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        (Offset.zero & size).inflate(cell * 0.1),
+        Radius.circular(cornerRadius(size.width, board.size)),
+      ),
+      Paint()
+        ..color = (theme.dark ? theme.action : theme.accent).withValues(
+          alpha: 0.5 * strength,
+        )
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, cell * 0.35),
+    );
+  }
+
+  /// The wave itself: a soft ring of light that runs over the whole board.
+  void _paintFront(
+    Canvas canvas,
+    Clearing clear,
+    Size size,
+    double cell,
+    double pad,
+  ) {
+    final fade = 1 - clear.reach / 10;
+    if (clear.reach <= 0 || fade <= 0) return;
+    final center = Offset(pad, pad) + clear.from.center * cell;
+    // The ring is 3 blocks wide, brightest where the blocks light up.
+    final radius =
+        cell * (clear.reach + clear.from.size.shortestSide / 2 + 1.2);
+    double stop(double blocks) => (1 - blocks * cell / radius).clamp(0.0, 1.0);
+    final light = Colors.white.withValues(
+      alpha: (theme.dark ? 0.32 : 0.6) * min(1, clear.reach) * fade,
+    );
+    final none = Colors.white.withValues(alpha: 0);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Offset.zero & size,
+        Radius.circular(cornerRadius(size.width, board.size)),
+      ),
       Paint()
         ..shader = RadialGradient(
-          colors: [none, none, light, none],
-          stops: const [0, 0.68, 0.88, 1],
+          colors: [none, light, none],
+          stops: [stop(3), stop(1.2), 1],
         ).createShader(Rect.fromCircle(center: center, radius: radius)),
     );
   }

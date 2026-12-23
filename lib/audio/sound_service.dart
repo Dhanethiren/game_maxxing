@@ -43,29 +43,16 @@ abstract class SoundService {
   /// A [perfect] clear plays its own sound instead of the multi-line one.
   void clear({required int lines, required int combo, bool perfect = false});
 
-  /// Three or more lines at once: the moment has its own drum, so the block
-  /// lands without the usual "tock" and the small sounds step back.
-  static bool isBig(int lines, {bool perfect = false}) =>
-      lines >= 3 && !perfect;
+  /// Three or more lines at once, or an emptied board: the big moments. They
+  /// go in one long wave of light and sound.
+  static bool isBig(int lines, {bool perfect = false}) => lines >= 3 || perfect;
 
-  /// When the second and biggest hit of a big clear sounds. The word, the
-  /// burst and the vibration land with it (checked against the files in
-  /// test/sound_mix_test.dart).
-  static Duration landing(int lines) =>
-      const Duration(milliseconds: 312) +
-      (lines > 3 ? const Duration(milliseconds: 78) : Duration.zero) +
-      beat * leadIns(lines);
-
-  /// Short hits just before that one, a [beat] apart: "da-DAA" for 4 lines
-  /// and one more for every further line.
-  static int leadIns(int lines) => lines.clamp(3, 6) - 3;
-  static const beat = Duration(milliseconds: 110);
-
-  /// When a clear has had its moment. What follows it (a new best score, a
-  /// finished goal or level) waits for this, so both can be heard.
+  /// When a clear has had its moment; the wave of a big one takes exactly this
+  /// long. What follows it (a new best score, a finished goal or level) waits
+  /// until then, so both can be heard.
   static Duration after(int lines, {bool perfect = false}) =>
       isBig(lines, perfect: perfect)
-      ? landing(lines) + const Duration(milliseconds: 700)
+      ? Duration(milliseconds: 900 + 80 * (lines.clamp(3, 6) - 3))
       : const Duration(milliseconds: 450);
 
   /// A gem collected by a clear: a small "ding" right behind it.
@@ -82,9 +69,9 @@ abstract class SoundService {
     return lines == 2 ? 0.85 : 1.0;
   }
 
-  /// The same for the whoosh: the big sounds bring their own.
-  static double sweepVolume(int lines, {bool perfect = false}) =>
-      isBig(lines, perfect: perfect) ? 0.5 : 1.0;
+  /// The whoosh of a clear. The sounds for three lines or more bring their own.
+  static bool hasSweep(int lines, {bool perfect = false}) =>
+      lines < 3 || perfect;
 
   /// The multi-line sound for [lines] cleared at once, or null for one line.
   static String? linesFile(int lines) =>
@@ -195,7 +182,7 @@ class AudioplayersSoundService extends SoundService {
       'clear_${combo.clamp(1, 8)}',
       SoundService.chimeVolume(lines, perfect: perfect),
     );
-    _play('sweep', SoundService.sweepVolume(lines, perfect: perfect));
+    if (SoundService.hasSweep(lines, perfect: perfect)) _play('sweep');
     final multi = SoundService.linesFile(lines);
     if (multi != null && !perfect) _play(multi);
   }

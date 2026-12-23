@@ -5,6 +5,7 @@
  *   flutter build web --release --no-web-resources-cdn
  *   node tool/store_shots.js            # every set (about 2 minutes)
  *   node tool/store_shots.js phone      # one set
+ *   node tool/store_shots.js all '^1_'  # only matching names, in every set
  *   node tool/store_shots.js check out/ # results, revive and pause screens,
  *                                       # themes, map, spin, small and wide
  *   node tool/store_shots.js check out/ '^t_|map'   # only matching names
@@ -113,7 +114,7 @@ const drop = (rows, cols, row, col, ms) => async (p) => {
   await p.clock.runFor(ms);
 };
 const STORE = [
-  { name: '1_clear', clock: true, data: { savedGame: THREE }, go: drop(3, 1, 5, 4, 500) },
+  { name: '1_clear', clock: true, data: { savedGame: THREE }, go: drop(3, 1, 5, 4, 400) },
   { name: '2_game', data: { savedGame: PLAY }, go: button(/Continue Classic/) },
   { name: '3_journey', data: {}, go: button(/Journey/) },
   { name: '4_ocean', data: { savedGame: OCEAN, theme: 'ocean' }, go: button(/Continue Classic/) },
@@ -181,8 +182,8 @@ function serve() {
   const browser = await chromium.launch();
   const jobs = which === 'check'
     ? CHECK.filter((s) => !only || new RegExp(only).test(s.name)).map((s) => ({ set: { w: 390, h: 760, dpr: 1 }, ...s, file: path.join(checkDir || 'build/shots', `${s.name}.png`) }))
-    : Object.entries(SETS).filter(([k]) => !which || k === which)
-        .flatMap(([, set]) => STORE.map((s) => ({ ...s, set, file: path.join(repo, set.dir, `${set.prefix}_${s.name}.png`) })));
+    : Object.entries(SETS).filter(([k]) => !which || which === 'all' || k === which)
+        .flatMap(([, set]) => STORE.filter((s) => !checkDir || new RegExp(checkDir).test(s.name)).map((s) => ({ ...s, set, file: path.join(repo, set.dir, `${set.prefix}_${s.name}.png`) })));
   let failed = 0;
   const work = async () => {
     for (let j = jobs.shift(); j; j = jobs.shift()) {

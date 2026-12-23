@@ -635,6 +635,76 @@ class HudPill extends StatelessWidget {
   }
 }
 
+/// A number that counts up to [value] and slows down softly at the end. The
+/// room for each digit follows in a glide: digits differ in width, so in plain
+/// text a "1" that comes and goes makes the whole number shake.
+class CountUp extends StatelessWidget {
+  const CountUp(
+    this.value, {
+    super.key,
+    required this.style,
+    this.from,
+    this.time = const Duration(milliseconds: 450),
+  });
+
+  final int value;
+  final TextStyle style;
+
+  /// Where the first count starts; otherwise [value] is just there.
+  final int? from;
+  final Duration time;
+
+  @override
+  Widget build(BuildContext context) {
+    final look = DefaultTextStyle.of(context).style.merge(style);
+    final widths = [
+      for (var digit = 0; digit < 10; digit++)
+        TextPainter.computeWidth(
+          text: TextSpan(text: '$digit', style: look),
+          textDirection: TextDirection.ltr,
+          textScaler: MediaQuery.textScalerOf(context),
+        ),
+    ];
+    int? places; // digits of the number shown first
+    return Semantics(
+      label: '$value',
+      excludeSemantics: true,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: from?.toDouble(), end: value.toDouble()),
+        duration: time,
+        curve: Curves.easeOutCubic,
+        builder: (context, v, _) {
+          final number = '${v.round()}';
+          places ??= number.length;
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            textDirection: TextDirection.ltr,
+            children: [
+              for (final (i, digit) in number.split('').indexed)
+                TweenAnimationBuilder<double>(
+                  key: ValueKey(number.length - i),
+                  tween: Tween(
+                    // A new digit in front makes its room as it comes.
+                    begin: number.length - i > places! ? 0 : null,
+                    end: widths[int.parse(digit)],
+                  ),
+                  duration: const Duration(milliseconds: 250),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, width, child) => Align(
+                    widthFactor: width / widths[int.parse(digit)],
+                    heightFactor: 1,
+                    child: child,
+                  ),
+                  child: Text(digit, style: style),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
 class CoinChip extends StatelessWidget {
   const CoinChip({super.key});
 
@@ -642,19 +712,15 @@ class CoinChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final s = uiScale(context);
-    return TweenAnimationBuilder<double>(
-      tween: Tween(end: app.profile.coins.toDouble()),
-      duration: const Duration(milliseconds: 600),
-      curve: Curves.easeOutCubic,
-      builder: (context, v, _) => HudPill(
-        icon: GameIcon.coin,
-        child: Text(
-          '${v.round()}',
-          style: TextStyle(
-            fontSize: 17 * s,
-            fontWeight: FontWeight.w700,
-            color: app.theme.text,
-          ),
+    return HudPill(
+      icon: GameIcon.coin,
+      child: CountUp(
+        app.profile.coins,
+        time: const Duration(milliseconds: 600),
+        style: TextStyle(
+          fontSize: 17 * s,
+          fontWeight: FontWeight.w700,
+          color: app.theme.text,
         ),
       ),
     );

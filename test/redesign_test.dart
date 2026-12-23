@@ -10,8 +10,10 @@ import 'package:blox/game/piece.dart';
 import 'package:blox/main.dart';
 import 'package:blox/ui/block_painter.dart';
 import 'package:blox/ui/board_painter.dart';
+import 'package:blox/ui/effects.dart';
 import 'package:blox/ui/game_theme.dart';
 import 'package:blox/ui/themes_screen.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -99,27 +101,53 @@ void main() {
       }
     });
 
-    test('the clear animation reuses the block images of the board', () {
-      final theme = GameTheme.all.first;
-      final board = Board();
-      void frame(double t) => BoardPainter(
-        board: board,
-        theme: theme,
-        dpr: 3,
-        visualsOf: () => BoardVisuals(
-          clearing: {for (var c = 0; c < 8; c++) Cell(3, c): c % 7},
-          clearOrigin: const Cell(3, 3),
-          clearProgress: t,
-          sweepRows: const [3],
-        ),
-      ).paint(Canvas(ui.PictureRecorder()), const Size.square(360));
-      frame(0);
-      final before = BlockArt.cached;
-      for (var i = 1; i <= 60; i++) {
-        frame(i / 61);
+    for (final wave in [false, true]) {
+      test('a clear reuses the block images of the board (wave: $wave)', () {
+        final theme = GameTheme.all.first;
+        final board = Board();
+        final clear = Clearing(
+          {for (var c = 0; c < 8; c++) Cell(3, c): c % 7},
+          from: const Rect.fromLTWH(3, 3, 1, 1),
+          wave: wave,
+          rows: const [3],
+        );
+        void frame(double t) => BoardPainter(
+          board: board,
+          theme: theme,
+          dpr: 3,
+          visualsOf: () => BoardVisuals(clears: [clear..progress = t]),
+        ).paint(Canvas(ui.PictureRecorder()), const Size.square(360));
+        frame(0);
+        final before = BlockArt.cached;
+        for (var i = 1; i <= 60; i++) {
+          frame(i / 61);
+        }
+        // At most one free-standing block for each colour, not one per frame.
+        expect(BlockArt.cached - before, lessThanOrEqualTo(7));
+      });
+    }
+
+    test('a wave reaches every cell in time, the nearest ones first', () {
+      // A 4 x 1 piece in the right-hand column clears four rows.
+      final clear = Clearing(
+        {
+          for (var r = 2; r < 6; r++)
+            for (var c = 0; c < 8; c++) Cell(r, c): 1,
+        },
+        from: const Rect.fromLTWH(7, 2, 1, 4),
+        wave: true,
+      );
+      for (var r = 2; r < 6; r++) {
+        for (var c = 0; c < 7; c++) {
+          expect(
+            clear.arrival(Cell(r, c)),
+            greaterThan(clear.arrival(Cell(r, c + 1))),
+          );
+        }
       }
-      // At most one free-standing block for each colour, not one per frame.
-      expect(BlockArt.cached - before, lessThanOrEqualTo(7));
+      final times = clear.cells.keys.map(clear.arrival);
+      expect(times.reduce(min), lessThan(0.06), reason: 'nothing waits');
+      expect(times.reduce(max) + Clearing.melt, lessThanOrEqualTo(1));
     });
   });
 
@@ -138,7 +166,7 @@ void main() {
       return g;
     }
 
-    BoardVisuals visuals(WidgetTester tester) =>
+    List<Clearing> clears(WidgetTester tester) =>
         (tester
                     .widget<CustomPaint>(
                       find.byWidgetPredicate(
@@ -147,7 +175,15 @@ void main() {
                     )
                     .painter!
                 as BoardPainter)
-            .visualsOf();
+            .visualsOf()
+            .clears
+            .toList();
+
+    List<String> words(WidgetTester tester) => tester
+        .widget<EffectsLayer>(find.byType(EffectsLayer))
+        .controller
+        .words
+        .toList();
 
     Future<void> wait(WidgetTester tester, Duration time) async {
       const frame = Duration(milliseconds: 10);
@@ -167,51 +203,74 @@ void main() {
     }
 
     for (final (lines, word) in [(3, 'Excellent!'), (4, 'Amazing!')]) {
-      testWidgets('$lines lines glow, then go on the second hit', (
+      testWidgets('$lines lines go in one wave that starts at once', (
         tester,
       ) async {
+        final felt = <String>[];
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          (call) async {
+            if (call.method == 'HapticFeedback.vibrate') {
+              felt.add('${call.arguments}');
+            }
+            return null;
+          },
+        );
         final g = await start(tester, lines);
+        final board = find.byWidgetPredicate(
+          (w) => w is CustomPaint && w.painter is BoardPainter,
+        );
+        final place = tester.getRect(board);
         g.place(0, 8 - lines, 4);
         await tester.pump();
-        const near = Duration(milliseconds: 40);
-        final landing = SoundService.landing(lines);
-        await wait(tester, landing - near);
-        expect(visuals(tester).big!.burst, 0, reason: 'still closed');
-        expect(visuals(tester).big!.charge, greaterThan(0.8));
-        expect(find.text(word), findsNothing);
+        final clear = clears(tester).single;
+        expect(clear.wave, isTrue);
+        expect(clear.cells, hasLength(lines * 8));
+        expect(words(tester), [word], reason: 'the word comes along');
 
-        await wait(tester, near * 2);
-        expect(visuals(tester).big!.burst, inExclusiveRange(0, 0.3));
-        expect(find.text(word), findsWidgets);
-        await wait(tester, const Duration(milliseconds: 420));
-        expect(visuals(tester).big!.burst, 1, reason: 'all gone');
+        // It moves on in every frame, and the board itself never does.
+        const frame = Duration(milliseconds: 16);
+        final time = SoundService.after(lines);
+        var before = 0.0;
+        for (var t = frame; t < time - frame; t += frame) {
+          await tester.pump(frame);
+          expect(clear.progress, greaterThan(before));
+          expect(clear.progress - before, lessThan(0.03));
+          before = clear.progress;
+          expect(tester.getRect(board), place);
+        }
+        await wait(tester, frame * 3);
+        expect(clears(tester), isEmpty, reason: 'all gone');
+        expect(felt, ['HapticFeedbackType.heavyImpact'], reason: 'felt once');
+        await wait(tester, const Duration(milliseconds: 700));
+        expect(words(tester), isEmpty);
         await tester.pumpWidget(const SizedBox());
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        );
       });
     }
 
-    testWidgets('a quick next move is never hidden by glowing lines', (
+    testWidgets('a quick next move is never hidden by lines that still go', (
       tester,
     ) async {
       final g = await start(tester, 4);
       g.place(0, 4, 4);
       await tester.pump();
       await wait(tester, const Duration(milliseconds: 200));
-      expect(visuals(tester).clearing, hasLength(32));
+      expect(clears(tester).single.cells, hasLength(32));
       g.place(1, 7, 0);
       await tester.pump(const Duration(milliseconds: 16));
-      expect(visuals(tester).clearing, hasLength(30));
-      expect(
-        visuals(tester).clearing.keys
-            .every((c) => g.board.isEmpty(c.row, c.col)),
-        isTrue,
-      );
-      expect(visuals(tester).big!.burst, 0, reason: 'the rest still glows');
+      final cells = clears(tester).single.cells;
+      expect(cells, hasLength(30));
+      expect(cells.keys.every((c) => g.board.isEmpty(c.row, c.col)), isTrue);
       await wait(tester, const Duration(seconds: 1));
-      expect(find.text('Amazing!'), findsWidgets);
+      expect(clears(tester), isEmpty);
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('a quick next clear takes the glowing lines with it', (
+    testWidgets('a quick next clear does not cut the first one short', (
       tester,
     ) async {
       final g = await start(tester, 4);
@@ -222,14 +281,21 @@ void main() {
       g.place(0, 4, 4);
       await tester.pump();
       await wait(tester, const Duration(milliseconds: 200));
+      final first = clears(tester).single;
+      final so = first.progress;
       g.place(1, 0, 0);
+      await tester.pump();
       await tester.pump(const Duration(milliseconds: 16));
-      expect(visuals(tester).clearing, hasLength(32 + 8));
-      expect(visuals(tester).big, isNull, reason: 'one line goes at once');
-      expect(find.text('Combo ×2'), findsWidgets);
-      // The older word comes too late and stays away.
-      await wait(tester, const Duration(milliseconds: 500));
-      expect(find.text('Amazing!'), findsNothing);
+      final [one, two] = clears(tester);
+      expect(one, same(first));
+      expect(one.progress, greaterThan(so), reason: 'it just goes on');
+      expect((two.wave, two.cells.length), (false, 8));
+      // The new words take the place of the old ones, softly.
+      expect(words(tester), ['Amazing!', 'Combo ×2']);
+      await wait(tester, const Duration(milliseconds: 200));
+      expect(words(tester), ['Combo ×2']);
+      await wait(tester, const Duration(seconds: 1));
+      expect(clears(tester), isEmpty);
       await tester.pumpWidget(const SizedBox());
     });
   });

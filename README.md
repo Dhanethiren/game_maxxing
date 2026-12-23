@@ -13,8 +13,9 @@ A calm, no-timer block puzzle made to help people unwind. Drag pieces onto an
 - **Satisfying moves**: plain, soft blocks that close up without a gap, a
   placed piece that glides home while light runs along its seams, a clear
   wave, haptics, and pentatonic chimes that climb with each combo. Three and
-  four lines at once are the big moments: they fill with light and burst on
-  the second hit of the sound, with a deep "breath" of the board.
+  four lines at once are the big moments: one long wave of light runs over the
+  board, the blocks float away behind it, and a run of bells opens into a wide
+  chord.
 - **Reasons to come back**:
   - a 7-day login streak,
   - a daily spin wheel,

@@ -51,8 +51,8 @@ loudness (`lib/audio/sound_service.dart`). 1.0 means the file plays as is.
 | 2 | `pickup.wav` | 0.05 s | **Your finger touches a piece in the tray** (start of a drag). Also the **tick each time a segment passes the pointer on the Daily Spin wheel**. | 0.5 |
 | 3 | `invalid.wav` | 0.14 s | **You release a piece over the board where it doesn't fit**, and it goes back to the tray. | 0.6 |
 | 4 | `clear_1.wav` … `clear_8.wav` | ~1.8 s | **One or more lines clear.** The number is the **combo level**: `clear_1` for a first clear, `clear_2` when you clear again within 3 moves, and so on up to `clear_8` (higher combos stay on 8). Each step is a 3-note chime one scale step higher, so the pitch climbs as the combo builds. Under bigger moments it steps back so the bigger sound leads: ×0.85 for 2 lines, ×0.25 for 3–4, ×0.2 for 5–6, ×0.6 for a perfect clear. | 1.0 |
-| 5 | `sweep.wav` | 1.0 s | **Every line clear**, together with `clear_N`. It's the soft "whoosh" that follows the band of light sweeping along the cleared row or column. Half as loud from 3 lines up. | 0.7 |
-| 6 | `lines_2.wav` … `lines_6.wav` | 1.6–3.5 s | **One block clears 2 or more lines at once**, on top of `clear_N` and `sweep`. The number is **how many lines**; 3 and 4 are the big jumps (see below), and 6 is the most one block can clear. From 3 lines up the block lands without its `place` tock: the drum in this sound takes over. Not played on a perfect clear, which has its own sound. | 0.85 |
+| 5 | `sweep.wav` | 1.0 s | **A clear of 1 or 2 lines, and a perfect clear**, together with `clear_N`. It's the soft "whoosh" that follows the band of light sweeping along the cleared row or column. Not from 3 lines up: those sounds bring their own breath of air. | 0.7 |
+| 6 | `lines_2.wav` … `lines_6.wav` | 1.8–3.0 s | **One block clears 2 or more lines at once**, on top of `clear_N`. The number is **how many lines**; 3 and 4 are the big steps (see below), and 6 is the most one block can clear. Not played on a perfect clear, which has its own sound. | 0.85 |
 | 7 | `perfect.wav` | 3.1 s | **The whole board is emptied** ("Perfect Clear!"), on top of the chime and sweep. Also **when a Journey level is completed**, a quarter of a second after the last clear has had its moment. | 1.0 |
 | 8 | `gameover.wav` | 2.6 s | **No more moves**: none of your pieces fit. It waits until a clear on that last move has had its moment, then plays as the board fades to grey and the "No more moves" banner appears. | 1.0 |
 | 9 | `revive.wav` | 1.6 s | **You revive after watching the ad**: the fullest rows clear and play resumes. | 1.0 |
@@ -64,42 +64,46 @@ loudness (`lib/audio/sound_service.dart`). 1.0 means the file plays as is.
 ### How a clear grows with the number of lines
 
 Three and four lines are the biggest clears most players will ever make, so
-they are the jackpot, not a step on the way to one. One and two lines stay
+they are the big moments, not a step on the way to one. One and two lines stay
 soft. After four the sound grows on in small, even steps.
+
+A big clear is **one flowing movement**: everything starts the moment the
+block lands, swells once and rings out. Version 2.2.0 had a second, harder hit
+half a second later, with a shake of the board. It was strong, but it felt
+jumpy.
 
 | Lines at once | What you hear | On screen and in the hand |
 |---|---|---|
-| 1 | chime (combo pitch) + whoosh | light runs along the line |
+| 1 | chime (combo pitch) + whoosh | light runs along the line; a medium buzz |
 | 2 | + two bright strikes and a rising sparkle (`lines_2`) | "Great!" |
-| **3** | **a drum hit, a run up the scale, and a second, harder hit on a wide chord** (`lines_3`) | a strong buzz with each hit; the lines fill with light, and on the second hit they burst: "Excellent!", a ring of light and a deep breath of the board |
-| **4** | **a faster run and a double hit: "da-DAA"** (`lines_4`) | the same, stronger: "Amazing!" |
-| 5 | one more lead-in hit: "da-da-DAA" (`lines_5`) | "Incredible!", one more buzz |
-| 6 | and one more: "da-da-da-DAA" (`lines_6`) | "Legendary!", one more buzz |
+| **3** | **a run of bells, like a hand over a harp, that opens into a wide, warm chord** (`lines_3`) | one strong buzz; a wave of light runs from the piece over the whole board, and the blocks shrink and float away as sparks behind it: "Excellent!" |
+| **4** | **the same, higher and with a second voice an octave above** (`lines_4`) | the same, bigger: "Amazing!" |
+| 5 | longer, with a third voice an octave below (`lines_5`) | "Incredible!" |
+| 6 | longer still, right up to the top (`lines_6`) | "Legendary!" |
 
-How strong that is on a phone's small speaker (energy of the whole moment,
-measured in `test/sound_mix_test.dart`):
+How strong that is on a phone's small speaker (energy of the whole moment, over
+all 8 combo chimes, measured in `test/sound_mix_test.dart`):
 
 | Lines at once | 1 | 2 | 3 | 4 | 5 | 6 |
 |---|---|---|---|---|---|---|
-| Up to version 2.1 | −16.9 dB | −17.1 | −19.0 | −17.7 | −17.1 | −14.8 |
-| **Now** | −16.9 dB | −17.1 | **−13.5** | **−11.8** | −11.3 | −10.6 |
+| Energy | −16.7 dB | −16.6 | **−14.6** | **−13.4** | −12.8 | −12.3 |
+| Step | | +0.1 | **+2.0** | **+1.2** | +0.6 | +0.5 |
+| The wave on screen takes | 0.75 s | 0.75 | 0.90 | 0.98 | 1.06 | 1.14 |
 
-So three lines now carry more than the old sound for six. The second hit
-lands 0.31 s after the block for 3 lines, and 0.50, 0.61 and 0.72 s for 4, 5
-and 6. `SoundService.landing` holds these times for the screen and the
-vibration, and a test checks them against the files.
+The same test makes sure that no second hit comes back: from its first moment
+to its last, the sound of a big clear never drops by more than 3 dB to rise
+again.
 
 ### Order of sounds in one big move (example)
 
 The player drops a piece that clears 3 lines while on a ×3 combo and collects
 a gem:
 
-1. `lines_3`, with `clear_3` (×0.25) and `sweep` (×0.5) under it: same moment
+1. `place` and `lines_3`, with `clear_3` (×0.25) under it: same moment
 2. `coin` for the gem (0.24 s later, ×0.55)
-3. the second hit inside `lines_3` (0.31 s): the word, the burst, the buzz
-4. everything that follows a clear waits until 1.0 s after the block landed (0.45 s for
-   1 or 2 lines): `levelup` for a new best score, `coin` for a finished goal,
-   `gameover` or a finished level
+3. everything that follows a clear waits until the wave is through, 0.9 s
+   after the block landed (0.45 s for 1 or 2 lines): `levelup` for a new best
+   score, `coin` for a finished goal, `gameover` or a finished level
 
 If the move emptied the board, `perfect` plays instead of `lines_3`.
 
@@ -120,11 +124,11 @@ overlap sounds consonant.
   pentatonic step per level, plus a quiet octave-down body note and reverb.
 - **sweep**: band-passed noise (450 to 2600 Hz) with a gentle swell.
 - **lines_2**: two bright strikes and a rising sparkle around C6.
-- **lines_3** to **lines_6**: a drum and chord squeezed into one hit, a run up
-  the scale (8 notes for 3 lines, 11 from 4 up) that grows into the landing,
-  a breath, then the second hit under a wide chord that rings on. From 4
-  lines up, short lead-in hits come right before the landing: one for each
-  line above 3.
+- **lines_3** to **lines_6**: one wave. A run up the scale from C4 (12, 13, 15
+  and 17 steps, 27 ms apart) that slows down a little towards the top. Its C, E
+  and G ring on and become the chord. Under it a warm low tone that opens
+  softly, a soft pad and a breath of air that swell with the run, and sparkle
+  that floats up at the end. No drum, and nothing is struck twice.
 - **perfect**: a 10-note run up the scale (45 ms apart) into a held
   4-note chord.
 - **gameover**: 3 descending low-passed bells, A, G then E. Calm, not sad.

@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_scope.dart';
+import '../game/game_state.dart';
 import '../l10n/l10n.dart';
 import 'block_painter.dart';
 import 'dialogs.dart';
@@ -50,10 +51,25 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _play({required bool resume}) async {
     final app = AppScope.read(context);
     if (!resume) {
-      // Giving up the saved game must not lose a best score made in it.
-      final score = app.profile.savedGame?['score'];
-      if (score is int) await app.profile.submitScore(score);
-      await app.profile.clearSavedGame();
+      final saved = GameState.fromJson(app.profile.savedGame);
+      if (saved != null) {
+        if (saved.movesMade >= GameState.worthKeepingMoves) {
+          final l = context.l10n;
+          final yes = await confirmDiscard(
+            context,
+            title: l.newGameTitle,
+            body: l.newGameBody,
+            action: l.newClassicGame,
+          );
+          if (!yes) return;
+        }
+        await app.profile.bankAbandonedGame(
+          score: saved.score,
+          lines: saved.linesClearedTotal,
+        );
+      } else {
+        await app.profile.clearSavedGame();
+      }
     }
     if (!mounted) return;
     await Navigator.of(context).push(

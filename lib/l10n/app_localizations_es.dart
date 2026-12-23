@@ -83,6 +83,22 @@ class L10nEs extends L10n {
   String get restart => 'Reiniciar';
 
   @override
+  String get cancel => 'Cancelar';
+
+  @override
+  String get newGameTitle => '¿Empezar otra partida?';
+
+  @override
+  String get newGameBody =>
+      'Esta partida termina aquí. Conservas tu récord y las monedas ganadas.';
+
+  @override
+  String get restartLevelTitle => '¿Reiniciar el nivel?';
+
+  @override
+  String get restartLevelBody => 'Perderás tu progreso en este nivel.';
+
+  @override
   String get sound => 'Sonido';
 
   @override

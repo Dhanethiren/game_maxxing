@@ -11,6 +11,7 @@ import 'package:calm_grid/l10n/l10n.dart';
 import 'package:calm_grid/main.dart';
 import 'package:calm_grid/services/achievements.dart';
 import 'package:calm_grid/services/progression.dart';
+import 'package:calm_grid/ui/dialogs.dart';
 import 'package:calm_grid/ui/game_screen.dart';
 import 'package:calm_grid/ui/game_theme.dart';
 import 'package:calm_grid/ui/widgets.dart';
@@ -152,7 +153,7 @@ void main() {
       setScreen(tester, const Size(320, 568));
       useLocale(tester, locale);
       final l = lookupL10n(locale);
-      final services = makeServices();
+      final services = makeServices(stored: {'bestScore': 12345});
       final game = GameState(random: Random(1));
       await tester.pumpWidget(
         AppScope(
@@ -173,7 +174,23 @@ void main() {
       await tester.tap(find.text(l.noThanks));
       await tester.pumpAndSettle();
       expect(find.text(l.tryAgain), findsOneWidget);
-      expect(find.textContaining(l.summaryBest(game.score)), findsOneWidget);
+      expect(find.textContaining(l.summaryBest(12345)), findsOneWidget);
+      // The questions asked before a game is thrown away fit too.
+      for (final (title, body, action) in [
+        (l.newGameTitle, l.newGameBody, l.newClassicGame),
+        (l.restartLevelTitle, l.restartLevelBody, l.restart),
+      ]) {
+        confirmDiscard(
+          tester.element(find.byType(GameScreen)),
+          title: title,
+          body: body,
+          action: action,
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(title), findsOneWidget);
+        await tester.tap(find.text(l.cancel));
+        await tester.pumpAndSettle();
+      }
       expect(services.offers.ads, isA<SimulatedAdService>());
     });
   }

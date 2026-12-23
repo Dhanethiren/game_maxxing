@@ -83,6 +83,23 @@ class L10nFr extends L10n {
   String get restart => 'Recommencer';
 
   @override
+  String get cancel => 'Annuler';
+
+  @override
+  String get newGameTitle => 'Commencer une nouvelle partie ?';
+
+  @override
+  String get newGameBody =>
+      'Cette partie s\'arrête ici. Vous gardez votre record et les pièces gagnées.';
+
+  @override
+  String get restartLevelTitle => 'Recommencer ce niveau ?';
+
+  @override
+  String get restartLevelBody =>
+      'Votre progression dans ce niveau sera perdue.';
+
+  @override
   String get sound => 'Son';
 
   @override

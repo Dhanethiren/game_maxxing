@@ -24,6 +24,11 @@ class Progression {
   static int coinsForGame(int score, int lines) =>
       max(1, score ~/ 25 + lines ~/ 2);
 
+  /// Coins for a game given up part-way. No minimum, so restarting over and
+  /// over earns nothing.
+  static int coinsForAbandoned(int score, int lines) =>
+      score ~/ 25 + lines ~/ 2;
+
   /// Coins for completing Journey level [level] with [stars], the first time.
   /// A win streak (consecutive levels won without failing) adds up to +100%.
   static int levelCoins(int level, int stars, int winStreak) {

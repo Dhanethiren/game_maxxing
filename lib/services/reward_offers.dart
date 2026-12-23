@@ -58,7 +58,7 @@ class RewardOffers {
   /// * bit 1: high stakes, i.e. this run is at 60%+ of the best score;
   /// * bit 2: fresh, i.e. no rewarded ad in the last 10 minutes.
   int moodFor(GameState? game, {DateTime? now}) {
-    final best = profile.bestScore;
+    final best = game?.bestBefore ?? profile.bestScore;
     final high = game != null && best > 0 && game.score >= best * 0.6;
     final last = profile.lastAdAt;
     final fresh =

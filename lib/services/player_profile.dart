@@ -22,15 +22,27 @@ class _PrefsStore implements KeyValueStore {
   Object? get(String key) => _p.get(key);
 
   @override
-  Future<void> set(String key, Object value) => switch (value) {
-    int v => _p.setInt(key, v),
-    bool v => _p.setBool(key, v),
-    String v => _p.setString(key, v),
-    _ => throw ArgumentError('Unsupported type for $key'),
-  };
+  Future<void> set(String key, Object value) => _safely(
+    () => switch (value) {
+      int v => _p.setInt(key, v),
+      bool v => _p.setBool(key, v),
+      String v => _p.setString(key, v),
+      _ => throw ArgumentError('Unsupported type for $key'),
+    },
+  );
 
   @override
-  Future<void> remove(String key) => _p.remove(key);
+  Future<void> remove(String key) => _safely(() => _p.remove(key));
+
+  /// A failed write (e.g. the phone's storage is full) must not freeze the
+  /// game: the value stays in memory and the next write tries again.
+  static Future<void> _safely(Future<bool> Function() write) async {
+    try {
+      await write();
+    } catch (e) {
+      debugPrint('Could not save: $e');
+    }
+  }
 }
 
 /// Fallback when device storage is unavailable (and for tests): works, but
@@ -104,6 +116,16 @@ class PlayerProfile extends ChangeNotifier {
     if (score <= bestScore) return false;
     await _set('bestScore', score);
     return true;
+  }
+
+  /// Ends a Classic game the player gives up (Restart, or New game over a
+  /// saved one). Nothing earned is lost: best score, coins and XP are kept.
+  Future<void> bankAbandonedGame({required int score, int lines = 0}) async {
+    await submitScore(score);
+    await clearSavedGame();
+    final coins = Progression.coinsForAbandoned(score, lines);
+    if (coins > 0) await addCoins(coins);
+    if (score > 0) await addXp(score);
   }
 
   Future<void> onGameStarted() async => gamesThisSession++;
@@ -282,8 +304,9 @@ class PlayerProfile extends ChangeNotifier {
   /// more engagement in Electronic Arts games, Xue et al., WWW 2017).
   int get assistLevel => min(poorGames ~/ 2, 2);
 
-  Future<void> recordClassicResult(int score) async {
-    final best = bestScore;
+  /// [best] is the best score before this game (default: the stored one).
+  Future<void> recordClassicResult(int score, {int? best}) async {
+    best ??= bestScore;
     final poor = best >= 200 && score < best * 0.5;
     await _set('poorGames', poor ? poorGames + 1 : 0);
   }
@@ -395,8 +418,19 @@ class PlayerProfile extends ChangeNotifier {
   }
 
   // -------------------------------------------------------------- saved game
-  Map<String, dynamic>? get savedGame {
-    final s = _str('savedGame');
+  Map<String, dynamic>? get savedGame => _json('savedGame');
+
+  /// Journey level [n] as it was left unfinished, if it was. Kept per level,
+  /// so replaying an old level can't erase progress on the newest one.
+  Map<String, dynamic>? savedLevel(int n) => _json('savedLevel$n');
+
+  Future<void> saveLevel(int n, Map<String, dynamic> json) =>
+      _store.set('savedLevel$n', jsonEncode(json));
+
+  Future<void> clearSavedLevel(int n) => _store.remove('savedLevel$n');
+
+  Map<String, dynamic>? _json(String key) {
+    final s = _str(key);
     if (s == null) return null;
     try {
       return jsonDecode(s) as Map<String, dynamic>;

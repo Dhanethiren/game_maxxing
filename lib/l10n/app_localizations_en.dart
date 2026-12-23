@@ -82,6 +82,22 @@ class L10nEn extends L10n {
   String get restart => 'Restart';
 
   @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get newGameTitle => 'Start a new game?';
+
+  @override
+  String get newGameBody =>
+      'This game ends here. You keep your best score and the coins you earned.';
+
+  @override
+  String get restartLevelTitle => 'Restart this level?';
+
+  @override
+  String get restartLevelBody => 'Your progress on this level will be lost.';
+
+  @override
   String get sound => 'Sound';
 
   @override

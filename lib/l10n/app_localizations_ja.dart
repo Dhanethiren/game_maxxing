@@ -80,6 +80,21 @@ class L10nJa extends L10n {
   String get restart => 'やり直す';
 
   @override
+  String get cancel => 'キャンセル';
+
+  @override
+  String get newGameTitle => '新しいゲームを始めますか？';
+
+  @override
+  String get newGameBody => 'このゲームはここで終わります。ベストスコアと獲得コインはそのまま残ります。';
+
+  @override
+  String get restartLevelTitle => 'このレベルをやり直しますか？';
+
+  @override
+  String get restartLevelBody => 'このレベルの進行状況は失われます。';
+
+  @override
   String get sound => '効果音';
 
   @override

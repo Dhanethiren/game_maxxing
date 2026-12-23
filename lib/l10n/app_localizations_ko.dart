@@ -80,6 +80,21 @@ class L10nKo extends L10n {
   String get restart => '다시 시작';
 
   @override
+  String get cancel => '취소';
+
+  @override
+  String get newGameTitle => '새 게임을 시작할까요?';
+
+  @override
+  String get newGameBody => '이 게임은 여기서 끝나요. 최고 점수와 얻은 코인은 그대로 유지돼요.';
+
+  @override
+  String get restartLevelTitle => '이 레벨을 다시 시작할까요?';
+
+  @override
+  String get restartLevelBody => '이 레벨의 진행 상황이 사라져요.';
+
+  @override
   String get sound => '효과음';
 
   @override

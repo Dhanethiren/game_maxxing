@@ -83,6 +83,22 @@ class L10nTr extends L10n {
   String get restart => 'Yeniden başla';
 
   @override
+  String get cancel => 'İptal';
+
+  @override
+  String get newGameTitle => 'Yeni oyun başlatılsın mı?';
+
+  @override
+  String get newGameBody =>
+      'Bu oyun burada biter. Rekorun ve kazandığın altınlar sende kalır.';
+
+  @override
+  String get restartLevelTitle => 'Seviye yeniden başlatılsın mı?';
+
+  @override
+  String get restartLevelBody => 'Bu seviyedeki ilerlemen kaybolacak.';
+
+  @override
   String get sound => 'Ses';
 
   @override

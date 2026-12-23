@@ -244,6 +244,36 @@ abstract class L10n {
   /// **'Restart'**
   String get restart;
 
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @newGameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a new game?'**
+  String get newGameTitle;
+
+  /// No description provided for @newGameBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This game ends here. You keep your best score and the coins you earned.'**
+  String get newGameBody;
+
+  /// No description provided for @restartLevelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart this level?'**
+  String get restartLevelTitle;
+
+  /// No description provided for @restartLevelBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your progress on this level will be lost.'**
+  String get restartLevelBody;
+
   /// No description provided for @sound.
   ///
   /// In en, this message translates to:

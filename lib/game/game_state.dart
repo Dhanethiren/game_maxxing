@@ -112,6 +112,10 @@ class GameState extends ChangeNotifier {
 
   static const int perfectClearBonus = 300;
 
+  /// From this many moves a game is worth a "are you sure?" before it is
+  /// thrown away by Restart or New game.
+  static const int worthKeepingMoves = 5;
+
   final Random _random;
   final int boardSize;
   late final PieceGenerator _generator;
@@ -134,6 +138,11 @@ class GameState extends ChangeNotifier {
   /// PlayerProfile.assistLevel). It changes the odds only: the dealer never
   /// chooses a hand to make the player lose, at any level.
   int assist = 0;
+
+  /// The player's best score when this game began (Classic). The stored best
+  /// follows the score live, so this is what "new best" is measured against.
+  /// Null until the game screen sets it.
+  int? bestBefore;
   int _movesSinceClear = 0;
   int _eventId = 0;
 
@@ -143,6 +152,9 @@ class GameState extends ChangeNotifier {
   PlaceEvent? lastEvent;
 
   bool get canRevive => isGameOver && revivesUsed < maxRevivesPerGame;
+
+  /// Placements left to clear a line before the combo runs out (0 = none).
+  int get comboMovesLeft => combo > 0 ? comboGraceMoves - _movesSinceClear : 0;
 
   Duration get elapsed =>
       _elapsedBefore + DateTime.now().difference(_segmentStart);
@@ -161,6 +173,7 @@ class GameState extends ChangeNotifier {
     movesMade = 0;
     perfectClears = 0;
     revivesUsed = 0;
+    bestBefore = null;
     isGameOver = false;
     _movesSinceClear = 0;
     _elapsedBefore = Duration.zero;
@@ -309,6 +322,14 @@ class GameState extends ChangeNotifier {
     'revives': revivesUsed,
     'sinceClear': _movesSinceClear,
     'elapsedMs': elapsed.inMilliseconds,
+    if (bestBefore != null) 'bestBefore': bestBefore,
+    if (level != null) ...{
+      'level': level!.number,
+      'gems': [
+        for (final g in gems) [g.row, g.col],
+      ],
+      'gemsCollected': gemsCollected,
+    },
   };
 
   /// Restores a saved game. Returns null if the data is missing or invalid.
@@ -316,7 +337,22 @@ class GameState extends ChangeNotifier {
     if (json == null || json['v'] != 1) return null;
     try {
       final size = json['size'] as int;
-      final g = GameState(random: random, boardSize: size);
+      final number = json['level'] as int?;
+      final g = GameState(
+        random: random,
+        boardSize: size,
+        level: number == null ? null : LevelSpec.generate(number),
+      );
+      if (number != null) {
+        g.gems
+          ..clear()
+          ..addAll([
+            for (final c in json['gems'] as List)
+              Cell((c as List)[0] as int, c[1] as int),
+          ]);
+        g.gemsCollected = json['gemsCollected'] as int;
+      }
+      g.bestBefore = json['bestBefore'] as int?;
       final cells = [for (final v in json['board'] as List) v as int?];
       if (cells.length != size * size) return null;
       for (var i = 0; i < cells.length; i++) {

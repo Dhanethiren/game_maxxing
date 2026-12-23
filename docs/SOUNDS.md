@@ -142,3 +142,9 @@ keep these rules so they drop straight into the game:
 6. **The music must loop**: the end must flow into the start with no click
    or gap.
 7. Note that re-running `tool/sound/render.js` overwrites hand-edited files.
+
+## Added in 1.9.0
+
+`levelup` also plays once when a Classic score passes the player's old best
+(0.42 s after the landing sound, so both can be heard), and 0.9 s after the
+result panel opens when the game ended with a new best.

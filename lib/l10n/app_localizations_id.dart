@@ -83,6 +83,22 @@ class L10nId extends L10n {
   String get restart => 'Mulai ulang';
 
   @override
+  String get cancel => 'Batal';
+
+  @override
+  String get newGameTitle => 'Mulai permainan baru?';
+
+  @override
+  String get newGameBody =>
+      'Permainan ini berakhir di sini. Rekor dan koinmu tetap tersimpan.';
+
+  @override
+  String get restartLevelTitle => 'Ulangi level ini?';
+
+  @override
+  String get restartLevelBody => 'Kemajuanmu di level ini akan hilang.';
+
+  @override
   String get sound => 'Suara';
 
   @override

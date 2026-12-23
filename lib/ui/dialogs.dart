@@ -109,12 +109,15 @@ Future<bool> showReviveOffer(
   final (title, body) = switch (variant) {
     OfferVariant.quick => (l.reviveQuickTitle, l.reviveQuickBody),
     OfferVariant.progress =>
-      bestScore > 0 && score < bestScore
+      score >= bestScore && score > 0
+          ? (l.reviveGreatTitle, l.reviveGreatBody(score))
+          // "So close!" must be true: only near the best, never "100%".
+          : score >= bestScore * 0.6 && score > 0
           ? (
               l.reviveCloseTitle,
-              l.reviveCloseBody((score * 100 / bestScore).round(), bestScore),
+              l.reviveCloseBody(score * 100 ~/ bestScore, bestScore),
             )
-          : (l.reviveGreatTitle, l.reviveGreatBody(score)),
+          : (l.reviveQuickTitle, l.reviveQuickBody),
     OfferVariant.calm => (l.reviveCalmTitle, l.reviveCalmBody),
   };
   final result = await _softDialog<bool>(
@@ -187,6 +190,38 @@ Future<PauseChoice> showPauseMenu(BuildContext context) async {
     ),
   );
   return choice ?? PauseChoice.resume;
+}
+
+/// Asks before a game in progress is thrown away. True = go ahead.
+Future<bool> confirmDiscard(
+  BuildContext context, {
+  required String title,
+  required String body,
+  required String action,
+}) async {
+  final yes = await _softDialog<bool>(
+    context,
+    (context) => _DialogCard(
+      children: [
+        _title(context, title),
+        const SizedBox(height: 10),
+        _body(context, body),
+        const SizedBox(height: 20),
+        SoftButton(
+          label: action,
+          icon: Icons.refresh_rounded,
+          onPressed: () => Navigator.pop(context, true),
+        ),
+        const SizedBox(height: 10),
+        SoftButton(
+          label: context.l10n.cancel,
+          outlined: true,
+          onPressed: () => Navigator.pop(context, false),
+        ),
+      ],
+    ),
+  );
+  return yes ?? false;
 }
 
 // ----------------------------------------------------------------- settings

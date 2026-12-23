@@ -83,6 +83,22 @@ class L10nIt extends L10n {
   String get restart => 'Ricomincia';
 
   @override
+  String get cancel => 'Annulla';
+
+  @override
+  String get newGameTitle => 'Iniziare una nuova partita?';
+
+  @override
+  String get newGameBody =>
+      'Questa partita finisce qui. Conservi il tuo record e le monete guadagnate.';
+
+  @override
+  String get restartLevelTitle => 'Ricominciare il livello?';
+
+  @override
+  String get restartLevelBody => 'Perderai i progressi in questo livello.';
+
+  @override
   String get sound => 'Suono';
 
   @override

@@ -83,6 +83,22 @@ class L10nRu extends L10n {
   String get restart => 'Заново';
 
   @override
+  String get cancel => 'Отмена';
+
+  @override
+  String get newGameTitle => 'Начать новую игру?';
+
+  @override
+  String get newGameBody =>
+      'Эта игра закончится. Рекорд и заработанные монеты сохранятся.';
+
+  @override
+  String get restartLevelTitle => 'Начать уровень заново?';
+
+  @override
+  String get restartLevelBody => 'Прогресс на этом уровне будет потерян.';
+
+  @override
   String get sound => 'Звук';
 
   @override

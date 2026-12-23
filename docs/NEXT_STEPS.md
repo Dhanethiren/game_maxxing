@@ -1,6 +1,6 @@
 # Paused work (resume when the owner says so)
 
-Status on 2026-12-23: nothing paused. v1.8.0 (final polish) is done; what is left needs the owner's accounts, see `docs/LAUNCH_STEPS.md`. History: on 2026-12-11, Bug review fixes are done and pushed (commit d2d5a2a).
+Status on 2026-12-23: nothing paused. v1.9.0 (scores, new game, restart and saving) is done; what is left needs the owner's accounts, see `docs/LAUNCH_STEPS.md`. History: on 2026-12-11, Bug review fixes are done and pushed (commit d2d5a2a).
 Still to do, in this order:
 
 1. **DONE (2026-12-20):** on real effect sizes from 22,086 Upworthy tests the

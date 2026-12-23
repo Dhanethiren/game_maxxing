@@ -29,6 +29,11 @@
   "paused": "Paused",
   "resume": "Resume",
   "restart": "Restart",
+  "cancel": "Cancel",
+  "newGameTitle": "Start a new game?",
+  "newGameBody": "This game ends here. You keep your best score and the coins you earned.",
+  "restartLevelTitle": "Restart this level?",
+  "restartLevelBody": "Your progress on this level will be lost.",
 
   "sound": "Sound",
   "music": "Music",

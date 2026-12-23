@@ -1,6 +1,6 @@
 {
   "@@locale": "ko",
-  "appTitle": "Block Cubs",
+  "appTitle": "Block Royale",
   "close": "닫기",
   "back": "뒤로",
   "ok": "확인",
@@ -31,7 +31,7 @@
   "music": "음악",
   "vibrate": "진동",
   "privacyOptions": "개인정보 옵션",
-  "rateGame": "Block Cubs 평가하기",
+  "rateGame": "Block Royale 평가하기",
   "dayStreak": "{days}일 연속",
   "rewardCollected": "오늘의 보상을 받았어요. 내일 다시 오면 {day}일차 보상을 받을 수 있어요.",
   "dailyReward": "일일 보상",
@@ -142,6 +142,6 @@
   "achGems50Desc": "보석 총 50개 모으기",
   "achStreak7": "매일의 습관",
   "achStreak7Desc": "7일 연속 접속",
-  "couldNotStart": "Block Cubs를 시작할 수 없어요:",
+  "couldNotStart": "Block Royale을 시작할 수 없어요:",
   "somethingWrong": "문제가 발생했어요 (개발자에게 보낼 스크린샷을 찍어 주세요)"
 }

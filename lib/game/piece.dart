@@ -34,7 +34,7 @@ class Piece {
   int get cols => cells.map((c) => c.col).reduce(max) + 1;
   int get size => cells.length;
 
-  /// The cell that carries the cub's face: the most central one with nothing
+  /// The cell that carries the face: the most central one with nothing
   /// above it, so its ears always have room.
   Cell get faceCell {
     final midR = (rows - 1) / 2, midC = (cols - 1) / 2;

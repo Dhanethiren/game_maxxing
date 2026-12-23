@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Draws the Block Cubs app icon and store graphics from tool/icon/cub.js.
+ * Draws the app icon and store graphics from tool/icon/block.js.
  *
  *   node tool/generate_icons.js      (needs Playwright with Chromium)
  *
@@ -12,41 +12,41 @@
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
-const { cub, rays, mono } = require('./icon/cub.js');
+const { block, mono } = require('./icon/block.js');
 
 const root = path.join(__dirname, '..');
 const RES = path.join(root, 'android/app/src/main/res');
 const IOS = path.join(root, 'ios/Runner/Assets.xcassets/AppIcon.appiconset');
 const HERO = '#ffa51f', PINK = '#ff5f9e', TEAL = '#25c9b4';
 
-// All icon art is drawn on a 512 x 512 canvas.
-const sky = `<defs><radialGradient id="sky" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#c39cff"/><stop offset=".6" stop-color="#7c46ea"/><stop offset="1" stop-color="#4a1fb0"/></radialGradient></defs>
-  <rect width="512" height="512" fill="url(#sky)"/>${rays(256, 250, 440, 16, '#fff', 0.12)}`;
-const side = (x, y, s) =>
-  cub(x, y, s, PINK, { face: 'none', ears: false }) + cub(512 - x - s, y, s, TEAL, { face: 'none', ears: false });
-const icon = sky + side(-92, 348, 220) + cub(84, 106, 344, HERO);
+// All icon art is drawn on a 512 x 512 canvas: the mascot, with two friends
+// that look at it from behind.
+const sky = `<defs><linearGradient id="sky" x1=".1" y1="0" x2=".9" y2="1"><stop offset="0" stop-color="#a672ff"/><stop offset=".55" stop-color="#7a3df0"/><stop offset="1" stop-color="#4b1fc4"/></linearGradient>
+  <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd9ff" stop-opacity=".6"/><stop offset="1" stop-color="#ffd9ff" stop-opacity="0"/></radialGradient></defs>
+  <rect width="512" height="512" fill="url(#sky)"/><circle cx="256" cy="250" r="290" fill="url(#glow)"/>`;
+const shadow = (x, y, w) => `<ellipse cx="${x}" cy="${y}" rx="${w}" ry="${w * 0.12}" fill="#2a0a80" opacity=".35"/>`;
+const friends = (x, y, s) =>
+  block(x, y, s, PINK, { face: 'smile', gaze: [1, 0.1], tilt: -10 }) + block(512 - x - s, y, s, TEAL, { face: 'grin', gaze: [-1, 0.1], tilt: 10 });
+const icon = sky + friends(-46, 70, 206) + shadow(256, 456, 170) + block(98, 128, 316, HERO, { gaze: [0, -0.15] });
 // Adaptive layers: launchers show the middle 72 of 108 units and may cut that
-// to a circle, so the cub fits the central 66.
-const layerBack = sky + side(14, 350, 150);
-const layerFront = cub(136, 144, 240, HERO);
-const layerMono = mono(146, 154, 220);
+// to a circle, so the mascot fits the central 66.
+const layerBack = sky + friends(70, 118, 138);
+const layerFront = shadow(256, 374, 118) + block(147, 150, 218, HERO, { gaze: [0, -0.15] });
+const layerMono = mono(148, 150, 216);
 
 const font = fs.readFileSync(path.join(root, 'assets/fonts/Fredoka-Bold.ttf')).toString('base64');
 const cloud = (x, y, s, o = 0.9) => `<g transform="translate(${x} ${y}) scale(${s})" fill="#fff" opacity="${o}"><path d="M-84 30a15 15 0 0 1 0 -30a24 24 0 0 1 28 -18a34 34 0 0 1 52 -10a40 40 0 0 1 60 14a27 27 0 0 1 28 14a15 15 0 0 1 0 30z"/></g>`;
-const letters = [...'Block Cubs'].map((ch, i) => {
-  const xs = [0, 66, 98, 163, 219, 283, 318, 393, 458, 524];
-  const k = i - 4.5;
-  const a = `transform="translate(${xs[i]} ${k * k * 1.4 - (i % 2 ? -3 : 3)}) rotate(${k * 1.4 + (i % 2 ? 1.6 : -1.6)})"`;
-  return { ch, a, fill: i > 5 ? '#ffd23c' : '#fff' };
-});
-const word = (attrs) => letters.map(({ ch, a, fill }) => `<text ${a} ${attrs || `fill="${fill}"`}>${ch}</text>`).join('');
+const word = (extra = '') => {
+  const line = (dx, y, size, text, fill) => `<text x="${dx}" y="${y}" font-size="${size}" ${extra || `fill="${fill}"`}>${text}</text>`;
+  return line(0, 0, 150, 'Bl', '#fff') + line(265, 0, 150, 'ck', '#fff') + line(4, 142, 158, 'Royale', '#ffd23c');
+};
 const feature = `<defs><linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f63f0"/><stop offset=".62" stop-color="#c9a2ff"/><stop offset="1" stop-color="#ffd3ea"/></linearGradient></defs>
-  <style>@font-face{font-family:F;src:url(data:font/ttf;base64,${font})}text{font:700 118px F}</style>
-  <rect width="1024" height="500" fill="url(#f)"/>${rays(512, 300, 800, 22, '#fff', 0.13)}
-  ${cloud(120, 90, 1)}${cloud(915, 120, 0.9)}${cloud(40, 330, 0.8, 0.6)}${cloud(1000, 330, 0.8, 0.6)}
+  <style>@font-face{font-family:F;src:url(data:font/ttf;base64,${font})}text{font-family:F;font-weight:700}</style>
+  <rect width="1024" height="500" fill="url(#f)"/>
+  ${cloud(120, 90, 1)}${cloud(915, 100, 0.9)}${cloud(470, 60, 0.6, 0.6)}
   ${[60, 210, 360, 520, 680, 830, 980].map((x, i) => cloud(x, 480 - (i % 2) * 10, 1.5)).join('')}
-  ${cub(238, 290, 136, PINK)}${cub(652, 290, 136, TEAL, { face: 'sleep' })}${cub(402, 226, 220, HERO)}
-  <g transform="translate(212 168)" stroke-linejoin="round">${`<g transform="translate(0 9)">${word('fill="#2b1a5c" stroke="#2b1a5c" stroke-width="20"')}</g>`}${word('fill="#2b1a5c" stroke="#2b1a5c" stroke-width="20"')}${word()}</g>`;
+  ${block(574, 296, 140, TEAL, { face: 'grin', gaze: [1, -0.3], tilt: -6 })}${block(872, 296, 140, PINK, { face: 'smile', gaze: [-1, -0.3], tilt: 6 })}${block(676, 206, 218, HERO)}
+  <g transform="translate(62 238)" stroke-linejoin="round"><g transform="translate(0 9)">${word('fill="#2b1a5c" stroke="#2b1a5c" stroke-width="20"')}</g>${word('fill="#2b1a5c" stroke="#2b1a5c" stroke-width="20"')}${word()}${block(152, -102, 104, PINK, { face: 'smile' })}</g>`;
 
 (async () => {
   const browser = await chromium.launch();

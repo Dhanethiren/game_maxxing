@@ -1,4 +1,4 @@
-# Block Cubs
+# Block Royale
 
 A calm, no-timer block puzzle made to help people unwind. Drag pieces onto an
 8×8 grid and fill rows or columns to clear them.
@@ -39,6 +39,11 @@ Japanese and Korean. To change a text, edit `lib/l10n/app_en.arb` and the
 same key in the other `app_<language>.arb` files; `flutter pub get`
 regenerates the code. `flutter test` checks that every language has every
 text and that every screen fits on a small phone in every language.
+
+## Seasonal versions
+
+The complete bear-cub version (Block Cubs 2.0.0) is parked on the branch
+`seasonal/block-cubs`; its `SEASONAL.md` says how to bring it back as an update.
 
 ## Project layout
 
@@ -128,7 +133,7 @@ python3 tool/preflight.py
    * Create a GDPR consent message in AdMob → *Privacy & messaging*. The code
      already shows it.
    * Never tap your own live ads. Add your phone as a test device.
-2. **Package name:** `com.gamemaxxing.block_cubs` (in
+2. **Package name:** `com.gamemaxxing.blocks` (in
    `android/app/build.gradle.kts`). It can't be changed after the first upload,
    so change it now if you want a different one.
 3. **Upload key:** create it once and keep it safe. If you lose it, you can't

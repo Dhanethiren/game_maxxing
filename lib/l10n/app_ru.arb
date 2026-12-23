@@ -1,6 +1,6 @@
 {
   "@@locale": "ru",
-  "appTitle": "Block Cubs",
+  "appTitle": "Block Royale",
   "close": "Закрыть",
   "back": "Назад",
   "ok": "ОК",
@@ -31,7 +31,7 @@
   "music": "Музыка",
   "vibrate": "Вибрация",
   "privacyOptions": "Настройки конфиденциальности",
-  "rateGame": "Оценить Block Cubs",
+  "rateGame": "Оценить Block Royale",
   "dayStreak": "{days, plural, one{{days} день подряд} few{{days} дня подряд} many{{days} дней подряд} other{{days} дня подряд}}",
   "rewardCollected": "Сегодняшняя награда получена. Возвращайтесь завтра за наградой дня {day}.",
   "dailyReward": "Ежедневная награда",
@@ -142,6 +142,6 @@
   "achGems50Desc": "Соберите всего 50 кристаллов",
   "achStreak7": "Ежедневная привычка",
   "achStreak7Desc": "Заходите 7 дней подряд",
-  "couldNotStart": "Не удалось запустить Block Cubs:",
+  "couldNotStart": "Не удалось запустить Block Royale:",
   "somethingWrong": "Что-то пошло не так (сделайте скриншот для разработчика)"
 }

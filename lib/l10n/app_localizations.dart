@@ -115,7 +115,7 @@ abstract class L10n {
   /// Game name. Keep it as is in every language.
   ///
   /// In en, this message translates to:
-  /// **'Block Cubs'**
+  /// **'Block Royale'**
   String get appTitle;
 
   /// No description provided for @close.
@@ -301,7 +301,7 @@ abstract class L10n {
   /// No description provided for @rateGame.
   ///
   /// In en, this message translates to:
-  /// **'Rate Block Cubs'**
+  /// **'Rate Block Royale'**
   String get rateGame;
 
   /// No description provided for @dayStreak.
@@ -967,7 +967,7 @@ abstract class L10n {
   /// No description provided for @couldNotStart.
   ///
   /// In en, this message translates to:
-  /// **'Block Cubs could not start:'**
+  /// **'Block Royale could not start:'**
   String get couldNotStart;
 
   /// No description provided for @somethingWrong.

@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:block_cubs/audio/sound_service.dart';
+import 'package:block_royale/audio/sound_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

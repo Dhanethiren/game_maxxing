@@ -77,14 +77,18 @@ void paintGameIcon(Canvas canvas, Rect box, GameIcon icon) {
           29,
           line(const Color(0xFFF0A000), 4),
         );
-      // A bear's paw: the coin of this game.
-      final paw = fill(const Color(0xFFC97800));
+      // A smiling block: the coin of this game.
+      final stamp = fill(const Color(0xFFC97800));
       c
-        ..drawOval(const Rect.fromLTRB(37, 48, 63, 68), paw)
-        ..drawCircle(const Offset(33.5, 45), 5.6, paw)
-        ..drawCircle(const Offset(43.5, 36), 6, paw)
-        ..drawCircle(const Offset(56.5, 36), 6, paw)
-        ..drawCircle(const Offset(66.5, 45), 5.6, paw);
+        ..drawRRect(rr(33, 31, 67, 65, 9), stamp)
+        ..drawOval(const Rect.fromLTRB(39.5, 39, 46, 47.5), fill(_gold))
+        ..drawOval(const Rect.fromLTRB(54, 39, 60.5, 47.5), fill(_gold))
+        ..drawPath(
+          Path()
+            ..moveTo(42, 53)
+            ..quadraticBezierTo(50, 61, 58, 53),
+          line(_gold, 3.4),
+        );
     case GameIcon.star || GameIcon.starEmpty:
       final on = icon == GameIcon.star;
       final p = starPath(const Offset(50, 52), 44);

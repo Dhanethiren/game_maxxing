@@ -1,6 +1,6 @@
 {
   "@@locale": "tr",
-  "appTitle": "Block Cubs",
+  "appTitle": "Block Royale",
   "close": "Kapat",
   "back": "Geri",
   "ok": "Tamam",
@@ -31,7 +31,7 @@
   "music": "Müzik",
   "vibrate": "Titreşim",
   "privacyOptions": "Gizlilik seçenekleri",
-  "rateGame": "Block Cubs'i değerlendir",
+  "rateGame": "Block Royale'i değerlendir",
   "dayStreak": "{days} günlük seri",
   "rewardCollected": "Bugünün ödülü alındı. {day}. günün ödülü için yarın tekrar gel.",
   "dailyReward": "Günlük ödül",
@@ -142,6 +142,6 @@
   "achGems50Desc": "Toplam 50 mücevher topla",
   "achStreak7": "Günlük alışkanlık",
   "achStreak7Desc": "7 gün üst üste giriş yap",
-  "couldNotStart": "Block Cubs başlatılamadı:",
+  "couldNotStart": "Block Royale başlatılamadı:",
   "somethingWrong": "Bir şeyler ters gitti (geliştirici için ekran görüntüsü al)"
 }

@@ -6,7 +6,7 @@ import '../app/app_scope.dart';
 import '../audio/sound_service.dart';
 import '../l10n/l10n.dart';
 import '../services/progression.dart';
-import 'cub_art.dart';
+import 'block_face.dart';
 import 'game_icons.dart';
 import 'game_theme.dart';
 import 'scenery.dart';
@@ -164,7 +164,7 @@ class _SpinDialogState extends State<_SpinDialog>
     final screen = MediaQuery.sizeOf(context);
     // Fit the wheel to both width and height so it fits short phones.
     final wheel = min(min(350 * s, screen.width - 44), screen.height * 0.5);
-    const gold = Color(0xFFF7A11B);
+    const gold = ActionColor.reward;
 
     final Widget action;
     if (_spinning) {
@@ -179,7 +179,7 @@ class _SpinDialogState extends State<_SpinDialog>
       action = SoftButton(
         label: context.l10n.spin,
         icon: Icons.refresh_rounded,
-        color: const Color(0xFF2FA84F),
+        color: ActionColor.play,
         large: true,
         minWidth: 230,
         onPressed: () => _spin(extra: false),
@@ -201,7 +201,7 @@ class _SpinDialogState extends State<_SpinDialog>
           SizedBox(height: 8 * s),
           SoftButton(
             label: context.l10n.watchAdSpin,
-            icon: Icons.play_circle_outline_rounded,
+            icon: Icons.play_circle_rounded,
             color: gold,
             minWidth: 230,
             onPressed: () => _spin(extra: true),
@@ -247,9 +247,16 @@ class _SpinDialogState extends State<_SpinDialog>
                   children: [
                     ConstrainedBox(
                       constraints: BoxConstraints(maxWidth: 330 * s),
-                      child: RibbonTitle(
-                        context.l10n.dailySpin,
-                        color: const Color(0xFFE53977),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          context.l10n.dailySpin,
+                          style: TextStyle(
+                            fontSize: 34 * s,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
                       ),
                     ),
                     SizedBox(height: 4 * s),
@@ -267,10 +274,10 @@ class _SpinDialogState extends State<_SpinDialog>
                                     Transform.scale(scale: v, child: child),
                                 child: Text(
                                   context.l10n.youWonCoins(_prize!),
-                                  style: gameText(
-                                    27 * s,
-                                    ink: const Color(0xFF7A2E00),
-                                    fill: const Color(0xFFFFD84D),
+                                  style: TextStyle(
+                                    fontSize: 28 * s,
+                                    fontWeight: FontWeight.w700,
+                                    color: const Color(0xFFFFD84D),
                                   ),
                                 ),
                               )
@@ -360,10 +367,9 @@ class _SpinDialogState extends State<_SpinDialog>
             ),
             child: Padding(
               padding: EdgeInsets.all(hub * 0.24),
-              child: CubView(
+              child: BlockView.hero(
                 size: hub * 0.82,
-                color: CubArt.hero,
-                mood: won != null ? CubMood.joy : CubMood.awake,
+                mood: won != null ? FaceMood.joy : FaceMood.awake,
               ),
             ),
           ),

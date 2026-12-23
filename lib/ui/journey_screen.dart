@@ -6,14 +6,13 @@ import '../app/app_scope.dart';
 import '../game/level.dart';
 import '../l10n/l10n.dart';
 import 'board_painter.dart';
-import 'cub_art.dart';
 import 'game_icons.dart';
 import 'game_screen.dart';
 import 'scenery.dart';
 import 'widgets.dart';
 
 /// The Journey map: a winding road that starts at the bottom with level 1 and
-/// climbs through a new land every ten levels. A cub waits on the next level.
+/// climbs through a new land every ten levels. The mascot waits at the next level.
 class JourneyScreen extends StatefulWidget {
   const JourneyScreen({super.key});
 
@@ -158,7 +157,7 @@ class _JourneyScreenState extends State<JourneyScreen>
                               onPressed: () => Navigator.of(context).pop(),
                             ),
                             Expanded(
-                              child: Center(child: RibbonTitle(l.journey)),
+                              child: Center(child: TitlePill(l.journey)),
                             ),
                             const CoinChip(),
                           ],
@@ -195,7 +194,7 @@ class _JourneyScreenState extends State<JourneyScreen>
                     child: SoftButton(
                       label: l.playLevel(current),
                       icon: Icons.play_arrow_rounded,
-                      color: const Color(0xFF2FA84F),
+                      color: ActionColor.play,
                       large: true,
                       onPressed: () => _open(current),
                     ),
@@ -221,8 +220,9 @@ class _StreakPill extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 14 * s, vertical: 6 * s),
       decoration: BoxDecoration(
-        color: theme.hud,
+        color: theme.card.withValues(alpha: 0.94),
         borderRadius: BorderRadius.circular(18 * s),
+        boxShadow: liftShadow(theme.ink),
       ),
       child: Text(
         text,
@@ -230,7 +230,7 @@ class _StreakPill extends StatelessWidget {
         style: TextStyle(
           fontSize: 14 * s,
           fontWeight: FontWeight.w500,
-          color: Colors.white,
+          color: theme.text,
         ),
       ),
     );
@@ -269,10 +269,10 @@ Future<bool> showLevelIntro(BuildContext context, int number) async {
             padding: const EdgeInsets.all(20),
             child: Material(
               color: Colors.transparent,
-              child: RibbonPanel(
+              child: PopCard(
                 title: l.levelLabel(number),
                 scrollable: true,
-                hero: PeekingCub(color: CubArt.hero, mood: CubMood.awake),
+                peek: const Peek(),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -313,7 +313,7 @@ Future<bool> showLevelIntro(BuildContext context, int number) async {
                     SoftButton(
                       label: l.playLevel(number),
                       icon: Icons.play_arrow_rounded,
-                      color: const Color(0xFF2FA84F),
+                      color: ActionColor.play,
                       large: true,
                       onPressed: () => Navigator.pop(context, true),
                     ),
@@ -742,9 +742,9 @@ class _LevelTile extends StatelessWidget {
             box.maxWidth / 2 +
             _roadX(number.toDouble()) * _roadHalf(box.maxWidth, s);
         final y = box.maxHeight / 2 + (isNow ? 8 * s : 0);
-        final cub = 50 * s;
-        // The cub stands beside its level, on the side with more room.
-        final cubX = x > box.maxWidth / 2 ? x - 66 * s : x + 66 * s;
+        final guide = 50 * s;
+        // The mascot stands beside its level, on the side with more room.
+        final guideX = x > box.maxWidth / 2 ? x - 66 * s : x + 66 * s;
         return Stack(
           clipBehavior: Clip.none,
           children: [
@@ -814,8 +814,8 @@ class _LevelTile extends StatelessWidget {
               ),
             if (isNow)
               Positioned(
-                left: cubX - cub / 2,
-                top: y - cub * 0.55,
+                left: guideX - guide / 2,
+                top: y - guide * 0.55,
                 child: IgnorePointer(
                   child: AnimatedBuilder(
                     animation: pulse,
@@ -826,7 +826,7 @@ class _LevelTile extends StatelessWidget {
                       ),
                       child: child,
                     ),
-                    child: CubView(size: cub, color: CubArt.hero),
+                    child: BlockView.hero(size: guide),
                   ),
                 ),
               ),

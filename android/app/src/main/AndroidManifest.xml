@@ -2,8 +2,8 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <application
-        android:label="Block Cubs"
-        android:name=".BlockCubsApplication"
+        android:label="Block Royale"
+        android:name=".GameApplication"
         android:localeConfig="@xml/locales_config"
         android:icon="@mipmap/ic_launcher">
         <activity

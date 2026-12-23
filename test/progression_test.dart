@@ -1,8 +1,8 @@
-import 'package:block_cubs/ads/ad_policy.dart';
-import 'package:block_cubs/game/game_state.dart';
-import 'package:block_cubs/game/piece.dart';
-import 'package:block_cubs/services/player_profile.dart';
-import 'package:block_cubs/services/progression.dart';
+import 'package:block_royale/ads/ad_policy.dart';
+import 'package:block_royale/game/game_state.dart';
+import 'package:block_royale/game/piece.dart';
+import 'package:block_royale/services/player_profile.dart';
+import 'package:block_royale/services/progression.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

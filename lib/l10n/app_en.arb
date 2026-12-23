@@ -1,7 +1,7 @@
 {
   "@@locale": "en",
 
-  "appTitle": "Block Cubs",
+  "appTitle": "Block Royale",
   "@appTitle": {"description": "Game name. Keep it as is in every language."},
   "close": "Close",
   "back": "Back",
@@ -39,7 +39,7 @@
   "music": "Music",
   "vibrate": "Vibrate",
   "privacyOptions": "Privacy options",
-  "rateGame": "Rate Block Cubs",
+  "rateGame": "Rate Block Royale",
 
   "dayStreak": "{days, plural, =1{1-day streak} other{{days}-day streak}}",
   "@dayStreak": {"placeholders": {"days": {"type": "int"}}},
@@ -195,6 +195,6 @@
   "achStreak7": "Daily habit",
   "achStreak7Desc": "Reach a 7-day login streak",
 
-  "couldNotStart": "Block Cubs could not start:",
+  "couldNotStart": "Block Royale could not start:",
   "somethingWrong": "Something went wrong (screenshot this for the developer)"
 }

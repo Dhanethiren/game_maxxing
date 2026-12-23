@@ -1,20 +1,20 @@
 import 'dart:math';
 
-import 'package:block_cubs/ui/home_screen.dart';
-import 'package:block_cubs/ads/ad_service.dart';
-import 'package:block_cubs/app/app_scope.dart';
-import 'package:block_cubs/audio/sound_service.dart';
-import 'package:block_cubs/game/game_state.dart';
-import 'package:block_cubs/game/level.dart';
-import 'package:block_cubs/l10n/l10n.dart';
-import 'package:block_cubs/main.dart';
-import 'package:block_cubs/services/pacing.dart';
-import 'package:block_cubs/services/player_profile.dart';
-import 'package:block_cubs/services/reward_offers.dart';
-import 'package:block_cubs/services/review_prompter.dart';
-import 'package:block_cubs/ui/board_painter.dart';
-import 'package:block_cubs/ui/game_screen.dart';
-import 'package:block_cubs/ui/widgets.dart';
+import 'package:block_royale/ui/home_screen.dart';
+import 'package:block_royale/ads/ad_service.dart';
+import 'package:block_royale/app/app_scope.dart';
+import 'package:block_royale/audio/sound_service.dart';
+import 'package:block_royale/game/game_state.dart';
+import 'package:block_royale/game/level.dart';
+import 'package:block_royale/l10n/l10n.dart';
+import 'package:block_royale/main.dart';
+import 'package:block_royale/services/pacing.dart';
+import 'package:block_royale/services/player_profile.dart';
+import 'package:block_royale/services/reward_offers.dart';
+import 'package:block_royale/services/review_prompter.dart';
+import 'package:block_royale/ui/board_painter.dart';
+import 'package:block_royale/ui/game_screen.dart';
+import 'package:block_royale/ui/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -75,7 +75,7 @@ void main() {
     testWidgets('home and game fit without overflow on $name', (tester) async {
       setScreen(tester, size);
       final services = makeServices();
-      await tester.pumpWidget(BlockCubsApp(services: services));
+      await tester.pumpWidget(BlockRoyaleApp(services: services));
       await tester.pump();
       expect(find.byType(GameLogo), findsOneWidget);
       expect(find.text('Classic'), findsOneWidget);
@@ -182,7 +182,7 @@ void main() {
     final coinsBefore = services.profile.coins;
     expect(coinsBefore, greaterThan(0));
 
-    final doubleButton = find.byIcon(Icons.play_circle_outline_rounded);
+    final doubleButton = find.byIcon(Icons.play_circle_rounded);
     expect(doubleButton, findsOneWidget);
     await tester.tap(doubleButton);
     await tester.pumpAndSettle();
@@ -206,7 +206,7 @@ void main() {
     final i = game.tray.indexWhere((p) => p != null);
     game.place(i, 0, 0);
     await services.profile.saveGame(game.toJson());
-    await tester.pumpWidget(BlockCubsApp(services: services));
+    await tester.pumpWidget(BlockRoyaleApp(services: services));
     await tester.pump();
     expect(find.text('Continue Classic'), findsOneWidget);
     expect(find.text('New Classic game'), findsOneWidget);
@@ -263,7 +263,7 @@ void main() {
   ) async {
     setScreen(tester, const Size(390, 844));
     final services = makeServices();
-    await tester.pumpWidget(BlockCubsApp(services: services));
+    await tester.pumpWidget(BlockRoyaleApp(services: services));
     await tester.pump();
     await tester.tap(find.text('Spin'));
     await tester.pump(const Duration(seconds: 1));
@@ -297,7 +297,7 @@ void main() {
   ) async {
     setScreen(tester, const Size(390, 844));
     final services = makeServices();
-    await tester.pumpWidget(BlockCubsApp(services: services));
+    await tester.pumpWidget(BlockRoyaleApp(services: services));
     await tester.pump();
 
     await tester.tap(find.text('Goals'));

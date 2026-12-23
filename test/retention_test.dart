@@ -1,8 +1,8 @@
 import 'dart:math';
 
-import 'package:block_cubs/game/game_state.dart';
-import 'package:block_cubs/services/player_profile.dart';
-import 'package:block_cubs/services/progression.dart';
+import 'package:block_royale/game/game_state.dart';
+import 'package:block_royale/services/player_profile.dart';
+import 'package:block_royale/services/progression.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Plays a game with a simple greedy player; returns the moves survived.

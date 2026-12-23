@@ -10,7 +10,7 @@ class L10nEn extends L10n {
   L10nEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appTitle => 'Block Cubs';
+  String get appTitle => 'Block Royale';
 
   @override
   String get close => 'Close';
@@ -110,7 +110,7 @@ class L10nEn extends L10n {
   String get privacyOptions => 'Privacy options';
 
   @override
-  String get rateGame => 'Rate Block Cubs';
+  String get rateGame => 'Rate Block Royale';
 
   @override
   String dayStreak(int days) {
@@ -542,7 +542,7 @@ class L10nEn extends L10n {
   String get achStreak7Desc => 'Reach a 7-day login streak';
 
   @override
-  String get couldNotStart => 'Block Cubs could not start:';
+  String get couldNotStart => 'Block Royale could not start:';
 
   @override
   String get somethingWrong =>

@@ -20,7 +20,7 @@ class PlaceEvent {
     required this.perfect,
     required this.origin,
     this.gemsCollected = const {},
-    this.wokenCubs = const {},
+    this.clearedFaces = const {},
   });
 
   final int id;
@@ -42,8 +42,8 @@ class PlaceEvent {
   /// Gems freed by this move (Journey gem levels).
   final Set<Cell> gemsCollected;
 
-  /// Sleeping cubs whose line was cleared.
-  final Set<Cell> wokenCubs;
+  /// Faces whose line was cleared.
+  final Set<Cell> clearedFaces;
 
   /// Short praise shown on screen, or null for a plain placement.
   String? get praise {
@@ -73,8 +73,8 @@ class GameState extends ChangeNotifier {
   /// The Journey level being played, or null for Classic mode.
   final LevelSpec? level;
 
-  /// Cells with a sleeping cub's face (one per placed piece). Looks only.
-  final Set<Cell> cubs = {};
+  /// Cells with a face (one per placed piece). Looks only.
+  final Set<Cell> faces = {};
 
   /// Gems still on the board (Journey gem levels).
   final Set<Cell> gems = {};
@@ -100,20 +100,20 @@ class GameState extends ChangeNotifier {
   void _loadLevelBoard() {
     final l = level;
     gems.clear();
-    cubs.clear();
+    faces.clear();
     gemsCollected = 0;
     if (l == null) return;
     for (var i = 0; i < l.cells.length; i++) {
       board.setCell(i ~/ boardSize, i % boardSize, l.cells[i]);
     }
     gems.addAll(l.gems);
-    // A few of the level's own blocks are sleeping cubs too.
+    // A few of the level's own blocks have faces too.
     for (var i = 0; i < l.cells.length; i++) {
       final cell = Cell(i ~/ boardSize, i % boardSize);
       if (l.cells[i] != null &&
           !gems.contains(cell) &&
           (i * 7 + l.number) % 5 == 0) {
-        cubs.add(cell);
+        faces.add(cell);
       }
     }
   }
@@ -235,9 +235,9 @@ class GameState extends ChangeNotifier {
     }
     score += points;
 
-    cubs.add(Cell(row + piece.faceCell.row, col + piece.faceCell.col));
-    final woken = cubs.intersection(result.clearedCells);
-    cubs.removeAll(woken);
+    faces.add(Cell(row + piece.faceCell.row, col + piece.faceCell.col));
+    final cheering = faces.intersection(result.clearedCells);
+    faces.removeAll(cheering);
 
     final freed = gems.intersection(result.clearedCells);
     gems.removeAll(freed);
@@ -256,7 +256,7 @@ class GameState extends ChangeNotifier {
       perfect: perfect,
       origin: Cell(row, col),
       gemsCollected: freed,
-      wokenCubs: woken,
+      clearedFaces: cheering,
     );
 
     if (tray.every((p) => p == null)) _dealTray();
@@ -271,7 +271,7 @@ class GameState extends ChangeNotifier {
     if (!canRevive) return {};
     revivesUsed++;
     final cleared = board.clearFullestRows(3);
-    cubs.removeAll(cleared);
+    faces.removeAll(cleared);
     // Gems in the cleared rows count as collected, never lost.
     final freed = gems.intersection(cleared);
     gems.removeAll(freed);
@@ -345,8 +345,8 @@ class GameState extends ChangeNotifier {
     'revives': revivesUsed,
     'sinceClear': _movesSinceClear,
     'elapsedMs': elapsed.inMilliseconds,
-    'cubs': [
-      for (final c in cubs) [c.row, c.col],
+    'faces': [
+      for (final c in faces) [c.row, c.col],
     ],
     if (bestBefore != null) 'bestBefore': bestBefore,
     if (level != null) ...{
@@ -379,10 +379,10 @@ class GameState extends ChangeNotifier {
         g.gemsCollected = json['gemsCollected'] as int;
       }
       g.bestBefore = json['bestBefore'] as int?;
-      g.cubs
+      g.faces
         ..clear()
         ..addAll([
-          for (final c in json['cubs'] as List? ?? const [])
+          for (final c in json['faces'] as List? ?? const [])
             Cell((c as List)[0] as int, c[1] as int),
         ]);
       final cells = [for (final v in json['board'] as List) v as int?];

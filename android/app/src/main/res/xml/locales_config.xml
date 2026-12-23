@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Languages the game is translated into (lib/l10n). Android 13+ lists
-     them in Settings > Apps > Block Cubs > Language. -->
+     them in Settings > Apps > Block Royale > Language. -->
 <locale-config xmlns:android="http://schemas.android.com/apk/res/android">
     <locale android:name="en"/>
     <locale android:name="de"/>

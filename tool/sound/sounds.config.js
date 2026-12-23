@@ -1,5 +1,5 @@
 /*
- * Block Cubs's sound design: every sound in the game is made from this file.
+ * Block Royale's sound design: every sound in the game is made from this file.
  *
  * Soft wooden "tock" for placing, glassy pentatonic bells that climb with
  * each combo, a family of multi-line sounds that grows with every extra line
@@ -627,7 +627,7 @@
   ];
 
   return {
-    title: 'Block Cubs',
+    title: 'Block Royale',
     subtitle: 'Listen to every sound in the game, move the sliders, and hear the change straight away.',
     // Where render.js writes the files, relative to this config file.
     outDir: '../../assets/sounds',

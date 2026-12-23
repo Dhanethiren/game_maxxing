@@ -41,12 +41,12 @@ const save = (rows, tray, extra) => JSON.stringify({
 const PLAY = save(
   ['........', '.....2..', '....22..', '1...2.55', '11.33.5.', '01.3346.', '0044.466', '00.41166'],
   [piece(['##', '##'], 0), piece(['#..', '###'], 3), piece(['###'], 5)],
-  { cubs: [[1, 5], [3, 0], [4, 3], [5, 6], [6, 1], [7, 5], [3, 6]] },
+  { faces: [[1, 5], [3, 0], [4, 3], [5, 6], [6, 1], [7, 5], [3, 6]] },
 );
 const OCEAN = save(
   ['........', '..4.....', '.44...1.', '.4..5511', '22.6651.', '2.36.00.', '233.4400', '.35544.1'],
   [piece(['#', '#', '#'], 6), piece(['##', '#.'], 3), piece(['.#.', '###'], 2)],
-  { score: 2460, cubs: [[1, 2], [2, 6], [4, 0], [4, 4], [6, 4], [7, 2], [5, 5]] },
+  { score: 2460, faces: [[1, 2], [2, 6], [4, 0], [4, 4], [6, 4], [7, 2], [5, 5]] },
 );
 // Nothing in the tray fits. `revives: 1` skips the revive pop-up.
 const FULL = ['0.1.2.3.', '.4.5.6.0', '1.2.3.4.', '.5.6.0.1', '2.3.4.5.', '.6.0.1.2', '3.4.5.6.', '.0.1.2.3'];
@@ -104,6 +104,8 @@ for (const [k, set] of [['small', SMALL], ['wide', WIDE]]) {
   CHECK.push({ name: `${k}_daily`, set, data: {}, go: button(/Daily/) });
 }
 
+for (const locale of ['de', 'ru', 'ja']) CHECK.push({ name: `home_${locale}`, locale, data: { savedGame: PLAY }, go: async () => {} });
+
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json' };
 function serve() {
   return http.createServer((q, r) => {
@@ -129,7 +131,7 @@ function serve() {
   let failed = 0;
   const work = async () => {
     for (let j = jobs.shift(); j; j = jobs.shift()) {
-      const ctx = await browser.newContext({ viewport: { width: j.set.w, height: j.set.h }, deviceScaleFactor: j.set.dpr, locale: 'en-US' });
+      const ctx = await browser.newContext({ viewport: { width: j.set.w, height: j.set.h }, deviceScaleFactor: j.set.dpr, locale: j.locale || 'en-US' });
       try {
         await ctx.addInitScript((d) => {
           for (const [k, v] of Object.entries(d)) localStorage.setItem('flutter.' + k, JSON.stringify(v));

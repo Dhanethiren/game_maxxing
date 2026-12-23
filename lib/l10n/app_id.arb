@@ -1,6 +1,6 @@
 {
   "@@locale": "id",
-  "appTitle": "Block Cubs",
+  "appTitle": "Block Royale",
   "close": "Tutup",
   "back": "Kembali",
   "ok": "OK",
@@ -31,7 +31,7 @@
   "music": "Musik",
   "vibrate": "Getar",
   "privacyOptions": "Opsi privasi",
-  "rateGame": "Beri rating Block Cubs",
+  "rateGame": "Beri rating Block Royale",
   "dayStreak": "Beruntun {days} hari",
   "rewardCollected": "Hadiah hari ini sudah diambil. Kembali besok untuk hadiah hari ke-{day}.",
   "dailyReward": "Hadiah harian",
@@ -142,6 +142,6 @@
   "achGems50Desc": "Kumpulkan total 50 permata",
   "achStreak7": "Kebiasaan harian",
   "achStreak7Desc": "Masuk 7 hari berturut-turut",
-  "couldNotStart": "Block Cubs gagal dibuka:",
+  "couldNotStart": "Block Royale gagal dibuka:",
   "somethingWrong": "Terjadi kesalahan (ambil tangkapan layar untuk pengembang)"
 }

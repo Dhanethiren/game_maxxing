@@ -1,10 +1,10 @@
 import 'dart:math';
 
-import 'package:block_cubs/game/board.dart';
-import 'package:block_cubs/game/game_state.dart';
-import 'package:block_cubs/game/level.dart';
-import 'package:block_cubs/game/piece.dart';
-import 'package:block_cubs/services/progression.dart';
+import 'package:block_royale/game/board.dart';
+import 'package:block_royale/game/game_state.dart';
+import 'package:block_royale/game/level.dart';
+import 'package:block_royale/game/piece.dart';
+import 'package:block_royale/services/progression.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Every legal move for the current tray.

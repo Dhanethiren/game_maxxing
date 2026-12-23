@@ -4,7 +4,7 @@ import '../app/app_scope.dart';
 import '../l10n/l10n.dart';
 import '../audio/sound_service.dart';
 import 'block_painter.dart';
-import 'cub_art.dart';
+import 'block_face.dart';
 import 'game_icons.dart';
 import 'game_theme.dart';
 import 'scenery.dart';
@@ -48,7 +48,7 @@ class ThemesScreen extends StatelessWidget {
                           ),
                           Expanded(
                             child: Center(
-                              child: RibbonTitle(context.l10n.themes),
+                              child: TitlePill(context.l10n.themes),
                             ),
                           ),
                           const CoinChip(),
@@ -81,8 +81,8 @@ class ThemesScreen extends StatelessWidget {
                             SizedBox(width: 8 * s),
                             SoftButton(
                               label: '+$freeCoinsAmount',
-                              icon: Icons.play_circle_outline_rounded,
-                              color: const Color(0xFFE9B53F),
+                              icon: Icons.play_circle_rounded,
+                              color: ActionColor.reward,
                               onPressed: freeLeft > 0 && app.offers.ads.isReady
                                   ? () async {
                                       if (_freeAdPlaying) return;
@@ -144,20 +144,13 @@ class _ThemeCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: selected ? const Color(0xFFFFC928) : Colors.white,
-        borderRadius: BorderRadius.circular(24 * s),
-        boxShadow: [
-          BoxShadow(
-            color: selected
-                ? const Color(0xFFB86400)
-                : Color.lerp(app.theme.accent, app.theme.ink, 0.45)!,
-            offset: Offset(0, 5 * s),
-          ),
-        ],
+        color: selected ? app.theme.ribbon : app.theme.card,
+        borderRadius: BorderRadius.circular(28 * s),
+        boxShadow: liftShadow(app.theme.ink),
       ),
       padding: EdgeInsets.all(4 * s),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(20 * s),
+        borderRadius: BorderRadius.circular(24 * s),
         child: Stack(
           children: [
             Positioned.fill(
@@ -176,7 +169,11 @@ class _ThemeCard extends StatelessWidget {
                     child: Text(
                       t.nameIn(context.l10n),
                       maxLines: 1,
-                      style: gameText(17 * s, ink: t.ink, outline: 0.09),
+                      style: TextStyle(
+                        fontSize: 17 * s,
+                        fontWeight: FontWeight.w700,
+                        color: t.text,
+                      ),
                     ),
                   ),
                   SizedBox(height: 6 * s),
@@ -192,7 +189,7 @@ class _ThemeCard extends StatelessWidget {
                         : owned
                         ? SoftButton(
                             label: context.l10n.use,
-                            color: const Color(0xFF2FA84F),
+                            color: ActionColor.play,
                             onPressed: () => p.selectTheme(t.id),
                           )
                         : SoftButton(
@@ -214,15 +211,16 @@ class _ThemeCard extends StatelessWidget {
             ),
             if (t.price == 0)
               Positioned(
-                left: 0,
+                left: 10 * s,
                 top: 10 * s,
                 child: Container(
-                  padding: EdgeInsets.fromLTRB(9 * s, 2 * s, 11 * s, 3 * s),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 10 * s,
+                    vertical: 3 * s,
+                  ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE53950),
-                    borderRadius: BorderRadius.horizontal(
-                      right: Radius.circular(11 * s),
-                    ),
+                    color: ActionColor.play,
+                    borderRadius: BorderRadius.circular(12 * s),
                   ),
                   child: Text(
                     context.l10n.free,
@@ -260,11 +258,11 @@ class _PreviewPainter extends CustomPainter {
   final GameTheme t;
   final double dpr;
 
-  static const _cubs = {
-    (0, 2): CubMood.asleep,
-    (1, 1): CubMood.awake,
-    (3, 0): CubMood.joy,
-    (2, 3): CubMood.asleep,
+  static const _faces = {
+    (0, 2): FaceMood.awake,
+    (1, 1): FaceMood.awake,
+    (3, 0): FaceMood.joy,
+    (2, 3): FaceMood.awake,
   };
   static const _pattern = [
     [0, -1, 2, 2],
@@ -311,8 +309,8 @@ class _PreviewPainter extends CustomPainter {
             dpr,
             variant: BlockArt.variantFor(r, c),
           );
-          if (_cubs[(r, c)] case final mood?) {
-            CubArt.drawFace(canvas, rect, mood, dpr);
+          if (_faces[(r, c)] case final mood?) {
+            BlockFace.draw(canvas, rect, mood, dpr, look: k);
           }
         }
       }

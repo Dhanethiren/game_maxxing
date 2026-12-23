@@ -34,21 +34,21 @@ void main() {
       _report(details.exception, details.stack);
     };
     // Draw something straight away. Everything that can fail loads after.
-    runApp(const BlockCubsApp());
+    runApp(const BlockRoyaleApp());
   }, _report);
 }
 
-class BlockCubsApp extends StatefulWidget {
-  const BlockCubsApp({super.key, this.services});
+class BlockRoyaleApp extends StatefulWidget {
+  const BlockRoyaleApp({super.key, this.services});
 
   /// Injected in tests.
   final AppServices? services;
 
   @override
-  State<BlockCubsApp> createState() => _BlockCubsAppState();
+  State<BlockRoyaleApp> createState() => _BlockRoyaleAppState();
 }
 
-class _BlockCubsAppState extends State<BlockCubsApp> {
+class _BlockRoyaleAppState extends State<BlockRoyaleApp> {
   AppServices? _services;
   String? _bootError;
   AppLifecycleListener? _lifecycle;

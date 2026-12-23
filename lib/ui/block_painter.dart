@@ -3,7 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
-import 'cub_art.dart';
+import 'block_face.dart';
 
 /// Draws the blocks as chunky vinyl toys: a rounded body lit from above, a
 /// thick darker base, a soft highlight and fine grain, with small per-tile
@@ -178,7 +178,9 @@ class PieceArt extends StatelessWidget {
     this.opacity = 1,
     this.lift = 1,
     this.face,
-    this.mood = CubMood.awake,
+    this.look = 0,
+    this.mood = FaceMood.awake,
+    this.gaze = Offset.zero,
   });
 
   final List<(int, int)> cells;
@@ -190,9 +192,11 @@ class PieceArt extends StatelessWidget {
   /// tray, 2 = picked up.
   final double lift;
 
-  /// The cell with the cub's face, if any.
+  /// The cell with the piece's face, if any, and which character it is.
   final (int, int)? face;
-  final CubMood mood;
+  final int look;
+  final FaceMood mood;
+  final Offset gaze;
 
   @override
   Widget build(BuildContext context) {
@@ -211,7 +215,9 @@ class PieceArt extends StatelessWidget {
         MediaQuery.devicePixelRatioOf(context),
         lift,
         face,
+        look,
         mood,
+        gaze,
       ),
     );
   }
@@ -226,7 +232,9 @@ class _PiecePainter extends CustomPainter {
     this.dpr,
     this.lift,
     this.face,
+    this.look,
     this.mood,
+    this.gaze,
   );
 
   final List<(int, int)> cells;
@@ -236,7 +244,9 @@ class _PiecePainter extends CustomPainter {
   final double dpr;
   final double lift;
   final (int, int)? face;
-  final CubMood mood;
+  final int look;
+  final FaceMood mood;
+  final Offset gaze;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -260,18 +270,6 @@ class _PiecePainter extends CustomPainter {
         );
       }
     }
-    if (face case (final r, final c)) {
-      CubArt.ears(
-        canvas,
-        Rect.fromLTWH(
-          c * cell + gap / 2,
-          r * cell + gap / 2,
-          cell - gap,
-          cell - gap,
-        ),
-        color,
-      );
-    }
     for (final (r, c) in cells) {
       BlockArt.draw(
         canvas,
@@ -288,7 +286,7 @@ class _PiecePainter extends CustomPainter {
       );
     }
     if (face case (final r, final c)) {
-      CubArt.drawFace(
+      BlockFace.draw(
         canvas,
         Rect.fromLTWH(
           c * cell + gap / 2,
@@ -298,6 +296,8 @@ class _PiecePainter extends CustomPainter {
         ),
         mood,
         dpr,
+        look: look,
+        gaze: gaze,
         opacity: opacity,
       );
     }
@@ -310,6 +310,8 @@ class _PiecePainter extends CustomPainter {
       old.opacity != opacity ||
       old.lift != lift ||
       old.face != face ||
+      old.look != look ||
       old.mood != mood ||
+      old.gaze != gaze ||
       old.cells != cells;
 }

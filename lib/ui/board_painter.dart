@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../game/board.dart';
 import '../game/piece.dart';
 import 'block_painter.dart';
-import 'cub_art.dart';
+import 'block_face.dart';
 import 'game_theme.dart';
 import 'widgets.dart';
 
@@ -22,8 +22,11 @@ class BoardVisuals {
     this.settling = const {},
     this.settleProgress = 1,
     this.gems = const {},
-    this.cubs = const {},
-    this.wokenCubs = const {},
+    this.faces = const {},
+    this.clearedFaces = const {},
+    this.blinking = const {},
+    this.glances = const {},
+    this.watch,
     this.sweepRows = const [],
     this.sweepCols = const [],
     this.lossProgress = 0,
@@ -50,9 +53,16 @@ class BoardVisuals {
   /// Blocks holding a gem (Journey gem levels).
   final Set<Cell> gems;
 
-  /// Blocks with a cub's face, asleep; and those whose line just cleared.
-  final Set<Cell> cubs;
-  final Set<Cell> wokenCubs;
+  /// Blocks with a face, and those whose line just cleared.
+  final Set<Cell> faces;
+  final Set<Cell> clearedFaces;
+
+  /// Faces that blink right now, and those looking somewhere by themselves.
+  final Set<Cell> blinking;
+  final Map<Cell, Offset> glances;
+
+  /// What all faces look at (the held piece), in the board's coordinates.
+  final Offset? watch;
 
   /// Full rows / columns being cleared: a band of light sweeps along them.
   final List<int> sweepRows;
@@ -147,20 +157,32 @@ class BoardPainter extends CustomPainter {
           );
           if (visuals.gems.contains(pos)) {
             paintGem(canvas, cellRect(r, c));
-          } else if (visuals.cubs.contains(pos)) {
-            // It wakes up: something good is about to happen.
-            CubArt.drawFace(canvas, cellRect(r, c), CubMood.awake, dpr);
+          } else if (visuals.faces.contains(pos)) {
+            // Something good is about to happen.
+            BlockFace.draw(
+              canvas,
+              cellRect(r, c),
+              FaceMood.joy,
+              dpr,
+              look: value ?? 0,
+            );
           }
           continue;
         }
         if (value != null) {
-          var scale = 1.0;
-          if (visuals.settling.contains(pos) && visuals.settleProgress < 1) {
-            final t = visuals.settleProgress;
-            scale = 1 + 0.14 * sin(pi * t) * (1 - t);
-          }
           final color = theme.blocks[value];
-          final rect = cellRect(r, c, scale);
+          var rect = cellRect(r, c);
+          if (visuals.settling.contains(pos) && visuals.settleProgress < 1) {
+            // Lands like jelly: wide and flat, then tall, then still.
+            final t = visuals.settleProgress;
+            final wobble = 0.13 * sin(2 * pi * t) * (1 - t);
+            rect = Rect.fromLTRB(
+              rect.left - rect.width * wobble / 2,
+              rect.top + rect.height * wobble,
+              rect.right + rect.width * wobble / 2,
+              rect.bottom,
+            );
+          }
           final variant = BlockArt.variantFor(r, c);
           BlockArt.draw(canvas, rect, color, dpr, variant: variant);
           if (visuals.lossProgress > 0) {
@@ -183,15 +205,24 @@ class BoardPainter extends CustomPainter {
             }
           }
           if (visuals.gems.contains(pos)) {
-            paintGem(canvas, cellRect(r, c, scale));
-          } else if (visuals.cubs.contains(pos)) {
-            CubArt.drawFace(
+            paintGem(canvas, rect);
+          } else if (visuals.faces.contains(pos)) {
+            final watch = visuals.watch;
+            BlockFace.draw(
               canvas,
               rect,
-              visuals.settling.contains(pos) && visuals.settleProgress < 0.7
-                  ? CubMood.awake
-                  : CubMood.asleep,
+              visuals.lossProgress > 0.5
+                  ? FaceMood.asleep
+                  : visuals.settling.contains(pos) && visuals.settleProgress < 1
+                  ? FaceMood.joy
+                  : visuals.blinking.contains(pos)
+                  ? FaceMood.blink
+                  : FaceMood.awake,
               dpr,
+              look: value,
+              gaze: watch != null
+                  ? BlockFace.gazeTo(rect.center, watch, cell * 2)
+                  : visuals.glances[pos] ?? Offset.zero,
               opacity: 1 - visuals.lossProgress * 0.25,
             );
           }
@@ -288,8 +319,8 @@ class BoardPainter extends CustomPainter {
         opacity: 1 - local * 0.5,
         variant: BlockArt.variantFor(pos.row, pos.col),
       );
-      if (visuals.wokenCubs.contains(pos)) {
-        CubArt.drawFace(canvas, rect, CubMood.joy, dpr);
+      if (visuals.clearedFaces.contains(pos)) {
+        BlockFace.draw(canvas, rect, FaceMood.joy, dpr, look: color);
       }
       final flash = (1 - local * 2.5).clamp(0.0, 1.0);
       if (flash > 0) {

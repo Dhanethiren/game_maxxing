@@ -1,8 +1,8 @@
-import 'package:block_cubs/game/game_state.dart';
-import 'package:block_cubs/game/piece.dart';
-import 'package:block_cubs/services/achievements.dart';
-import 'package:block_cubs/services/player_profile.dart';
-import 'package:block_cubs/services/review_prompter.dart';
+import 'package:block_royale/game/game_state.dart';
+import 'package:block_royale/game/piece.dart';
+import 'package:block_royale/services/achievements.dart';
+import 'package:block_royale/services/player_profile.dart';
+import 'package:block_royale/services/review_prompter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 PlaceEvent ev({int lines = 0, int combo = 0, bool perfect = false}) =>

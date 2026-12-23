@@ -6,7 +6,7 @@ import '../audio/sound_service.dart';
 import '../services/reward_offers.dart';
 import '../services/achievements.dart';
 import '../services/progression.dart';
-import 'cub_art.dart';
+import 'block_face.dart';
 import 'game_icons.dart';
 import 'widgets.dart';
 
@@ -19,7 +19,7 @@ Future<T?> _softDialog<T>(
     context: context,
     barrierDismissible: dismissible,
     barrierLabel: context.l10n.close,
-    barrierColor: const Color(0xFF1C0F33).withValues(alpha: 0.6),
+    barrierColor: const Color(0xFF1C0F33).withValues(alpha: 0.62),
     transitionDuration: const Duration(milliseconds: 260),
     pageBuilder: (context, _, _) => builder(context),
     transitionBuilder: (context, anim, _, child) => FadeTransition(
@@ -36,9 +36,9 @@ Future<T?> _softDialog<T>(
 }
 
 class _DialogCard extends StatelessWidget {
-  const _DialogCard({required this.title, this.hero, required this.children});
+  const _DialogCard({required this.title, this.peek, required this.children});
   final String title;
-  final Widget? hero;
+  final Peek? peek;
   final List<Widget> children;
 
   @override
@@ -51,9 +51,9 @@ class _DialogCard extends StatelessWidget {
           padding: const EdgeInsets.all(20),
           child: Material(
             color: Colors.transparent,
-            child: RibbonPanel(
+            child: PopCard(
               title: title,
-              hero: hero,
+              peek: peek,
               scrollable: true,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -62,7 +62,7 @@ class _DialogCard extends StatelessWidget {
                   for (final child in children)
                     child is SoftButton
                         ? ConstrainedBox(
-                            constraints: BoxConstraints(minWidth: 220 * s),
+                            constraints: BoxConstraints(minWidth: 236 * s),
                             child: child,
                           )
                         : child,
@@ -76,8 +76,11 @@ class _DialogCard extends StatelessWidget {
   }
 }
 
-Widget _cub(BuildContext context, int color, CubMood mood) =>
-    PeekingCub(color: AppScope.of(context).theme.blocks[color], mood: mood);
+Peek _block(BuildContext context, int color, FaceMood mood) => Peek(
+  color: AppScope.of(context).theme.blocks[color],
+  look: color,
+  mood: mood,
+);
 
 Widget _body(BuildContext context, String text) => Text(
   text,
@@ -120,13 +123,14 @@ Future<bool> showReviveOffer(
     dismissible: false,
     (context) => _DialogCard(
       title: title,
-      hero: _cub(context, 2, CubMood.awake),
+      peek: _block(context, 3, FaceMood.awake),
       children: [
         _body(context, body),
         const SizedBox(height: 22),
         SoftButton(
           label: l.watchAdContinue,
-          icon: Icons.play_circle_outline_rounded,
+          icon: Icons.play_circle_rounded,
+          color: ActionColor.play,
           onPressed: () => Navigator.pop(context, true),
         ),
         const SizedBox(height: 6),
@@ -152,11 +156,12 @@ Future<PauseChoice> showPauseMenu(BuildContext context) async {
     context,
     (context) => _DialogCard(
       title: context.l10n.paused,
-      hero: _cub(context, 0, CubMood.asleep),
+      peek: _block(context, 0, FaceMood.asleep),
       children: [
         SoftButton(
           label: context.l10n.resume,
           icon: Icons.play_arrow_rounded,
+          color: ActionColor.play,
           onPressed: () => Navigator.pop(context, PauseChoice.resume),
         ),
         const SizedBox(height: 10),
@@ -221,6 +226,7 @@ class _SettingsToggles extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final p = app.profile;
+    final s = uiScale(context);
     Widget toggle(
       IconData on,
       IconData off,
@@ -230,23 +236,52 @@ class _SettingsToggles extends StatelessWidget {
     ) {
       // Equal thirds; a long translated label shrinks instead of overflowing.
       return Expanded(
-        child: Column(
-          children: [
-            RoundIconButton(
-              icon: value ? on : off,
-              tooltip: label,
-              onPressed: () => set(!value),
-            ),
-            const SizedBox(height: 4),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                label,
-                maxLines: 1,
-                style: TextStyle(fontSize: 12, color: app.theme.textSoft),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 4 * s),
+          child: Semantics(
+            toggled: value,
+            child: GestureDetector(
+              onTap: () {
+                app.tap();
+                set(!value);
+              },
+              child: AnimatedOpacity(
+                duration: const Duration(milliseconds: 160),
+                opacity: value ? 1 : 0.55,
+                child: TintBox(
+                  color: value ? app.theme.accent : app.theme.textSoft,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 6 * s,
+                    vertical: 11 * s,
+                  ),
+                  child: Column(
+                    children: [
+                      Icon(
+                        value ? on : off,
+                        size: 28 * s,
+                        color: value
+                            ? readableOn(app.theme.accent, app.theme.card)
+                            : app.theme.textSoft,
+                      ),
+                      SizedBox(height: 4 * s),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontSize: 13 * s,
+                            fontWeight: FontWeight.w500,
+                            color: app.theme.text,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
-          ],
+          ),
         ),
       );
     }
@@ -330,7 +365,7 @@ Future<int> showDailyReward(BuildContext context) async {
       context,
       (context) => _DialogCard(
         title: context.l10n.dayStreak(app.profile.dailyStreak),
-        hero: _cub(context, 2, CubMood.joy),
+        peek: const Peek(mood: FaceMood.joy),
         children: [
           _body(
             context,
@@ -363,7 +398,7 @@ Future<int> showDailyReward(BuildContext context) async {
     final s = uiScale(context);
     return _DialogCard(
       title: l.dailyReward,
-      hero: _cub(context, 2, CubMood.joy),
+      peek: const Peek(mood: FaceMood.joy),
       children: [
         _body(context, l.dailyRewardHint),
         const SizedBox(height: 16),
@@ -376,7 +411,8 @@ Future<int> showDailyReward(BuildContext context) async {
         const SizedBox(height: 20),
         SoftButton(
           label: adLabel,
-          icon: Icons.play_circle_outline_rounded,
+          icon: Icons.play_circle_rounded,
+          color: ActionColor.reward,
           onPressed: app.offers.ads.isReady
               ? () async {
                   // One tap only: a quick double tap must not claim the
@@ -431,26 +467,26 @@ class _DayTile extends StatelessWidget {
     final color = now
         ? theme.ribbon
         : big
-        ? const Color(0xFFFFD35C)
-        : (theme.dark
-              ? shiftColor(theme.card, 0.07)
-              : Color.lerp(theme.emptyCell, Colors.white, 0.35)!);
+        ? ActionColor.reward
+        : Color.lerp(theme.card, theme.accent, theme.dark ? 0.2 : 0.11)!;
     final ink = now || big ? onColor(color) : theme.text;
     return Opacity(
       opacity: past ? 0.6 : 1,
       child: Container(
         width: (big ? 128 : 60) * s,
-        height: 78 * s,
+        height: 80 * s,
         decoration: BoxDecoration(
           color: color,
-          borderRadius: BorderRadius.circular(14 * s),
-          border: Border.all(
-            color: now ? const Color(0xFFFFC928) : shiftColor(color, -0.14),
-            width: (now ? 3 : 2) * s,
-          ),
-          boxShadow: [
-            BoxShadow(color: shiftColor(color, -0.2), offset: Offset(0, 3 * s)),
-          ],
+          borderRadius: BorderRadius.circular(20 * s),
+          boxShadow: now
+              ? [
+                  BoxShadow(
+                    color: color.withValues(alpha: 0.45),
+                    blurRadius: 12 * s,
+                    offset: Offset(0, 5 * s),
+                  ),
+                ]
+              : null,
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -469,7 +505,7 @@ class _DayTile extends StatelessWidget {
                 ? Icon(
                     Icons.check_circle_rounded,
                     size: 28 * s,
-                    color: const Color(0xFF2E9E57),
+                    color: ActionColor.play,
                   )
                 : GameIconView(
                     big ? GameIcon.gift : GameIcon.coin,
@@ -544,7 +580,7 @@ class _MissionRow extends StatelessWidget {
           mission.done
               ? Icon(
                   Icons.check_circle_rounded,
-                  color: const Color(0xFF2E9E57),
+                  color: ActionColor.play,
                   size: 32 * s,
                 )
               : GameIconView(GameIcon.target, size: 32 * s),
@@ -558,11 +594,10 @@ class _MissionRow extends StatelessWidget {
                   style: TextStyle(fontSize: 14 * s, color: theme.text),
                 ),
                 SizedBox(height: 4 * s),
-                ToyProgress(
+                SoftProgress(
                   value: mission.fraction,
-                  onCard: true,
-                  height: 15 * s,
-                  color: const Color(0xFF43C463),
+                  height: 10 * s,
+                  color: ActionColor.play,
                 ),
               ],
             ),

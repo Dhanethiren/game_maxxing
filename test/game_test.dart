@@ -1,8 +1,8 @@
 import 'dart:math';
 
-import 'package:block_cubs/game/board.dart';
-import 'package:block_cubs/game/game_state.dart';
-import 'package:block_cubs/game/piece.dart';
+import 'package:block_royale/game/board.dart';
+import 'package:block_royale/game/game_state.dart';
+import 'package:block_royale/game/piece.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const single = Piece([Cell(0, 0)], 0);

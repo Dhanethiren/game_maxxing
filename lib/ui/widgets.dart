@@ -3,8 +3,8 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_scope.dart';
+import 'block_face.dart';
 import 'block_painter.dart';
-import 'cub_art.dart';
 import 'game_icons.dart';
 import 'game_theme.dart';
 import 'scenery.dart';
@@ -43,18 +43,23 @@ Color readableOn(Color color, Color background) {
   return c;
 }
 
-/// Two-layer shadow used across the app: a soft tinted ambient shadow plus a
-/// tight contact shadow. This is what makes cards and buttons "lift" off the
-/// background instead of looking flat.
+/// The colours buttons mean: play or go on, and watch an ad for a reward.
+abstract final class ActionColor {
+  static const play = Color(0xFF16A35F);
+  static const reward = Color(0xFFFFC53D);
+}
+
+/// Soft, wide shadow under cards and buttons: they float instead of being
+/// outlined.
 List<BoxShadow> liftShadow(Color tint, {double strength = 1}) => [
   BoxShadow(
-    color: tint.withValues(alpha: 0.18 * strength),
-    blurRadius: 18 * strength,
+    color: tint.withValues(alpha: 0.2 * strength),
+    blurRadius: 20 * strength,
     offset: Offset(0, 8 * strength),
   ),
   BoxShadow(
-    color: Colors.black.withValues(alpha: 0.06 * strength),
-    blurRadius: 3,
+    color: Colors.black.withValues(alpha: 0.05 * strength),
+    blurRadius: 4,
     offset: const Offset(0, 1),
   ),
 ];
@@ -111,63 +116,77 @@ class ThemedBackground extends StatelessWidget {
   }
 }
 
-/// A cub: a block with ears and a face that blinks now and then.
-class CubView extends StatelessWidget {
-  const CubView({
+/// A single living block. It blinks and glances around while it is awake.
+class BlockView extends StatelessWidget {
+  const BlockView({
     super.key,
     required this.size,
     required this.color,
-    this.mood = CubMood.awake,
-    this.blinkOffset = 0,
+    required this.look,
+    this.mood = FaceMood.awake,
   });
+
+  /// The game's mascot.
+  const BlockView.hero({
+    super.key,
+    required this.size,
+    this.mood = FaceMood.awake,
+  }) : color = BlockFace.hero,
+       look = BlockFace.heroLook;
 
   final double size;
   final Color color;
-  final CubMood mood;
-  final int blinkOffset;
+
+  /// Which character it is (see [BlockFace]).
+  final int look;
+  final FaceMood mood;
 
   @override
   Widget build(BuildContext context) {
-    Widget art(CubMood m) => PieceArt(
+    Widget art(FaceMood m, [Offset gaze = Offset.zero]) => PieceArt(
       cells: const [(0, 0)],
       color: color,
       cellSize: size,
       face: (0, 0),
+      look: look,
       mood: m,
+      gaze: gaze,
     );
     return ExcludeSemantics(
-      child: mood == CubMood.awake
-          ? Blinking(
-              offset: blinkOffset,
-              builder: (_, closed) => art(closed ? CubMood.blink : mood),
+      child: mood == FaceMood.awake || mood == FaceMood.sad
+          ? Living(
+              offset: look,
+              builder: (_, closed, gaze) =>
+                  art(closed ? FaceMood.blink : mood, gaze),
             )
           : art(mood),
     );
   }
 }
 
-/// A folded ribbon with a title, used on top of panels.
-class RibbonTitle extends StatelessWidget {
-  const RibbonTitle(this.text, {super.key, this.color});
+/// A screen's title in a quiet capsule, matching the other top bar controls.
+class TitlePill extends StatelessWidget {
+  const TitlePill(this.text, {super.key});
 
   final String text;
-  final Color? color;
 
   @override
   Widget build(BuildContext context) {
     final theme = AppScope.of(context).theme;
     final s = uiScale(context);
-    final base = color ?? theme.ribbon;
-    return CustomPaint(
-      painter: _RibbonPainter(base),
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(38 * s, 7 * s, 38 * s, 15 * s),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            text,
-            maxLines: 1,
-            style: gameText(25 * s, ink: shiftColor(base, -0.28)),
+    return Container(
+      height: 44 * s,
+      padding: EdgeInsets.symmetric(horizontal: 22 * s),
+      decoration: floatingDecoration(theme, 22 * s),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          text,
+          maxLines: 1,
+          style: TextStyle(
+            fontSize: 20 * s,
+            fontWeight: FontWeight.w700,
+            color: theme.text,
           ),
         ),
       ),
@@ -175,22 +194,37 @@ class RibbonTitle extends StatelessWidget {
   }
 }
 
-/// Card with a [RibbonTitle] across its top edge and, if given, a cub or a
-/// picture ([hero]) peeking over it.
-class RibbonPanel extends StatelessWidget {
-  const RibbonPanel({
+/// The block that looks over the top edge of a pop-up.
+class Peek {
+  const Peek({
+    this.color = BlockFace.hero,
+    this.look = BlockFace.heroLook,
+    this.mood = FaceMood.awake,
+  });
+
+  final Color color;
+  final int look;
+  final FaceMood mood;
+}
+
+/// Pop-up card: one clean surface with big corners, a soft tint at the top
+/// and, if given, a block holding on to its edge.
+class PopCard extends StatelessWidget {
+  const PopCard({
     super.key,
     required this.title,
     required this.child,
-    this.hero,
-    this.color,
+    this.peek,
+    this.tint,
     this.scrollable = false,
   });
 
   final String title;
   final Widget child;
-  final Widget? hero;
-  final Color? color;
+  final Peek? peek;
+
+  /// Colour of the soft glow behind the title.
+  final Color? tint;
 
   /// The content scrolls inside the card when it doesn't fit.
   final bool scrollable;
@@ -199,67 +233,153 @@ class RibbonPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = AppScope.of(context).theme;
     final s = uiScale(context);
-    final inner = EdgeInsets.fromLTRB(14 * s, 8 * s, 14 * s, 12 * s);
+    // Short windows need the room for the content.
+    final peek = MediaQuery.sizeOf(context).height > 560 * s ? this.peek : null;
+    final inner = EdgeInsets.fromLTRB(22 * s, 14 * s, 22 * s, 22 * s);
+    final block = 88 * s;
+
     final card = Stack(
+      clipBehavior: Clip.none,
       alignment: Alignment.topCenter,
       children: [
         Container(
           width: double.infinity,
-          margin: EdgeInsets.only(top: 24 * s, bottom: 8 * s),
-          decoration: panelDecoration(theme, s),
-          padding: EdgeInsets.fromLTRB(4 * s, 30 * s, 4 * s, 6 * s),
-          child: scrollable
-              ? SingleChildScrollView(padding: inner, child: child)
-              : Padding(padding: inner, child: child),
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(34 * s),
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              stops: const [0, 0.5],
+              colors: [
+                Color.lerp(
+                  theme.card,
+                  tint ?? theme.accent,
+                  theme.dark ? 0.22 : 0.16,
+                )!,
+                theme.card,
+              ],
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF12062B).withValues(alpha: 0.35),
+                blurRadius: 40 * s,
+                offset: Offset(0, 18 * s),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(height: (peek == null ? 24 : 28) * s),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 22 * s),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 27 * s,
+                      height: 1.15,
+                      fontWeight: FontWeight.w700,
+                      color: theme.text,
+                    ),
+                  ),
+                ),
+              ),
+              if (scrollable)
+                Flexible(
+                  child: SingleChildScrollView(padding: inner, child: child),
+                )
+              else
+                Padding(padding: inner, child: child),
+            ],
+          ),
         ),
-        RibbonTitle(title, color: color),
+        if (peek != null)
+          Positioned(
+            top: -9 * s,
+            child: CustomPaint(
+              size: Size(block * 0.94, 20 * s),
+              painter: _HandsPainter(peek.color),
+            ),
+          ),
       ],
     );
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        // Short windows need the room for the content.
-        if (hero != null && MediaQuery.sizeOf(context).height > 560 * s) hero!,
+        if (peek != null)
+          SizedBox(
+            height: block * 0.8,
+            child: OverflowBox(
+              alignment: Alignment.topCenter,
+              minHeight: 0,
+              maxHeight: block * 1.2,
+              child: BlockView(
+                size: block,
+                color: peek.color,
+                look: peek.look,
+                mood: peek.mood,
+              ),
+            ),
+          ),
         if (scrollable) Flexible(child: card) else card,
       ],
     );
   }
 }
 
-/// A cub looking over the edge of whatever is drawn below it.
-class PeekingCub extends StatelessWidget {
-  const PeekingCub({super.key, required this.color, required this.mood});
-
+/// Two little hands on the edge of a card.
+class _HandsPainter extends CustomPainter {
+  _HandsPainter(this.color);
   final Color color;
-  final CubMood mood;
 
   @override
-  Widget build(BuildContext context) {
-    final s = uiScale(context);
-    return SizedBox(
-      height: 66 * s,
-      child: OverflowBox(
-        alignment: Alignment.topCenter,
-        minHeight: 0,
-        maxHeight: 96 * s,
-        child: Padding(
-          padding: EdgeInsets.only(top: 10 * s),
-          child: CubView(size: 76 * s, color: color, mood: mood),
-        ),
-      ),
-    );
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    for (final left in const [true, false]) {
+      final rect = Rect.fromLTWH(left ? w * 0.04 : w * 0.72, 0, w * 0.24, h);
+      final hand = RRect.fromRectAndRadius(rect, Radius.circular(h * 0.5));
+      canvas
+        ..drawRRect(
+          hand.shift(Offset(0, h * 0.14)),
+          Paint()..color = const Color(0x33200A30),
+        )
+        ..drawRRect(
+          hand,
+          Paint()
+            ..shader = LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color.lerp(color, Colors.white, 0.35)!, color],
+            ).createShader(rect),
+        );
+      // Fingers.
+      final line = Paint()
+        ..color = Color.lerp(color, const Color(0xFF5A1040), 0.35)!
+        ..strokeWidth = h * 0.07
+        ..strokeCap = StrokeCap.round;
+      for (final x in const [0.36, 0.64]) {
+        final dx = rect.left + rect.width * x;
+        canvas.drawLine(Offset(dx, h * 0.55), Offset(dx, h * 0.86), line);
+      }
+    }
   }
+
+  @override
+  bool shouldRepaint(_HandsPainter old) => old.color != color;
 }
 
-/// Glossy progress bar in a dark groove.
-class ToyProgress extends StatelessWidget {
-  const ToyProgress({
+/// Progress bar in a soft groove.
+class SoftProgress extends StatelessWidget {
+  const SoftProgress({
     super.key,
     required this.value,
     required this.color,
     required this.height,
     this.width,
-    this.onCard = false,
   });
 
   final double value;
@@ -267,25 +387,15 @@ class ToyProgress extends StatelessWidget {
   final double height;
   final double? width;
 
-  /// On a pop-up card: a light groove, so an empty bar doesn't look full.
-  final bool onCard;
-
   @override
   Widget build(BuildContext context) {
     final theme = AppScope.of(context).theme;
     return Container(
       width: width,
       height: height,
-      padding: EdgeInsets.all(height * 0.16),
       decoration: BoxDecoration(
-        color: onCard ? Color.lerp(theme.card, theme.textSoft, 0.2) : theme.hud,
+        color: Color.lerp(theme.card, theme.text, 0.14),
         borderRadius: BorderRadius.circular(height),
-        border: Border.all(
-          color: onCard
-              ? Color.lerp(theme.card, theme.textSoft, 0.4)!
-              : Colors.white.withValues(alpha: 0.45),
-          width: 1,
-        ),
       ),
       child: Align(
         alignment: Alignment.centerLeft,
@@ -295,11 +405,7 @@ class ToyProgress extends StatelessWidget {
           child: DecoratedBox(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(height),
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color.lerp(color, Colors.white, 0.45)!, color],
-              ),
+              color: color,
             ),
           ),
         ),
@@ -308,76 +414,8 @@ class ToyProgress extends StatelessWidget {
   }
 }
 
-class _RibbonPainter extends CustomPainter {
-  _RibbonPainter(this.color);
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height, face = h - 8, tail = h * 0.42;
-    final side = Paint()..color = shiftColor(color, -0.12);
-    final fold = Paint()..color = shiftColor(color, -0.26);
-    // Tails behind the face, folded at the inner corners.
-    for (final left in const [true, false]) {
-      double x(double v) => left ? v : w - v;
-      canvas
-        ..drawPath(
-          Path()
-            ..moveTo(x(0), 9)
-            ..lineTo(x(tail), 9)
-            ..lineTo(x(tail), face)
-            ..lineTo(x(tail - 5), h)
-            ..lineTo(x(0), h)
-            ..lineTo(x(tail * 0.45), 9 + (h - 9) / 2)
-            ..close(),
-          side,
-        )
-        ..drawPath(
-          Path()
-            ..moveTo(x(tail - 5), face - 4)
-            ..lineTo(x(tail + 12), face - 4)
-            ..lineTo(x(tail + 12), face + 3)
-            ..lineTo(x(tail - 5), h)
-            ..close(),
-          fold,
-        );
-    }
-    final r = RRect.fromLTRBR(
-      tail - 5,
-      0,
-      w - tail + 5,
-      face,
-      const Radius.circular(12),
-    );
-    canvas
-      ..drawRRect(
-        r.shift(const Offset(0, 4)),
-        Paint()..color = shiftColor(color, -0.2),
-      )
-      ..drawRRect(
-        r,
-        Paint()
-          ..shader = LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [shiftColor(color, 0.1), color],
-          ).createShader(r.outerRect),
-      )
-      ..drawRRect(
-        r.deflate(4),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.5
-          ..color = Colors.white.withValues(alpha: 0.35),
-      );
-  }
-
-  @override
-  bool shouldRepaint(_RibbonPainter old) => old.color != color;
-}
-
-/// Chunky toy-like button with a dark outline and a coloured base, tap
-/// sound and haptic. Pressing pushes the face down onto the lip.
+/// Solid capsule button with a soft glow, tap sound and haptic. It sinks a
+/// little when pressed.
 class SoftButton extends StatefulWidget {
   const SoftButton({
     super.key,
@@ -400,7 +438,7 @@ class SoftButton extends StatefulWidget {
   final Color? color;
   final bool large;
 
-  /// Secondary style: light face with coloured text.
+  /// Secondary style: a quiet tint with coloured text.
   final bool outlined;
 
   /// Smallest width on a 390dp phone (scales with the screen).
@@ -421,47 +459,27 @@ class _SoftButtonState extends State<SoftButton> {
     final enabled = widget.onPressed != null;
     final secondary = widget.outlined;
     final color = widget.color ?? (secondary ? theme.accent : theme.ribbon);
-    final fg = secondary ? readableOn(color, theme.card) : Colors.white;
-    final height = (widget.large ? 58.0 : 46.0) * s;
-    final lip = (widget.large ? 6.0 : 5.0) * s;
-    final radius = BorderRadius.circular(height * 0.36);
-    final edge = secondary
-        ? shiftColor(color, theme.dark ? -0.3 : -0.08)
-        : shiftColor(color, -0.34);
-
-    final faceTop = secondary
-        ? (theme.dark ? shiftColor(theme.card, 0.06) : Colors.white)
-        : shiftColor(color, 0.12);
-    final faceBottom = secondary ? theme.card : color;
-    final lipColor = secondary
-        ? Color.lerp(color, theme.card, 0.45)!
-        : shiftColor(color, -0.15);
+    final base = secondary
+        ? Color.lerp(theme.card, color, theme.dark ? 0.24 : 0.13)!
+        : color;
+    final fg = secondary ? readableOn(color, base) : onColor(color);
+    final height = (widget.large ? 60.0 : 50.0) * s;
+    final lip = secondary ? 0.0 : 4 * s;
+    final radius = BorderRadius.circular(height * 0.42);
 
     final face = Container(
       height: height,
       padding: EdgeInsets.symmetric(horizontal: 22 * s),
       decoration: BoxDecoration(
         borderRadius: radius,
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [faceTop, faceBottom],
-        ),
-        border: Border.all(color: edge, width: 2 * s),
-      ),
-      // A bright band across the upper half, like a glazed toy.
-      foregroundDecoration: BoxDecoration(
-        borderRadius: radius,
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          stops: const [0.08, 0.46, 0.47],
-          colors: [
-            Colors.white.withValues(alpha: secondary ? 0 : 0.34),
-            Colors.white.withValues(alpha: secondary ? 0 : 0.1),
-            Colors.white.withValues(alpha: 0),
-          ],
-        ),
+        gradient: secondary
+            ? null
+            : LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [shiftColor(color, 0.045), color],
+              ),
+        color: secondary ? base : null,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -471,12 +489,7 @@ class _SoftButtonState extends State<SoftButton> {
             GameIconView(picture, size: (widget.large ? 32 : 26) * s),
             SizedBox(width: 7 * s),
           ] else if (widget.icon != null) ...[
-            Icon(
-              widget.icon,
-              color: fg,
-              size: (widget.large ? 30 : 23) * s,
-              shadows: secondary ? null : gameText(24 * s, ink: edge).shadows,
-            ),
+            Icon(widget.icon, color: fg, size: (widget.large ? 29 : 23) * s),
             SizedBox(width: 8 * s),
           ],
           // Long (e.g. translated) labels shrink to fit instead of being cut.
@@ -486,13 +499,12 @@ class _SoftButtonState extends State<SoftButton> {
               child: Text(
                 widget.label,
                 maxLines: 1,
-                style: secondary
-                    ? TextStyle(
-                        color: fg,
-                        fontSize: (widget.large ? 22 : 17) * s,
-                        fontWeight: FontWeight.w700,
-                      )
-                    : gameText((widget.large ? 24 : 18) * s, ink: edge),
+                style: TextStyle(
+                  color: fg,
+                  fontSize: (widget.large ? 23 : 18) * s,
+                  height: 1.15,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ),
@@ -515,25 +527,37 @@ class _SoftButtonState extends State<SoftButton> {
               }
             : null,
         child: AnimatedOpacity(
-          opacity: enabled ? 1 : 0.5,
+          opacity: !enabled
+              ? (secondary ? 0.9 : 0.5)
+              : secondary && _down
+              ? 0.7
+              : 1,
           duration: const Duration(milliseconds: 150),
           child: Stack(
             // The face gets the same width constraints as the button, so a
             // full-width button has a full-width face.
             fit: StackFit.passthrough,
             children: [
-              // The lip: the darker "side" of the button, visible below the face.
-              Positioned.fill(
-                top: lip,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: lipColor,
-                    borderRadius: radius,
-                    border: Border.all(color: edge, width: 2 * s),
-                    boxShadow: _down ? null : liftShadow(edge, strength: 0.7),
+              // The lower edge, a shade darker, and the glow under it.
+              if (!secondary)
+                Positioned.fill(
+                  top: lip,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: shiftColor(color, -0.09),
+                      borderRadius: radius,
+                      boxShadow: _down || !enabled
+                          ? null
+                          : [
+                              BoxShadow(
+                                color: color.withValues(alpha: 0.32),
+                                blurRadius: 14 * s,
+                                offset: Offset(0, 6 * s),
+                              ),
+                            ],
+                    ),
                   ),
                 ),
-              ),
               AnimatedContainer(
                 constraints: BoxConstraints(minWidth: widget.minWidth * s),
                 duration: const Duration(milliseconds: 70),
@@ -551,7 +575,17 @@ class _SoftButtonState extends State<SoftButton> {
   }
 }
 
-/// Dark see-through capsule for numbers on top of a scene.
+/// Light surface for controls that float over a scene.
+BoxDecoration floatingDecoration(GameTheme theme, double radius) =>
+    BoxDecoration(
+      color: (theme.dark ? shiftColor(theme.card, 0.1) : theme.card).withValues(
+        alpha: 0.95,
+      ),
+      borderRadius: BorderRadius.circular(radius),
+      boxShadow: liftShadow(theme.ink),
+    );
+
+/// Capsule for numbers on top of a scene.
 class HudPill extends StatelessWidget {
   const HudPill({super.key, required this.icon, required this.child});
 
@@ -563,20 +597,13 @@ class HudPill extends StatelessWidget {
     final theme = AppScope.of(context).theme;
     final s = uiScale(context);
     return Container(
-      height: 34 * s,
-      padding: EdgeInsets.only(left: 4 * s, right: 14 * s),
-      decoration: BoxDecoration(
-        color: theme.hud,
-        borderRadius: BorderRadius.circular(17 * s),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.4),
-          width: 1.5,
-        ),
-      ),
+      height: 38 * s,
+      padding: EdgeInsets.only(left: 7 * s, right: 15 * s),
+      decoration: floatingDecoration(theme, 19 * s),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          GameIconView(icon, size: 26 * s),
+          GameIconView(icon, size: 25 * s),
           SizedBox(width: 7 * s),
           child,
         ],
@@ -590,10 +617,10 @@ class CoinChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final coins = AppScope.of(context).profile.coins;
+    final app = AppScope.of(context);
     final s = uiScale(context);
     return TweenAnimationBuilder<double>(
-      tween: Tween(end: coins.toDouble()),
+      tween: Tween(end: app.profile.coins.toDouble()),
       duration: const Duration(milliseconds: 600),
       builder: (context, v, _) => HudPill(
         icon: GameIcon.coin,
@@ -602,7 +629,7 @@ class CoinChip extends StatelessWidget {
           style: TextStyle(
             fontSize: 17 * s,
             fontWeight: FontWeight.w700,
-            color: Colors.white,
+            color: app.theme.text,
           ),
         ),
       ),
@@ -610,7 +637,7 @@ class CoinChip extends StatelessWidget {
   }
 }
 
-/// Card with a thick light rim and a tinted base, like a game token.
+/// Card on top of a scene.
 class Panel extends StatelessWidget {
   const Panel({
     super.key,
@@ -632,49 +659,56 @@ class Panel extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: padding ?? EdgeInsets.all(16 * s),
-      decoration: panelDecoration(theme, s, alpha: solid ? 1 : 0.93),
+      decoration: BoxDecoration(
+        color: theme.card.withValues(alpha: solid ? 1 : 0.94),
+        borderRadius: BorderRadius.circular(26 * s),
+        boxShadow: liftShadow(theme.ink),
+      ),
       child: child,
     );
   }
 }
 
-BoxDecoration panelDecoration(GameTheme theme, double s, {double alpha = 1}) =>
-    BoxDecoration(
-      color: theme.card.withValues(alpha: alpha),
-      borderRadius: BorderRadius.circular(24 * s),
-      border: Border.all(
-        color: theme.dark
-            ? shiftColor(theme.card, 0.14)
-            : Color.lerp(theme.accent, Colors.white, 0.62)!,
-        width: 4 * s,
-      ),
-      boxShadow: [
-        BoxShadow(
-          color: Color.lerp(theme.accent, theme.ink, 0.45)!,
-          offset: Offset(0, 6 * s),
-        ),
-        BoxShadow(
-          color: Colors.black.withValues(alpha: 0.22),
-          blurRadius: 22,
-          offset: Offset(0, 14 * s),
-        ),
-      ],
-    );
+/// Small tinted box inside a card: a statistic, a prize, a day.
+class TintBox extends StatelessWidget {
+  const TintBox({super.key, required this.child, this.color, this.padding});
 
-/// Square toy-like icon button for top bars.
+  final Widget child;
+  final Color? color;
+  final EdgeInsets? padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = AppScope.of(context).theme;
+    final s = uiScale(context);
+    return Container(
+      padding:
+          padding ?? EdgeInsets.symmetric(horizontal: 13 * s, vertical: 7 * s),
+      decoration: BoxDecoration(
+        color: Color.lerp(
+          theme.card,
+          color ?? theme.accent,
+          theme.dark ? 0.2 : 0.11,
+        ),
+        borderRadius: BorderRadius.circular(16 * s),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// Round icon button for top bars.
 class RoundIconButton extends StatefulWidget {
   const RoundIconButton({
     super.key,
     required this.icon,
     required this.onPressed,
     this.tooltip,
-    this.color,
   });
 
   final IconData icon;
   final VoidCallback? onPressed;
   final String? tooltip;
-  final Color? color;
 
   @override
   State<RoundIconButton> createState() => _RoundIconButtonState();
@@ -687,8 +721,6 @@ class _RoundIconButtonState extends State<RoundIconButton> {
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final s = uiScale(context);
-    final color = widget.color ?? app.theme.ribbon;
-    final press = _down ? 3 * s : 0.0;
     return Tooltip(
       message: widget.tooltip ?? '',
       child: GestureDetector(
@@ -702,33 +734,17 @@ class _RoundIconButtonState extends State<RoundIconButton> {
                 app.tap();
                 widget.onPressed!();
               },
-        child: Padding(
-          padding: EdgeInsets.only(top: press, bottom: 4 * s - press),
+        child: AnimatedScale(
+          scale: _down ? 0.9 : 1,
+          duration: const Duration(milliseconds: 80),
           child: Container(
-            width: 42 * s,
-            height: 42 * s,
-            decoration: ToyDecoration.of(color, s, lip: 4 * s - press),
-            child: Icon(widget.icon, size: 25 * s, color: Colors.white),
+            width: 46 * s,
+            height: 46 * s,
+            decoration: floatingDecoration(app.theme, 23 * s),
+            child: Icon(widget.icon, size: 25 * s, color: app.theme.text),
           ),
         ),
       ),
     );
   }
-}
-
-/// The shared look of small coloured tiles: outline, light top, thick base.
-abstract final class ToyDecoration {
-  static BoxDecoration of(Color color, double s, {double lip = 4}) =>
-      BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [shiftColor(color, 0.14), color],
-        ),
-        borderRadius: BorderRadius.circular(14 * s),
-        border: Border.all(color: shiftColor(color, -0.28), width: 2 * s),
-        boxShadow: [
-          BoxShadow(color: shiftColor(color, -0.28), offset: Offset(0, lip)),
-        ],
-      );
 }

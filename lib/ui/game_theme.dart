@@ -50,7 +50,7 @@ class GameTheme {
   final bool dark;
 
   /// Surface colour for cards and dialogs.
-  Color get card => dark ? const Color(0xFF43345A) : const Color(0xFFFFFBF4);
+  Color get card => dark ? const Color(0xFF382B55) : Colors.white;
 
   /// Dark outline for big white lettering and chunky shapes.
   Color get ink => dark ? const Color(0xFF1C1230) : text;

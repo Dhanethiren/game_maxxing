@@ -1,8 +1,8 @@
-import 'package:block_cubs/ads/ad_policy.dart';
-import 'package:block_cubs/main.dart';
-import 'package:block_cubs/services/player_profile.dart';
-import 'package:block_cubs/ui/game_theme.dart';
-import 'package:block_cubs/ui/widgets.dart';
+import 'package:block_royale/ads/ad_policy.dart';
+import 'package:block_royale/main.dart';
+import 'package:block_royale/services/player_profile.dart';
+import 'package:block_royale/ui/game_theme.dart';
+import 'package:block_royale/ui/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -31,9 +31,9 @@ void main() {
       setScreen(tester, const Size(390, 844));
       final services = makeServices(stored: {'gamesPlayed': 5});
       final p = services.profile;
-      await tester.pumpWidget(BlockCubsApp(services: services));
+      await tester.pumpWidget(BlockRoyaleApp(services: services));
       await tester.pump(const Duration(seconds: 1));
-      final claim = find.byIcon(Icons.play_circle_outline_rounded);
+      final claim = find.byIcon(Icons.play_circle_rounded);
       expect(claim, findsOneWidget);
       // Dismiss it unclaimed, then come back hours later.
       Navigator.of(tester.element(claim)).pop();

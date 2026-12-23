@@ -1,4 +1,4 @@
-# Block Cubs sound pack
+# Block Royale sound pack
 
 All 26 audio files live in `assets/sounds/`. Every one is synthesised from
 scratch by our own engine (`tool/sound/synth_core.js`). How each sound is

@@ -1,6 +1,6 @@
 {
   "@@locale": "fr",
-  "appTitle": "Block Cubs",
+  "appTitle": "Block Royale",
   "close": "Fermer",
   "back": "Retour",
   "ok": "OK",
@@ -31,7 +31,7 @@
   "music": "Musique",
   "vibrate": "Vibration",
   "privacyOptions": "Options de confidentialité",
-  "rateGame": "Noter Block Cubs",
+  "rateGame": "Noter Block Royale",
   "dayStreak": "{days, plural, =1{Série de 1 jour} other{Série de {days} jours}}",
   "rewardCollected": "La récompense du jour est récupérée. Revenez demain pour le jour {day}.",
   "dailyReward": "Récompense du jour",
@@ -142,6 +142,6 @@
   "achGems50Desc": "Récoltez 50 gemmes au total",
   "achStreak7": "Habitude quotidienne",
   "achStreak7Desc": "Venez jouer 7 jours d'affilée",
-  "couldNotStart": "Block Cubs n'a pas pu démarrer :",
+  "couldNotStart": "Block Royale n'a pas pu démarrer :",
   "somethingWrong": "Un problème est survenu (faites une capture d'écran pour le développeur)"
 }

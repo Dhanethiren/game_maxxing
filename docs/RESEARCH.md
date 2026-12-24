@@ -61,6 +61,9 @@ tests:
 They only appear when leaving a finished game. To match Royal Match exactly,
 turn them off with `enabled: false`.
 
+How Block Blast ties difficulty to ads, what studies say about it, and the plan
+for Blox!: [DIFFICULTY.md](DIFFICULTY.md).
+
 ## 4. Look, feel and sound
 
 | Lesson | From | What we built |

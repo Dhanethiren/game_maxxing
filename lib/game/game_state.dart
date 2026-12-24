@@ -4,8 +4,10 @@ import 'package:flutter/foundation.dart';
 
 import 'board.dart';
 import 'dealer.dart';
+import 'game_record.dart';
 import 'level.dart';
 import 'piece.dart';
+import 'rules.dart';
 
 /// Everything that happened in one placement, so the UI can play the right
 /// animation and sound.
@@ -59,8 +61,8 @@ class PlaceEvent {
 
 /// All game rules and scoring. UI-free so it can be unit tested.
 class GameState extends ChangeNotifier {
-  GameState({Random? random, this.boardSize = 8, this.level})
-    : _dealer = Dealer(random),
+  GameState({Random? random, this.boardSize = 8, this.level, Rules? rules})
+    : _dealer = Dealer(random, rules),
       board = Board(size: boardSize) {
     _loadLevelBoard();
     _dealTray();
@@ -122,6 +124,11 @@ class GameState extends ChangeNotifier {
   final Dealer _dealer;
   final int boardSize;
 
+  /// The numbers this game is played with. Change them only before [newGame]:
+  /// a game keeps its rules to the end.
+  Rules get rules => _dealer.rules;
+  set rules(Rules r) => _dealer.rules = r;
+
   final Board board;
 
   /// Pieces waiting to be placed; `null` once a slot has been used.
@@ -162,15 +169,21 @@ class GameState extends ChangeNotifier {
   /// Hands dealt so far.
   int hands = 0;
 
+  /// Every block so far and where it went, or null if this game was begun in
+  /// a version that didn't write it down.
+  String? get record => _record?.read(tray);
+  GameRecord? _record = GameRecord();
+
   /// How demanding the next hand is, 0 to 1. Journey stays even: there the
   /// levels themselves get harder.
   double get challenge => level != null
-      ? Dealer.even
+      ? rules[Knob.hardJourney].toDouble()
       : Dealer.challenge(
           score: score,
           hands: hands,
           skill: skill,
           assist: assist,
+          rules: rules,
         );
 
   /// The player's best score when this game began (Classic). The stored best
@@ -201,6 +214,7 @@ class GameState extends ChangeNotifier {
     linesClearedTotal = 0;
     movesMade = 0;
     hands = 0;
+    _record = GameRecord();
     perfectClears = 0;
     mostLines = 0;
     bigClears = 0;
@@ -237,6 +251,7 @@ class GameState extends ChangeNotifier {
     if (!thought.isNegative) {
       played += thought < longestThought ? thought : longestThought;
     }
+    _record?.placed(piece, row, col, thought);
 
     var points = piece.size;
     final lines = result.linesCleared;
@@ -289,7 +304,8 @@ class GameState extends ChangeNotifier {
   Set<Cell> revive() {
     if (!canRevive) return {};
     revivesUsed++;
-    final cleared = board.clearFullestRows(3);
+    _record?.revived(tray);
+    final cleared = board.clearFullestRows(rules[Knob.reviveRows].round());
     // Gems in the cleared rows count as collected, never lost.
     final freed = gems.intersection(cleared);
     gems.removeAll(freed);
@@ -338,6 +354,8 @@ class GameState extends ChangeNotifier {
     'ms': played.inMilliseconds,
     'revives': revivesUsed,
     'sinceClear': _movesSinceClear,
+    'record': ?_record?.saved,
+    if (rules != Rules.usual) 'rules': rules.toJson(),
     if (bestBefore != null) 'bestBefore': bestBefore,
     if (level != null) ...{
       'level': level!.number,
@@ -358,7 +376,11 @@ class GameState extends ChangeNotifier {
         random: random,
         boardSize: size,
         level: number == null ? null : LevelSpec.generate(number),
+        rules: Rules.read(json['rules'] as Map<String, dynamic>?),
       );
+      // Without it the game was begun in an older version.
+      final record = json['record'] as String?;
+      g._record = record == null ? null : GameRecord(record);
       if (number != null) {
         g.gems
           ..clear()

@@ -140,12 +140,12 @@ your testers try it too.
 
 ## F. After launch
 
-22. Optional, once you have players: the on-device model can only learn
-    from one player's few answers. Learning the best wording across *all*
-    players (for example Firebase Remote Config A/B testing) can close more
-    of the gap shown in `test/real_data_test.dart`. The statistics needed
-    for it are already collected (`docs/DATA.md`); ask Claude when you have
-    a few thousand players.
+22. **Link Firebase to BigQuery** as soon as the first strangers play
+    (`docs/DATA.md`, "The blocks"): only games from that day on are kept. Once
+    you have a few thousand players, improve the game step by step with 90/10
+    tests: `docs/EXPERIMENTS.md`. Learning the best wording of the ad offers
+    across *all* players can then close more of the gap shown in
+    `test/real_data_test.dart`; ask Claude.
 23. Watch **Android vitals** weekly (crash rate under 1.09%, ANR under
     0.47%) and **reply to reviews**.
 24. Link AdMob to the published app (AdMob → App settings → link to Play)

@@ -116,8 +116,8 @@ the fair hands.
 1. **Always offered** near or past the best score and after 5 minutes of play.
    Near the best it says how many points are missing.
 2. **Free revive**, no ad: after three poor games in a row, once a day.
-3. **Test: a second revive** in a game that beat the best score. Half of the
-   players get it (`group` = 1), drawn at random.
+3. **Ready to be tested: a second revive** in a game that beat the best score
+   (`second_revive`, off since 2.8.0: [EXPERIMENTS.md](EXPERIMENTS.md)).
 
 ### Simulated players
 Games per player: 450 weak, 300 average, 70 strong (`test/difficulty_test.dart`,
@@ -142,10 +142,9 @@ come near it (for the average player about 1 in 18, before 1 in 8), because
 very long games are rarer now.
 
 ### After launch
-- Judge the second revive by **two** numbers: revives accepted, and new games
-  started within 15 minutes (`docs/DATA.md`). Keep it only if both hold.
-- Tune the numbers at the top of `Dealer` with real games. Day-7 retention must
-  not fall.
+- Tune the numbers in `lib/game/rules.dart` with real games, one 90/10 test at a
+  time: [EXPERIMENTS.md](EXPERIMENTS.md). Players must come back more often, not
+  only play longer today.
 
 [ayo]: https://ayoships.com/breakdowns/block-blast
 [acid]: https://acidalchamy.com/blog/block-blast-ad-harvest-fact-check

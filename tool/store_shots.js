@@ -58,7 +58,7 @@ const FULL = ['0.1.2.3.', '.4.5.6.0', '1.2.3.4.', '.5.6.0.1', '2.3.4.5.', '.6.0.
 const BIG = [piece(['##', '##'], 0), piece(['###'], 3), piece(['##', '##'], 5)];
 
 const base = {
-  terms: 2, tutorialDone: true, bestScore: 3120, coins: 640, xp: 2600, gamesPlayed: 0, journeyLevel: 6,
+  terms: 3, tutorialDone: true, bestScore: 3120, coins: 640, xp: 2600, gamesPlayed: 0, journeyLevel: 6,
   journeyStars: JSON.stringify({ 1: 3, 2: 3, 3: 2, 4: 3, 5: 3 }), ownedThemes: 'dawn,night,ocean',
   musicOn: false, soundOn: false,
 };

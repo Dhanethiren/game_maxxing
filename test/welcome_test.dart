@@ -67,7 +67,10 @@ void main() {
     expect(sink.crashes, 0);
     expect(sink.of('spin'), isEmpty);
     expect(sink.of('app_left'), isEmpty);
-    expect(sink.of('terms_accepted').single['version'], 2);
+    expect(
+      sink.of('terms_accepted').single['version'],
+      PlayerProfile.termsVersion,
+    );
     expect(sink.of('game_start'), hasLength(1));
     sink.expectValid();
 

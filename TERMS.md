@@ -80,7 +80,9 @@ connection.
 
 ## Changes and ending
 
-We may improve or change the game, or stop offering it or a part of it. If these
+We may improve or change the game, or stop offering it or a part of it. Some
+players may get a small change earlier than others, so that we can see whether it
+is good. If these
 terms change in a way that matters to you, the game shows them again and asks you
 to accept them before you play on.
 

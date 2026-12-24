@@ -6,6 +6,7 @@ import 'package:blox/game/dealer.dart';
 import 'package:blox/game/game_state.dart';
 import 'package:blox/game/level.dart';
 import 'package:blox/game/piece.dart';
+import 'package:blox/game/rules.dart';
 import 'package:blox/services/pacing.dart';
 import 'package:blox/services/player_profile.dart';
 import 'package:blox/services/reward_offers.dart';
@@ -34,10 +35,10 @@ class Outcome {
 }
 
 /// Plays Classic game after game as one person on one phone.
-Future<Outcome> play(Bot bot, int games, {int seed = 0}) async {
+Future<Outcome> play(Bot bot, int games, {int seed = 0, Rules? rules}) async {
   final p = PlayerProfile(MemoryStore()), out = Outcome();
   for (var n = 0; n < games * many; n++) {
-    final g = GameState(random: Random(seed + n))
+    final g = GameState(random: Random(seed + n), rules: rules)
       ..assist = p.assistLevel
       ..skill = p.skill;
     final r = Random(seed + n + 999);
@@ -262,30 +263,20 @@ void main() {
       pacer: Pacer(random: Random(1)),
     );
 
-    test('a second one only past the best score, for half the players', () {
-      GameState game(int score, int best) => GameState(random: Random(1))
-        ..bestBefore = best
-        ..score = score;
-      final on = offers({'testGroup': 1}), off = offers({'testGroup': 0});
-      expect(on.secondRevive(game(1001, 1000)), isTrue);
-      expect(on.secondRevive(game(1000, 1000)), isFalse);
-      expect(on.secondRevive(game(150, 100)), isFalse, reason: 'first games');
-      expect(off.secondRevive(game(1001, 1000)), isFalse);
-      expect(offers({}).secondRevive(game(1001, 1000)), isFalse);
-    });
-
-    test('the group is drawn once and stays', () async {
-      var ones = 0;
-      for (var i = 0; i < 200; i++) {
-        final p = PlayerProfile(MemoryStore());
-        await p.joinTest(Random(i));
-        final g = p.testGroup;
-        await p.joinTest(Random(i + 1));
-        await p.joinTest(Random(i + 2));
-        expect(p.testGroup, g);
-        ones += g;
-      }
-      expect(ones, inInclusiveRange(70, 130));
+    test('a second one only in a test, and only past the best score', () {
+      GameState game(int score, int best, [Rules? rules]) =>
+          GameState(random: Random(1), rules: rules)
+            ..bestBefore = best
+            ..score = score;
+      final o = offers({}), on = Rules.read({'second_revive': '1'});
+      expect(o.secondRevive(game(1001, 1000, on)), isTrue);
+      expect(o.secondRevive(game(1000, 1000, on)), isFalse);
+      expect(
+        o.secondRevive(game(150, 100, on)),
+        isFalse,
+        reason: 'first games',
+      );
+      expect(o.secondRevive(game(1001, 1000)), isFalse);
     });
 
     test('a long game is always worth an offer', () async {

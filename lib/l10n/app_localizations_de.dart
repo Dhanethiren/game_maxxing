@@ -172,7 +172,7 @@ class L10nDe extends L10n {
 
   @override
   String get statsInfo =>
-      'Wie du spielst, welche Werbung du ansiehst, ob du online bist und Abstürze zeigen uns, was wir verbessern können. Das geht mit Zufallsnummer, Handymodell und Land an Google Firebase, nie mit deinem Namen.';
+      'Wie du spielst, welche Werbung du ansiehst, ob du online bist und Abstürze zeigen uns, was besser werden kann, auch in kleinen Tests. Das geht mit Zufallsnummer, Handymodell und Land an Google Firebase, nie mit deinem Namen.';
 
   @override
   String get statsChange =>

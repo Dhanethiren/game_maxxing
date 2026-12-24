@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../game/dealer.dart';
+import '../game/rules.dart';
 import 'achievements.dart';
 import 'progression.dart';
 
@@ -161,6 +162,7 @@ class PlayerProfile extends ChangeNotifier {
       'offerOptimizer',
       'lifetimeOffers',
       'lifetimeAccepts',
+      'testGroup',
     ]) {
       if (_store.get(k) != null) await _store.remove(k);
     }
@@ -219,7 +221,7 @@ class PlayerProfile extends ChangeNotifier {
   // ------------------------------------------------------------------- terms
   /// Raise this when TERMS.md or PRIVACY.md change in a way that matters to
   /// players: everyone is then asked to accept again.
-  static const termsVersion = 2;
+  static const termsVersion = 3;
 
   /// Without this there is no game, no ad and no statistics.
   bool get termsAccepted => _int('terms') >= termsVersion;
@@ -382,23 +384,29 @@ class PlayerProfile extends ChangeNotifier {
     await _set('usualScore', (usual * 0.8 + score * 0.2).round());
   }
 
-  /// A revive without an ad: after three poor games in a row, once a day.
+  /// A revive without an ad: after a few poor games in a row, once a day.
   bool freeReviveDue([DateTime? now]) =>
-      poorGames >= 3 &&
+      poorGames >= rules[Knob.giftAfter] &&
       _store.get('freeReviveDay') != Progression.dayKey(now ?? DateTime.now());
 
   Future<void> useFreeRevive([DateTime? now]) =>
       _set('freeReviveDay', Progression.dayKey(now ?? DateTime.now()));
 
   // ------------------------------------------------------------------- tests
-  /// Which half of the players this one belongs to while a change is tried
-  /// out: 0 plays as always, 1 gets the change. Drawn once, at random.
-  int get testGroup => _int('testGroup');
+  /// The numbers this player's next games are played with: nearly always the
+  /// usual ones. A small group tries out a change (docs/EXPERIMENTS.md).
+  Rules get rules => _rules ??= Rules.read(_json('rules'));
+  Rules? _rules;
 
-  Future<void> joinTest([Random? random]) async {
-    if (_store.get('testGroup') == null) {
-      await _store.set('testGroup', (random ?? Random()).nextInt(2));
-    }
+  /// What the Firebase console says for this player; null takes them out of
+  /// every test. Counts from the next game on, never in the middle of one.
+  Future<void> setRules(Map<String, Object?>? values) async {
+    final next = Rules.read(values);
+    if (next.label == rules.label) return;
+    _rules = next;
+    await (next == Rules.usual
+        ? _store.remove('rules')
+        : _store.set('rules', jsonEncode(next.toJson())));
   }
 
   // ----------------------------------------------------------- daily spin

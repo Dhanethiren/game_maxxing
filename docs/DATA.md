@@ -55,8 +55,9 @@ too (`GameStats.start`) and get advice about players under 18.
 
 | Event | When | Facts |
 |---|---|---|
-| `game_start` | a game begins or a saved one goes on | `mode` (classic, journey), `level`, `saved`, `help` (0 to 2), `skill` (0 new to 100 strong), `group` (0 or 1, see below), `pause_s` (seconds since the last game ended), `ad_before` (none, reward, full), `net` (wifi, mobile, other, none), `visit_games` (games in this visit), `games` (since the installation), `day` (days since the first start) |
-| `game_end` | lost, won (Journey) or given up | `mode`, `level`, `how` (lost, won, given_up), `score`, `moves`, `seconds` (playing time), `lines`, `best_combo`, `most_lines` (most lines with one block), `big_clears` (3 or more lines), `perfect`, `revived`, `help`, `group`, `online` (yes, no, partly), `misses` (drops where the piece didn't fit), `slow_pct` (share of choppy pictures); Classic: `skill`, `challenge` (how hard the last hands were, 0 to 100), `best_before`, `pct_of_best`, `new_best`; Journey: `pct_of_goal`, `stars` |
+| `game_start` | a game begins or a saved one goes on | `mode` (classic, journey), `level`, `test` (`usual`, or what is different, such as `mix_big_square=0.6`: [EXPERIMENTS.md](EXPERIMENTS.md)), `saved`, `help` (0 to 2), `skill` (0 new to 100 strong), `pause_s` (seconds since the last game ended), `ad_before` (none, reward, full), `net` (wifi, mobile, other, none), `visit_games` (games in this visit), `games` (since the installation), `day` (days since the first start) |
+| `game_end` | lost, won (Journey) or given up | `mode`, `level`, `test`, `how` (lost, won, given_up), `stuck` (lost: the kinds of block that no longer fitted), `fill` (how full the board was, in percent), `score`, `moves`, `seconds` (playing time), `lines`, `best_combo`, `most_lines` (most lines with one block), `big_clears` (3 or more lines), `perfect`, `revived`, `help`, `online` (yes, no, partly), `misses` (drops where the piece didn't fit), `slow_pct` (share of choppy pictures); Classic: `skill`, `challenge` (how hard the last hands were, 0 to 100), `best_before`, `pct_of_best`, `new_best`; Journey: `pct_of_goal`, `stars` |
+| `game_blocks` | together with `game_end` | the whole game, block by block: which one came, where it was put and after how many seconds (see "The blocks"); `mode`, `level`, `test`, `how`, `score`, `skill`, `help`, `part` |
 | `offer_answer` | the player answers a "watch an ad" offer | `place` (revive, doubleCoins, dailyBonus), `style` (wording), `yes`, `pct` (how close to the best score or the goal) |
 | `offer_missed` | the revive offer could not be made | `place`, `why` (`no_ad`: none loaded; `rested`: they usually say no) |
 | `free_revive` | the present after a losing streak was offered | `yes` |
@@ -83,8 +84,8 @@ too (`GameStats.start`) and get advice about players under 18.
 
 **Groups** (user properties) to compare players in any report: `net_habit`
 (new, online, mixed, offline), `games_played`, `ads_watched`, `player_skill`,
-`test_group`, `theme`, `sound`, `music`, `vibration`. All broad steps, no exact
-numbers.
+`test_group` (`usual` or the test the player is in), `theme`, `sound`, `music`,
+`vibration`. All broad steps, no exact numbers.
 
 Google adds by itself: a random number per installation, first open, sessions
 and their length, app version, phone model, system version, language and country.
@@ -117,17 +118,18 @@ game and tell friends. Make being online worth it instead.
 These would break a rule, the promise in the privacy policy or players' trust:
 name, email, contacts, exact location, advertising ID in the statistics, other
 installed apps, network names, accessibility settings, anything typed, screen
-recordings, every single move, and anything from people who said no.
+recordings, where the fingers go between two blocks, and anything from people who
+said no.
 
 ## One-time setup in the console
 
 1. Numbers in reports: Analytics → Admin → **Custom definitions** → Create
    custom dimension (scope: Event) for `mode`, `how`, `place`, `style`, `why`,
-   `ad_before`, `yes`, `finished`, `level`, `group`, `net`, `online`, `where`,
+   `ad_before`, `yes`, `finished`, `level`, `test`, `stuck`, `net`, `online`, `where`,
    `last_ad`, `result`, `kind`, `name`, `step`. The groups above: as **user** scope. As
    custom **metrics**: `score`, `seconds`, `pct_of_best`, `pct`, `skill`,
    `challenge`, `value`, `games_online`, `games_offline`, `ad_ago_s`,
-   `slow_pct`. The free limits are 50 dimensions, 50 metrics and 25 groups. They
+   `slow_pct`, `fill`. (Not `b01` to `b16`: these are for BigQuery only.) The free limits are 50 dimensions, 50 metrics and 25 groups. They
    count only from the day you add them.
 2. Analytics → Admin → **Data retention** → 14 months. The privacy policy
    promises no more than that.
@@ -182,9 +184,60 @@ within seconds.
 | When do people say yes? | `offer_answer`: `yes` by `pct` |
 | Do ads drive people away? | `game_start`: is there a next game after `ad_before` = full as often as after none? |
 | Are we losing ad income? | `offer_missed` with `why` = no_ad |
-| Is the second revive good? | Compare `group` 0 and 1: share of `yes` for `place` = revive, **and** share of `game_end` followed by a `game_start` with `pause_s` under 900. Keep it only if the second one doesn't fall |
+| Which block ends most games? | `game_end`: `stuck`; more exactly the report in "The blocks" |
+| Do they want one more game? | Share of `game_end` followed by a `game_start` with `pause_s` under 900 |
+| Is a change good? | A 90/10 test, never a guess: [EXPERIMENTS.md](EXPERIMENTS.md) |
 
 Wait for a few hundred players before changing anything: small numbers mislead.
+
+## The blocks
+
+Since version 2.8.0 every finished game is sent as one line of text (`b01`,
+`b02`... of `game_blocks`), three letters for each block. For example `kA4`:
+
+* **`k`**: the block (table below),
+* **`A`**: where its top left corner went. The 64 places of the board are
+  `A` to `Z`, `a` to `z`, `0` to `9`, `-` and `_`, row by row from the top left,
+* **`4`**: seconds of thought (`a` to `z` = 10 to 35 or more).
+
+`k..` is a block that was never placed, `+++` a second chance. From this the
+whole game can be played again exactly as it was (checked in
+`test/rules_test.dart`), so every question about blocks can still be answered
+later. It is about 1 KB for a game.
+
+| Letters | Kind | Letters | Kind |
+|---|---|---|---|
+| a | `single` | k | `big_square` (3x3) |
+| b c | `two` | l m n o | `corner` (3 blocks) |
+| d e | `three` | p to u | `l` |
+| f g | `four` | v w | `t` |
+| h i | `five` | x y | `z` |
+| j | `square` (2x2) | | |
+
+Google's normal reports can't read this. **BigQuery** can, Google's database, and
+it is free for the start:
+
+1. Firebase console → ⚙ → **Project settings → Integrations → BigQuery → Link**,
+   with *Google Analytics* switched on, *Daily*
+   ([Google's help](https://support.google.com/firebase/answer/6318765)). Do this
+   early: only games from that day on are kept there.
+2. A day later open <https://console.cloud.google.com/bigquery>. On the left, in
+   your project, is a table collection called `analytics_` and a number.
+3. Press **+** for a new query, paste [`tool/sql/blocks.sql`](../tool/sql/blocks.sql),
+   put your `analytics_...` name in, press **Run**. It shows how often each kind
+   of block comes, how many games it ends and how long people think about it.
+4. [`tool/sql/games.sql`](../tool/sql/games.sql) gives the games themselves, with
+   numbered players and no IDs. **Save results** as CSV and send it to Claude: the
+   simulated players can then learn from how real people play, and ideas can be
+   tried on them before any real player gets them.
+
+Without a payment card it keeps the last
+[60 days and 10 GB in all](https://docs.cloud.google.com/bigquery/docs/sandbox).
+A few thousand players a day fill that within months. Then add a card (Google
+charges a little for what goes beyond the free part) or ask Claude to keep less.
+With a card nothing is deleted by itself any more: open the details of
+`analytics_...`, and set the *default table expiration* to 400 days. The privacy
+policy promises that nothing is kept longer than 14 months.
 
 ## The settings file
 

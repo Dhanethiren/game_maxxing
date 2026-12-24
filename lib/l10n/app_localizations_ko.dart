@@ -158,7 +158,7 @@ class L10nKo extends L10n {
 
   @override
   String get statsInfo =>
-      '플레이 방식, 시청한 광고, 온라인 여부, 오류 정보는 게임을 개선하는 데 쓰입니다. 무작위 번호, 휴대폰 모델, 국가와 함께 Google Firebase로 전송되며 이름은 절대 전송되지 않습니다.';
+      '플레이 방식, 시청한 광고, 온라인 여부, 오류 정보는 작은 테스트를 포함해 게임을 개선하는 데 쓰입니다. 무작위 번호, 휴대폰 모델, 국가와 함께 Google Firebase로 전송되며 이름은 절대 전송되지 않습니다.';
 
   @override
   String get statsChange => '설정에서 언제든지 바꿀 수 있어요.';

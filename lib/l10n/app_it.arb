@@ -47,7 +47,7 @@
   "gameStats": "Statistiche di gioco",
   "privacyPolicy": "Informativa sulla privacy",
   "statsTitle": "Ci aiuti a migliorare Blox!?",
-  "statsInfo": "Come giochi, gli annunci visti, se sei online e gli errori ci mostrano cosa migliorare. Va a Google Firebase con un numero casuale, modello del telefono e Paese, mai con il tuo nome.",
+  "statsInfo": "Come giochi, gli annunci visti, se sei online e gli errori ci mostrano cosa migliorare, a volte con piccoli test. Va a Google Firebase con un numero casuale, modello del telefono e Paese, mai con il tuo nome.",
   "statsChange": "Puoi cambiare idea quando vuoi nelle impostazioni.",
   "statsYes": "Sì, vi aiuto",
   "statsSwitch": "Condividi le statistiche",

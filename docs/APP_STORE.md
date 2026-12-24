@@ -83,7 +83,8 @@ Apple's own developer pages:
    Ads SDK collects (device ID, product interaction, advertising data,
    coarse location, diagnostics), following Google's App Store data
    disclosure guide. Add what the game sends through Firebase
-   ([DATA.md](DATA.md)): *Product Interaction* and *Crash Data*, purposes
+   ([DATA.md](DATA.md), [EXPERIMENTS.md](EXPERIMENTS.md)): *Product Interaction*,
+   *Device ID* (the random number of the installation) and *Crash Data*, purposes
    *Analytics* and *App Functionality*, not used for tracking. For this to work
    on iPhone, add an iOS app in the Firebase console and put its
    `GoogleService-Info.plist` into `ios/Runner/` with Xcode. Without it the

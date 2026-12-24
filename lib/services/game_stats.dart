@@ -1,12 +1,16 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:flutter/foundation.dart';
 
 import '../ads/ad_service.dart';
+import '../game/game_record.dart';
 import '../game/game_state.dart';
+import '../game/piece.dart';
 import 'connection.dart';
 import 'play_log.dart';
 import 'player_profile.dart';
@@ -25,6 +29,10 @@ abstract class StatsSink {
 
   /// Puts this installation into broad groups (at most 25 names).
   Future<void> describe(String group, String value);
+
+  /// The values set in the console for this installation (see Rules). Fails
+  /// while there is no connection.
+  Future<Map<String, String>> tests();
 
   static StatsSink create() {
     final mobile =
@@ -47,6 +55,8 @@ class NoStats implements StatsSink {
   Future<void> crash(Object error, StackTrace? stack) async {}
   @override
   Future<void> describe(String group, String value) async {}
+  @override
+  Future<Map<String, String>> tests() async => const {};
 }
 
 /// Google Analytics for Firebase and Crashlytics. Both are switched off in the
@@ -93,6 +103,21 @@ class _FirebaseSink implements StatsSink {
   @override
   Future<void> describe(String group, String value) =>
       FirebaseAnalytics.instance.setUserProperty(name: group, value: value);
+
+  /// Firebase draws who takes part in a test, and remembers it.
+  @override
+  Future<Map<String, String>> tests() async {
+    final config = FirebaseRemoteConfig.instance;
+    await config.setConfigSettings(
+      RemoteConfigSettings(
+        fetchTimeout: const Duration(seconds: 20),
+        // Often enough to end a bad test the same day.
+        minimumFetchInterval: const Duration(hours: 6),
+      ),
+    );
+    await config.fetchAndActivate();
+    return {for (final e in config.getAll().entries) e.key: e.value.asString()};
+  }
 }
 
 /// Simple facts about how the game is played, so that difficulty and ads can
@@ -206,6 +231,7 @@ class GameStats {
     _early.clear();
     if (!yes) {
       _described.clear();
+      await profile.setRules(null);
       return profile.savePlayLog(null);
     }
     _describe();
@@ -213,6 +239,22 @@ class GameStats {
       await _sink.send(name, facts);
     }
     _report();
+    unawaited(_askForTests());
+  }
+
+  /// Which changes this player tries out. Only for those who are counted:
+  /// nobody else's reaction could be seen, so they play the usual game.
+  Future<void> _askForTests() async {
+    if (!on) return;
+    try {
+      final values = await _sink.tests();
+      if (!on) return; // switched off in the meantime
+      await profile.setRules(values);
+      _describe();
+    } catch (e) {
+      // No connection: the last answer stays.
+      debugPrint('Tests: $e');
+    }
   }
 
   /// A careful guess for when Google can't say: anywhere near Europe counts,
@@ -315,6 +357,10 @@ class GameStats {
       ? '20-99'
       : '100+';
 
+  /// Google drops longer texts.
+  static String _cut(String text, int most) =>
+      text.length <= most ? text : text.substring(0, most);
+
   /// Broad groups, to compare players with each other in the reports.
   void _describe() {
     if (!on) return;
@@ -328,7 +374,7 @@ class GameStats {
           : p.skill < 0.33
           ? 'low'
           : (p.skill < 0.75 ? 'middle' : 'high'),
-      'test_group': '${p.testGroup}',
+      'test_group': _cut(p.rules.label, 36),
       'theme': p.selectedTheme,
       'sound': p.soundOn ? 'on' : 'off',
       'music': p.musicOn ? 'on' : 'off',
@@ -390,6 +436,7 @@ class GameStats {
       'net': _net,
     });
     _report();
+    unawaited(_askForTests());
   }
 
   // -------------------------------------------------------------- smoothness
@@ -411,6 +458,7 @@ class GameStats {
   static Map<String, Object> _about(GameState g) => {
     'mode': g.level == null ? 'classic' : 'journey',
     if (g.level != null) 'level': g.level!.number,
+    'test': _cut(g.rules.label, 100),
   };
 
   /// A game begins, or a saved one goes on ([saved]).
@@ -425,7 +473,6 @@ class GameStats {
       'saved': saved ? 1 : 0,
       'help': g.assist,
       'skill': (100 * g.skill).round(),
-      'group': profile.testGroup,
       // Did the player go on, and did an ad come in between?
       if (ended != null) 'pause_s': _now().difference(ended).inSeconds,
       'ad_before': _adSince,
@@ -455,7 +502,8 @@ class GameStats {
       'perfect': g.perfectClears,
       'revived': g.revivesUsed,
       'help': g.assist,
-      'group': profile.testGroup,
+      'fill': (100 * g.board.fillRatio).round(),
+      if (how == 'lost') 'stuck': stuck(g.tray),
       'online': switch (online) {
         true => 'yes',
         false => 'no',
@@ -475,6 +523,7 @@ class GameStats {
         'stars': stars,
       },
     });
+    _sendBlocks(g, how);
     _endedAt = _now();
     _adSince = 'none';
     _playing = false;
@@ -484,6 +533,41 @@ class GameStats {
       unawaited(profile.savePlayLog(log.save()));
     }
     _describe();
+  }
+
+  /// The kinds of the blocks that no longer fitted, small ones first.
+  static String stuck(Iterable<Piece?> hand) {
+    final shapes = [
+      for (final p in hand)
+        if (p != null) shapeOf(p),
+    ]..sort();
+    return {for (final i in shapes) i < 0 ? 'other' : kKinds[i].id}.join(' + ');
+  }
+
+  /// Letters in one field (Google takes 100) and fields in one event.
+  static const blockField = 33 * GameRecord.entry, blockFields = 16;
+
+  /// The whole game, block by block (see GameRecord).
+  void _sendBlocks(GameState g, String how) {
+    final record = g.record;
+    if (record == null || g.movesMade == 0) return;
+    const most = blockField * blockFields;
+    for (var part = 0; part * most < record.length; part++) {
+      final text = record.substring(part * most);
+      _log('game_blocks', {
+        ..._about(g),
+        'how': how,
+        'score': g.score,
+        'skill': (100 * g.skill).round(),
+        'help': g.assist,
+        'part': part + 1,
+        for (var i = 0; i < blockFields && i * blockField < text.length; i++)
+          'b${'${i + 1}'.padLeft(2, '0')}': text.substring(
+            i * blockField,
+            min((i + 1) * blockField, text.length),
+          ),
+      });
+    }
   }
 
   /// The very first block was placed, [after] the game began.

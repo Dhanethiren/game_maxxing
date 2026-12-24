@@ -158,7 +158,7 @@ class L10nJa extends L10n {
 
   @override
   String get statsInfo =>
-      '遊び方、広告の視聴、オンラインかどうか、エラーの情報をゲームの改善に使います。ランダムな番号、機種名、国とともにGoogle Firebaseに送信され、名前が送られることはありません。';
+      '遊び方、広告の視聴、オンラインかどうか、エラーの情報を、小さなテストも含めてゲームの改善に使います。ランダムな番号、機種名、国とともにGoogle Firebaseに送信され、名前が送られることはありません。';
 
   @override
   String get statsChange => '設定からいつでも変更できます。';

@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'board.dart';
 import 'piece.dart';
+import 'rules.dart';
 
 /// Chooses the pieces the player gets.
 ///
@@ -10,14 +11,19 @@ import 'piece.dart';
 /// ads, and it never deals a hand it knows can't be finished: whenever it can
 /// find one, all three pieces fit on the board in some order.
 class Dealer {
-  Dealer([Random? random]) : _random = random ?? Random();
+  Dealer([Random? random, Rules? rules])
+    : _random = random ?? Random(),
+      rules = rules ?? Rules.usual;
 
   final Random _random;
 
+  /// The usual numbers, or those of a test. The promise above holds for all.
+  Rules rules;
+
   static const handSize = 3;
 
-  /// The mix that was used everywhere before difficulty moved, and still is
-  /// in Journey, where the levels themselves get harder.
+  /// The mix in the middle, neither light nor heavy. Journey keeps to it:
+  /// there the levels themselves get harder.
   static const even = 0.5;
 
   /// How hard the next hand should be, 0 (kind) to 1 (demanding).
@@ -31,23 +37,22 @@ class Dealer {
     required int hands,
     required double skill,
     int assist = 0,
+    Rules? rules,
   }) {
-    final rise = 1 - exp(-score / (_calm - (_calm - _brisk) * skill));
-    final top = _topNew + (_topStrong - _topNew) * skill;
-    final wave = _wave * rise * sin(2 * pi * hands / _waveHands);
-    return (_start + (top - _start) * rise + wave - 0.15 * assist)
+    // Tuned with simulated players, see docs/DIFFICULTY.md and
+    // test/difficulty_test.dart.
+    final r = rules ?? Rules.usual;
+    double between(Knob a, Knob b) => r[a] + (r[b] - r[a]) * skill;
+    final start = r[Knob.hardStart];
+    final top = between(Knob.hardNew, Knob.hardStrong);
+    final points = between(Knob.hardPointsNew, Knob.hardPointsStrong);
+    final rise = 1 - exp(-score / points);
+    final wave =
+        r[Knob.waveSize] * rise * sin(2 * pi * hands / r[Knob.waveHands]);
+    return (start + (top - start) * rise + wave - r[Knob.helpStep] * assist)
         .clamp(0, 1)
         .toDouble();
   }
-
-  // Tuned with simulated players, see docs/DIFFICULTY.md and
-  // test/difficulty_test.dart.
-  static const _start = 0.15;
-  static const _topNew = 0.6, _topStrong = 1.0;
-
-  /// Points after which most of the rise is done: new and strong players.
-  static const _calm = 1500, _brisk = 700;
-  static const _wave = 0.12, _waveHands = 9;
 
   /// Above [even] the mix gets heavier faster than it gets lighter below.
   static const _steep = 2.3;
@@ -73,8 +78,10 @@ class Dealer {
     final off = challenge - even;
     final lean = 2 * off * (off > 0 ? _steep : 1);
     final weights = [
-      for (final (cells, weight) in kShapes)
-        cells.length > maxSize ? 0.0 : weight * exp(lean * _load(cells.length)),
+      for (final (i, (cells, _)) in kShapes.indexed)
+        cells.length > maxSize
+            ? 0.0
+            : rules.weights[i] * exp(lean * _load(cells.length)),
     ];
     var roll = _random.nextDouble() * weights.fold(0.0, (a, b) => a + b);
     var i = 0;
@@ -95,7 +102,8 @@ class Dealer {
     var steps = _maxSteps;
     final crowded = fill > 0.65 - 0.2 * challenge;
     // Kind moments: a line to finish, and one small piece on a full board.
-    final helpChance = (crowded ? 0.9 : 0.45) * (1.1 - challenge);
+    final help = rules[Knob.lineHelp];
+    final helpChance = (crowded ? 2 * help : help) * (1.1 - challenge);
     final easeIn = _random.nextDouble() > challenge * challenge;
     List<Piece>? playable;
     for (var attempt = 0; attempt < 40 && steps > 0; attempt++) {

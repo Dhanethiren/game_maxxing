@@ -397,7 +397,7 @@ abstract class L10n {
   /// No description provided for @statsInfo.
   ///
   /// In en, this message translates to:
-  /// **'How you play, which ads you watch, whether you\'re online and crashes show us what to improve. This goes to Google Firebase with a random number, your phone model and country, never with your name.'**
+  /// **'How you play, the ads you watch, whether you\'re online and crashes show us what to improve, sometimes in small tests. This goes to Google Firebase with a random number, phone model and country, never with your name.'**
   String get statsInfo;
 
   /// No description provided for @statsChange.

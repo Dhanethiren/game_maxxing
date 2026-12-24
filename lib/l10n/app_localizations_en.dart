@@ -170,7 +170,7 @@ class L10nEn extends L10n {
 
   @override
   String get statsInfo =>
-      'How you play, which ads you watch, whether you\'re online and crashes show us what to improve. This goes to Google Firebase with a random number, your phone model and country, never with your name.';
+      'How you play, the ads you watch, whether you\'re online and crashes show us what to improve, sometimes in small tests. This goes to Google Firebase with a random number, phone model and country, never with your name.';
 
   @override
   String get statsChange => 'You can change this any time in the settings.';

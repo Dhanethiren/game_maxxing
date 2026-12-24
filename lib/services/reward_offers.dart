@@ -1,6 +1,7 @@
 import '../ads/ad_policy.dart';
 import '../ads/ad_service.dart';
 import '../game/game_state.dart';
+import '../game/rules.dart';
 import 'game_stats.dart';
 import 'pacing.dart';
 import 'player_profile.dart';
@@ -48,7 +49,7 @@ class RewardOffers {
     required this.profile,
     Pacer? pacer,
     GameStats? stats,
-    this.interstitialPolicy = const InterstitialPolicy(),
+    this.interstitialPolicy,
   }) : _pacer = pacer ?? Pacer(),
        stats = stats ?? GameStats(profile) {
     _pacer.load(profile.pacing);
@@ -59,7 +60,9 @@ class RewardOffers {
   final AdService ads;
   final PlayerProfile profile;
   final GameStats stats;
-  final InterstitialPolicy interstitialPolicy;
+
+  /// Null: the usual limits, or those of a test.
+  final InterstitialPolicy? interstitialPolicy;
   final Pacer _pacer;
 
   /// Two coarse facts about the moment, packed into 0..3:
@@ -111,10 +114,10 @@ class RewardOffers {
   /// A long game is worth saving, whatever its score.
   static const longGame = Duration(minutes: 5);
 
-  /// Being tried out with half the players: a second revive in a Classic game
-  /// that has already beaten the best score.
+  /// Only in a test (`second_revive`): one more revive in a Classic game that
+  /// has already beaten the best score.
   bool secondRevive(GameState game) =>
-      profile.testGroup == 1 &&
+      game.rules[Knob.secondRevive] >= 1 &&
       game.level == null &&
       (game.bestBefore ?? 0) >= 200 &&
       game.score > game.bestBefore!;
@@ -175,7 +178,8 @@ class RewardOffers {
   /// Shows an interstitial if the [interstitialPolicy] allows it right now.
   /// Call only at a natural break (leaving the game-over screen).
   Future<bool> maybeShowInterstitial({required bool justSetNewBest}) async {
-    final allowed = interstitialPolicy.shouldShow(
+    final policy = interstitialPolicy ?? InterstitialPolicy.of(profile.rules);
+    final allowed = policy.shouldShow(
       lifetimeGames: profile.gamesPlayed,
       gamesSinceLast: profile.gamesSinceInterstitial,
       lastInterstitialAt: profile.lastInterstitialAt,

@@ -83,6 +83,18 @@ void main() {
             final rect = tester.getRect(board);
             final cell = BoardPainter.cellSize(rect.width, 8);
             for (var tries = 0; tries < 12; tries++) {
+              // The result can appear while the player is still dragging.
+              if (slots.evaluate().isEmpty) {
+                expect(
+                  [
+                    'Try again',
+                    'Next level',
+                  ].any((t) => find.text(t).evaluate().isNotEmpty),
+                  isTrue,
+                  reason: 'a board without blocks at step $step: $done',
+                );
+                break;
+              }
               final before = painter.board.cells.join(',');
               final g = await tester.startGesture(
                 tester.getCenter(slots.at(r.nextInt(3))),

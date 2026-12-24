@@ -1,3 +1,5 @@
+import '../game/rules.dart';
+
 /// When a full-screen (interstitial) ad may be shown.
 ///
 /// Based on the research in docs/RESEARCH.md: interstitials are the ad type
@@ -16,6 +18,15 @@ class InterstitialPolicy {
     this.minSessionAge = const Duration(seconds: 90),
   });
 
+  /// The usual limits, or slightly different ones while they are tested (see
+  /// Knob: a test can't go far).
+  factory InterstitialPolicy.of(Rules rules) => InterstitialPolicy(
+    minLifetimeGames: rules[Knob.adsFirstGames].round(),
+    minGamesBetween: rules[Knob.adsGamesBetween].round(),
+    minGap: Duration(seconds: (60 * rules[Knob.adsMinutesBetween]).round()),
+    maxPerSession: rules[Knob.adsPerVisit].round(),
+  );
+
   /// Master switch. Set to false for a rewarded-ads-only game.
   final bool enabled;
 
@@ -33,7 +44,7 @@ class InterstitialPolicy {
 
   /// Most ads in the first [longSession]. After that, one more per
   /// [longSessionStep], so long relaxed sessions stay light on ads but are
-  /// not entirely ad-free.
+  /// not entirely ad-free. 0 means none at all.
   final int maxPerSession;
   static const longSession = Duration(minutes: 30);
   static const longSessionStep = Duration(minutes: 10);
@@ -51,7 +62,7 @@ class InterstitialPolicy {
     required bool justSetNewBest,
     required DateTime now,
   }) {
-    if (!enabled) return false;
+    if (!enabled || maxPerSession == 0) return false;
     if (lifetimeGames < minLifetimeGames) return false;
     if (gamesSinceLast < minGamesBetween) return false;
     final age = now.difference(sessionStart);

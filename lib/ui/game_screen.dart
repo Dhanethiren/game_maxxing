@@ -153,7 +153,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
         widget.game ??
         (widget.level != null ? _savedLevel() ?? _newLevel() : null) ??
         (widget.resume ? GameState.fromJson(app.profile.savedGame) : null) ??
-        GameState();
+        GameState(rules: app.profile.rules);
     if (!_journey && widget.game == null) _setLevel();
     if (!_journey) game.bestBefore ??= app.profile.bestScore;
     _lastEventId = game.lastEvent?.id ?? 0;
@@ -175,7 +175,8 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     ..assist = app.profile.assistLevel
     ..skill = app.profile.skill;
 
-  GameState _newLevel() => GameState(level: widget.level);
+  GameState _newLevel() =>
+      GameState(level: widget.level, rules: app.profile.rules);
 
   /// This level as the player left it, if it is the one that was saved.
   GameState? _savedLevel() {
@@ -1017,7 +1018,9 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     });
     app.profile.onGameStarted();
     if (!_journey) _setLevel();
-    game.newGame();
+    game
+      ..rules = app.profile.rules
+      ..newGame();
     if (!_journey) game.bestBefore = app.profile.bestScore;
     app.stats.gameStart(game, saved: false);
   }

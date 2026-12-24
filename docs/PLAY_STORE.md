@@ -149,7 +149,10 @@ blocking items automatically.
     Purposes: **Advertising or marketing**, **Analytics**, and **Fraud
     prevention, security and compliance**.
   - Whether the phone is online and how smoothly the game runs count as
-    **Diagnostics**.
+    **Diagnostics**. Blocks and moves are **App interactions**. The tests on a
+    small group ([EXPERIMENTS.md](EXPERIMENTS.md)) add no new type: Firebase
+    Remote Config uses the random number of the installation (**Device or other
+    IDs**), for **Analytics**.
   - For **App interactions**, **Crash logs** and **Diagnostics** also pick
     *Collected*, and *Users can choose whether this data is collected* only
     if the form lets you answer it for Firebase alone: the ads part is always
@@ -205,7 +208,7 @@ Ordered by impact. **P0** = do before launch, **P1** = soon after,
 | P0 | **Trademark check / possible rename** | "Calm" is a strong brand in relaxation apps. An IP complaint can pull the listing, and renaming after launch throws away reviews and search ranking. It's free to fix now. |
 | Done | **Crash reporting (Firebase Crashlytics)** | In since 2.3.0, see [DATA.md](DATA.md). Play lowers the visibility of apps with high crash or ANR rates (Android vitals), so watch it weekly. |
 | P0 | **Real-device testing on 2–3 cheap phones**, plus Play's pre-launch report | Everything so far was tested in a browser and the test renderer. Low-end GPUs, audio latency and ad SDK behaviour can only be checked on hardware. |
-| Half | **Analytics + Remote Config** (Firebase) | Analytics is in since 2.3.0 ([DATA.md](DATA.md)). Remote Config (changing limits without an app update) comes when there are numbers to act on. |
+| Done | **Analytics + Remote Config** (Firebase) | Analytics is in since 2.3.0 ([DATA.md](DATA.md)), tests on a small group of players since 2.8.0 ([EXPERIMENTS.md](EXPERIMENTS.md)). |
 | P1 | **"Remove ads" one-time purchase** (Play Billing) | Woodoku's reviews complain there's no way to remove ads, and players who hate ads will pay. Keep rewarded ads available as an optional choice. |
 | P1 | **In-app review prompt** after a happy moment (new best, Journey level 10) | Ratings drive store ranking and conversion. Google's In-App Review API is the allowed way to ask. |
 | P1 | **Localisation** (store listing first, then UI) | Block Blast's audience is global. A translated listing lifts installs in each market; start with es, pt-BR, id, hi, de, fr, ja. |

@@ -49,6 +49,7 @@ class FakeSink implements StatsSink {
       for (final e in facts.entries) {
         expect(e.key.length, lessThanOrEqualTo(40));
         expect(e.value, anyOf(isA<String>(), isA<num>()), reason: e.key);
+        expect('${e.value}'.length, lessThanOrEqualTo(100), reason: e.key);
       }
     }
   }
@@ -80,6 +81,15 @@ class FakeSink implements StatsSink {
   Future<void> describe(String group, String value) async {
     if (broken) throw StateError('no Google services');
     groups[group] = value;
+  }
+
+  /// What the console says, or null without a connection.
+  Map<String, String>? console = {};
+  int asked = 0;
+  @override
+  Future<Map<String, String>> tests() async {
+    asked++;
+    return console ?? (throw StateError('no connection'));
   }
 }
 

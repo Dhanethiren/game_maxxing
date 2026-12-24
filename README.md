@@ -73,6 +73,8 @@ docs/PLAY_STORE.md           policy audit, launch steps, form answers, legal ris
 docs/PLAY_DISCOVERY.md       how Play ranks and recommends apps, and what we changed
 docs/APP_STORE.md            App Store launch: what's prepared, ranking, your steps
 docs/LAUNCH_STEPS.md         the simple list: real ads, website, signing, Play release
+docs/DATA.md                 what the game records, and how to read it
+docs/EXPERIMENTS.md          trying a change on 10% of the players first
 site/                        privacy, terms + app-ads.txt to host on GitHub Pages
 store/listings/              store text in 11 languages (tool/listings.py checks limits)
 store/screenshots_ios/       App Store screenshots: iPhone 6.9" and iPad 13"

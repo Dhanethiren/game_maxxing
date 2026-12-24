@@ -49,9 +49,9 @@ To see what to improve, the app can send simple facts about how it is played
 through **Google Analytics for Firebase**, and crash reports through **Firebase
 Crashlytics**:
 
-* games: mode, level, score, moves, lines, length, how the game ended, whether
-  it was continued, how difficult it was and which version of a game test (drawn
-  at random) you have,
+* games: mode, level, score, lines, length, how the game ended, whether it was
+  continued and how difficult it was, which blocks came, where you put them and
+  how long you thought about it,
 * ads: which offer was shown, whether you accepted it, whether the ad was
   watched to the end, how long it was open, whether an ad could be loaded and
   what Google paid us for it,
@@ -66,8 +66,17 @@ Crashlytics**:
   region (from your IP address), when the app is opened and for how long,
 * after a crash: what went wrong and the state of the device.
 
-We use this only to improve the game: its difficulty, its ads and its
+We use this only to improve the game: its blocks, its difficulty, its ads and its
 stability. We don't sell it, and it is not used to choose or personalise ads.
+
+**Small tests.** To find out what makes the game better, we sometimes give a small
+group of players a slightly different one: other blocks, another difficulty, or
+full-screen ads a little less or more often. Who is in the group is drawn at
+random, in some tests among players of one kind, such as new ones. We compare how
+both groups play and whether they come back. For this, **Firebase Remote Config**
+gets the random number of this installation, app version, system version, language,
+country, time zone and broad facts such as whether you have played 5 or 100 games.
+Without game statistics you are in no test and play the usual game.
 
 If you're in the EEA, the UK or Switzerland, nothing of this is sent until you say
 yes to a separate question, and you can play without saying yes. Everywhere, you
@@ -102,7 +111,8 @@ you across other apps.
 
 Only Google gets data from the app, as described above, and passes on what its
 advertising partners need to show an ad. We give it to nobody else, unless the law
-makes us.
+makes us. To study how the game is played we may use other tools too, but only with
+games that carry no ID and nothing about the phone, so that they point to nobody.
 
 The Google services in the app send data encrypted. Only we and Google can open
 the statistics, and they carry no name or address. What is saved on your device

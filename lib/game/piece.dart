@@ -84,3 +84,56 @@ final List<(List<Cell>, int)> kShapes = [
   (_shape(['##.', '.##']), 1),
   (_shape(['.##', '##.']), 1),
 ];
+
+/// Blocks that feel the same to the player, whichever way they are turned.
+enum BlockKind {
+  single('single'),
+  two('two'),
+  three('three'),
+  four('four'),
+  five('five'),
+  square('square'),
+  bigSquare('big_square'),
+  corner('corner'),
+  l('l'),
+  t('t'),
+  z('z');
+
+  const BlockKind(this.id);
+
+  /// Its name in the statistics and in tests (`mix_...`, see Rules).
+  final String id;
+}
+
+/// The kind of each of [kShapes], in the same order.
+const kKinds = [
+  BlockKind.single,
+  BlockKind.two,
+  BlockKind.two,
+  BlockKind.three,
+  BlockKind.three,
+  BlockKind.four,
+  BlockKind.four,
+  BlockKind.five,
+  BlockKind.five,
+  BlockKind.square,
+  BlockKind.bigSquare,
+  BlockKind.corner,
+  BlockKind.corner,
+  BlockKind.corner,
+  BlockKind.corner,
+  BlockKind.l,
+  BlockKind.l,
+  BlockKind.l,
+  BlockKind.l,
+  BlockKind.l,
+  BlockKind.l,
+  BlockKind.t,
+  BlockKind.t,
+  BlockKind.z,
+  BlockKind.z,
+];
+
+/// The number of a block in [kShapes], -1 for one from another version.
+int shapeOf(Piece piece) =>
+    kShapes.indexWhere((s) => listEquals(s.$1, piece.cells));

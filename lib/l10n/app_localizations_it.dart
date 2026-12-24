@@ -171,7 +171,7 @@ class L10nIt extends L10n {
 
   @override
   String get statsInfo =>
-      'Come giochi, gli annunci visti, se sei online e gli errori ci mostrano cosa migliorare. Va a Google Firebase con un numero casuale, modello del telefono e Paese, mai con il tuo nome.';
+      'Come giochi, gli annunci visti, se sei online e gli errori ci mostrano cosa migliorare, a volte con piccoli test. Va a Google Firebase con un numero casuale, modello del telefono e Paese, mai con il tuo nome.';
 
   @override
   String get statsChange =>

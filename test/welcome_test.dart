@@ -7,6 +7,7 @@ import 'package:blox/ui/game_screen.dart';
 import 'package:blox/ui/home_screen.dart';
 import 'package:blox/ui/welcome_screen.dart';
 import 'package:blox/ui/widgets.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -57,7 +58,7 @@ void main() {
     expect(ads.started, 0);
     expect(sink.allowed, isEmpty);
 
-    await tester.tap(find.text('Accept and play'));
+    await tester.tap(find.text('Accept'));
     await settle(tester);
     expect(find.byType(GameScreen), findsOneWidget);
     expect(app.profile.termsAccepted, isTrue);
@@ -66,7 +67,7 @@ void main() {
     expect(sink.crashes, 0);
     expect(sink.of('spin'), isEmpty);
     expect(sink.of('app_left'), isEmpty);
-    expect(sink.of('terms_accepted').single['version'], 1);
+    expect(sink.of('terms_accepted').single['version'], 2);
     expect(sink.of('game_start'), hasLength(1));
     sink.expectValid();
 
@@ -87,6 +88,110 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  /// Taps Decline and returns what the game then asked of the phone.
+  Future<List<String>> decline(WidgetTester tester) async {
+    final asked = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        asked.add(call.method);
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await tester.tap(find.text('Decline'));
+    await settle(tester);
+    expect(find.text('Are you sure?'), findsOneWidget);
+    return asked;
+  }
+
+  testWidgets('Decline leaves the game, and the next start asks again', (
+    tester,
+  ) async {
+    setScreen(tester, phone);
+    final ads = CountingAds();
+    final (app, sink) = services(stored: newcomer, ads: ads);
+    await tester.pumpWidget(BloxApp(services: app));
+    await settle(tester);
+    final asked = await decline(tester);
+    expect(asked, isNot(contains('SystemNavigator.pop')));
+    await tester.tap(find.text('Exit game'));
+    await settle(tester);
+    expect(asked, contains('SystemNavigator.pop'));
+
+    // Whatever happens now, no game, no ads and no statistics.
+    app.goOnline();
+    expect(app.profile.termsAccepted, isFalse);
+    expect(find.byType(HomeScreen), findsNothing);
+    expect(find.byType(GameScreen), findsNothing);
+    expect(ads.started, 0);
+    expect(sink.allowed, isEmpty);
+    expect(sink.events, isEmpty);
+    await tester.pumpWidget(BloxApp(key: UniqueKey(), services: app));
+    await settle(tester);
+    expect(find.text('Accept'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('declining new terms ends the statistics of the old ones', (
+    tester,
+  ) async {
+    setScreen(tester, phone);
+    final (app, sink) = services(
+      stored: {'terms': PlayerProfile.termsVersion - 1, 'gamesPlayed': 12},
+    );
+    await tester.pumpWidget(BloxApp(services: app));
+    await settle(tester);
+    final asked = await decline(tester);
+    await tester.tap(find.text('Exit game'));
+    await settle(tester);
+    expect(sink.allowed, [false]);
+    expect(sink.events, isEmpty);
+    expect(asked, contains('SystemNavigator.pop'));
+
+    // Back again and accepted: everything as usual.
+    await tester.tap(find.text('Accept'));
+    await settle(tester);
+    expect(app.stats.on, isTrue);
+    expect(sink.allowed, [false, true]);
+    expect(sink.of('terms_accepted'), hasLength(1));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a slip of the thumb on Decline costs nothing', (tester) async {
+    setScreen(tester, phone);
+    final (app, _) = services(stored: newcomer);
+    await tester.pumpWidget(BloxApp(services: app));
+    await settle(tester);
+    final asked = await decline(tester);
+    await tester.tap(find.text('Back'));
+    await settle(tester);
+    expect(find.text('Are you sure?'), findsNothing);
+    expect(asked, isNot(contains('SystemNavigator.pop')));
+    await tester.tap(find.text('Accept'));
+    await settle(tester);
+    expect(find.byType(GameScreen), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('on iPhone, where apps may not close themselves', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    setScreen(tester, phone);
+    final (app, _) = services(stored: newcomer);
+    await tester.pumpWidget(BloxApp(services: app));
+    await settle(tester);
+    await decline(tester);
+    expect(find.text('Exit game'), findsNothing);
+    expect(find.text('Back'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    debugDefaultTargetPlatformOverride = null;
+  });
+
   testWidgets('after an update, players accept once and keep everything', (
     tester,
   ) async {
@@ -103,7 +208,7 @@ void main() {
     await settle(tester);
     expect(find.byType(WelcomeScreen), findsOneWidget);
     expect(find.byType(PopCard), findsOneWidget, reason: 'no daily reward yet');
-    await tester.tap(find.text('Accept and play'));
+    await tester.tap(find.text('Accept'));
     await settle(tester);
     // Home, not a new game.
     expect(find.byType(GameScreen), findsNothing);
@@ -121,7 +226,7 @@ void main() {
     );
     await tester.pumpWidget(BloxApp(services: app));
     await settle(tester);
-    await tester.tap(find.text('Accept and play'));
+    await tester.tap(find.text('Accept'));
     await settle(tester);
     expect(find.byType(GameScreen), findsOneWidget);
     expect(app.stats.on, isFalse);
@@ -148,7 +253,7 @@ void main() {
     await tester.pumpWidget(BloxApp(services: app));
     await settle(tester);
     for (final (link, inside) in [
-      ('Terms of use', 'Who can play'),
+      ('Terms and conditions', 'Who can play'),
       ('Privacy policy', 'What stays on your device'),
     ]) {
       await tester.runAsync(() async {
@@ -203,6 +308,16 @@ void main() {
         final card = tester.getRect(find.byType(PopCard));
         expect(logo.overlaps(card), isFalse, reason: '$locale $window');
         expect(logo.width, greaterThan(110), reason: '$locale $window');
+        // Accept is the obvious choice, but nobody has to look for the other.
+        final l = lookupL10n(locale);
+        final yes = tester.getRect(find.widgetWithText(SoftButton, l.accept));
+        final no = tester.getRect(find.widgetWithText(QuietButton, l.decline));
+        expect(no.top, greaterThanOrEqualTo(yes.bottom));
+        expect(no.height, greaterThan(28));
+        await tester.tap(find.text(l.decline));
+        await settle(tester);
+        expect(find.text(l.exitGame), findsOneWidget);
+        expectAllReachable(tester, window, 'decline $locale $window');
         await tester.pumpWidget(const SizedBox());
       }
     });

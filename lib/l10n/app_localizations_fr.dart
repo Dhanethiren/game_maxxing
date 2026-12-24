@@ -137,10 +137,23 @@ class L10nFr extends L10n {
 
   @override
   String get acceptInfo =>
-      'En touchant le bouton, tu acceptes nos conditions d\'utilisation et notre politique de confidentialité.';
+      'Pour jouer, veuillez accepter nos conditions d\'utilisation et notre politique de confidentialité.';
 
   @override
-  String get acceptPlay => 'Accepter et jouer';
+  String get accept => 'Accepter';
+
+  @override
+  String get decline => 'Refuser';
+
+  @override
+  String get declineTitle => 'Vraiment ?';
+
+  @override
+  String get declineInfo =>
+      'Vous ne pouvez jouer que si vous acceptez les conditions d\'utilisation et la politique de confidentialité.';
+
+  @override
+  String get exitGame => 'Quitter le jeu';
 
   @override
   String get termsOfUse => 'Conditions d\'utilisation';
@@ -159,17 +172,48 @@ class L10nFr extends L10n {
 
   @override
   String get statsInfo =>
-      'Ta façon de jouer, les pubs vues, l\'état en ligne et les plantages nous montrent quoi améliorer. Cela va à Google Firebase avec un numéro aléatoire, le modèle du téléphone et le pays, jamais ton nom.';
+      'Votre façon de jouer, les pubs vues, l\'état en ligne et les plantages nous montrent quoi améliorer. Cela va à Google Firebase avec un numéro aléatoire, le modèle du téléphone et le pays, jamais votre nom.';
 
   @override
   String get statsChange =>
-      'Tu peux changer d\'avis à tout moment dans les réglages.';
+      'Vous pouvez changer d\'avis à tout moment dans les réglages.';
 
   @override
   String get statsYes => 'Oui, j\'aide';
 
   @override
   String get statsSwitch => 'Partager les statistiques';
+
+  @override
+  String get saveProgress => 'Sauvegarder la progression';
+
+  @override
+  String get saveProgressInfo =>
+      'Connectez-vous à Google Play Games : vos niveaux, vos pièces et votre record sont à l\'abri, et vous pouvez continuer sur un autre téléphone.';
+
+  @override
+  String get connect => 'Se connecter';
+
+  @override
+  String get notNow => 'Plus tard';
+
+  @override
+  String get progressSaved => 'Progression sauvegardée';
+
+  @override
+  String get progressSavedInfo =>
+      'Désormais, cela se fait tout seul. Sur un nouveau téléphone, utilisez simplement le même compte Google.';
+
+  @override
+  String get welcomeBack => 'Bon retour !';
+
+  @override
+  String get progressLoaded =>
+      'Votre progression sauvegardée est là. Amusez-vous bien !';
+
+  @override
+  String get connectFailed =>
+      'Ça n\'a pas marché cette fois. Votre progression reste sur ce téléphone.';
 
   @override
   String get rateGame => 'Noter Blox!';

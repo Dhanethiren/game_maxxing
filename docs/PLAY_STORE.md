@@ -58,8 +58,8 @@ blocking items automatically.
 | App signing | ❌ you | Needs your upload key (blocking #1). Enrol in Play App Signing when you create the app. |
 | Developer identity verification | ✅/you | Play Console verifies your identity at account setup. Android-wide verification starts 30 Sep 2026 in 4 countries and expands in 2027. Play apps are registered automatically. |
 | User Data policy / privacy policy | ❌ you | `PRIVACY.md` is drafted; fill it in and host it (blocking #3). It must be linked in Play Console. |
-| Consent before collecting data | ✅ | The start screen links the terms and the privacy policy and needs a tap on "Accept and play". Nothing is sent before it. Google's [User Data policy](https://support.google.com/googleplay/android-developer/answer/10144311) asks for an extra notice on the screen itself only for data use that players wouldn't reasonably expect. Ads and play statistics in a free game are common, and the store page shows them too ("Contains ads", Data safety). If the game ever collects more, such as location, add that notice. |
-| Terms of use | ❌ you | `TERMS.md` is drafted; fill it in together with the privacy policy. Play doesn't ask for terms, the game does. |
+| Consent before collecting data | ✅ | The start screen links the terms and the privacy policy and needs a tap on "Accept"; "Decline" closes the app. Nothing is sent before a yes. Google's [User Data policy](https://support.google.com/googleplay/android-developer/answer/10144311) asks for an extra notice on the screen itself only for data use that players wouldn't reasonably expect. Ads and play statistics in a free game are common, and the store page shows them too ("Contains ads", Data safety). If the game ever collects more, such as location, add that notice. |
+| Terms and conditions | ❌ you | `TERMS.md` is drafted; fill it in together with the privacy policy. Play doesn't ask for terms, the game does. |
 | Data safety form | Form to fill | Suggested answers in section 4. |
 | Advertising ID declaration | Form to fill | Answer **Yes**, for **Advertising or marketing**, **Analytics** and **Fraud prevention, security and compliance**. |
 | Ads policy: disruptive ads | ✅ | Interstitials are capped (first 3 games ad-free, 1 every 3 games, 3 minutes apart, 4 in the first half hour, then at most one more per 10 minutes) and only shown after the score screen, the placement Google's own [Better Ads Experiences page](https://support.google.com/googleplay/android-developer/answer/12271244) gives as an example of a natural break. |
@@ -71,7 +71,8 @@ blocking items automatically.
 | Misleading claims / health | ⚠️ | Say "relaxing" and "calming". **Don't** claim it "reduces stress or anxiety" or treats anything. Unproven health claims break the Misleading Claims policy. |
 | Intellectual property | ⚠️ you | The game code, art and sounds are original. **Check the name** "Blox!": it is short and easy to remember, but **the word is crowded**. Block games already called something like it (web search, December 2026): [Blox - The Game of Blocks](https://apps.apple.com/app/id1470664581), [Blox Tiles](https://apps.apple.com/ca/app/blox-tiles/id6476071819), [Bloxie - Block Puzzle](https://apps.apple.com/app/id6473837006) and [Blox block puzzle](https://sourceforge.net/app/blox-block-puzzle-game/android/) on Android. Roblox has opposed a "BLOX" trademark in games: it stopped "HOT BLOX" in May 2024, when the other side didn't answer ([case 91289835](https://ocr.docketalarm.com/cases/TTAB/91289835/Roblox_Corporation_v._High_5_Games_LLC)). We found no case against a game simply called "Blox". Expect other results next to yours in search, and don't register the name as a trademark without a lawyer. The app ID `com.gamemaxxing.blocks` is neutral, so the name can still change before the first upload. A web search is not a trademark search. Search USPTO/EUIPO and Play before launch. Renaming later loses ratings and search position. |
 | Metadata policy | ✅ | The listing text below has no rankings, prices, "#1" claims or keyword stuffing. |
-| Account deletion | n/a | There are no accounts. |
+| Account deletion | n/a | The game has no accounts of its own. Progress saved with Google Play Games is in the player's own Google account, and Google [lets players delete it](https://support.google.com/googleplay/answer/9130646) there. |
+| Google Play Games | ❌ you / ✅ code | Saving progress is built in and hidden until you enter your Play Games ID ([LAUNCH_STEPS.md](LAUNCH_STEPS.md), part E). It follows Google's [branding](https://developer.android.com/games/pgs/branding) and [quality](https://developer.android.com/games/pgs/quality) rules: Google's own icon on the button, a picture, a text and the playing time on the save, no sign-in before the terms are accepted. |
 | Permissions | ✅ | No sensitive or runtime permissions. |
 
 ## 3. Step-by-step launch path
@@ -143,6 +144,7 @@ blocking items automatically.
     | App activity | **App interactions** |
     | App info and performance | **Crash logs**, **Diagnostics** |
     | Device or other IDs | **Device or other IDs** |
+    | Personal info | **User IDs**, once Google Play Games is switched on (the player's Play Games ID and name) |
 
     Purposes: **Advertising or marketing**, **Analytics**, and **Fraud
     prevention, security and compliance**.
@@ -152,8 +154,13 @@ blocking items automatically.
     *Collected*, and *Users can choose whether this data is collected* only
     if the form lets you answer it for Firebase alone: the ads part is always
     on, so the safe answer is "required".
-  - Coins, settings and offer preferences never leave the phone. Data processed
-    only on the device doesn't count as "collected".
+  - With Google Play Games, the saved progress goes into the player's own Google
+    account. Google lists what its part collects under
+    [data collection](https://developer.android.com/games/pgs/data-collection):
+    add those types too. The player's Play Games name and ID stay with Google and
+    on the phone; the game sends them nowhere.
+  - Settings and offer preferences never leave the phone. Data processed only on
+    the device doesn't count as "collected".
 - **Health apps**: No health features. **News**, **Government**,
   **Financial features**: No.
 

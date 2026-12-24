@@ -9,10 +9,16 @@ import android.os.Bundle
 import android.widget.ScrollView
 import android.widget.TextView
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
 import java.io.File
 import java.util.Date
 
 class MainActivity : FlutterActivity() {
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        CloudSave(this, flutterEngine.dartExecutor.binaryMessenger)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         try {

@@ -130,10 +130,23 @@ class L10nRu extends L10n {
 
   @override
   String get acceptInfo =>
-      'Нажимая кнопку, вы принимаете наши условия использования и политику конфиденциальности.';
+      'Чтобы играть, примите наши условия использования и политику конфиденциальности.';
 
   @override
-  String get acceptPlay => 'Принять и играть';
+  String get accept => 'Принять';
+
+  @override
+  String get decline => 'Отклонить';
+
+  @override
+  String get declineTitle => 'Вы уверены?';
+
+  @override
+  String get declineInfo =>
+      'Играть можно, только если вы принимаете условия использования и политику конфиденциальности.';
+
+  @override
+  String get exitGame => 'Выйти из игры';
 
   @override
   String get termsOfUse => 'Условия использования';
@@ -162,6 +175,37 @@ class L10nRu extends L10n {
 
   @override
   String get statsSwitch => 'Отправлять статистику';
+
+  @override
+  String get saveProgress => 'Сохранить прогресс';
+
+  @override
+  String get saveProgressInfo =>
+      'Подключите Google Play Games: уровни, монеты и рекорд будут в безопасности, и вы сможете продолжить на другом телефоне.';
+
+  @override
+  String get connect => 'Подключить';
+
+  @override
+  String get notNow => 'Не сейчас';
+
+  @override
+  String get progressSaved => 'Прогресс сохранён';
+
+  @override
+  String get progressSavedInfo =>
+      'Теперь это происходит само. На новом телефоне используйте тот же аккаунт Google.';
+
+  @override
+  String get welcomeBack => 'С возвращением!';
+
+  @override
+  String get progressLoaded =>
+      'Ваш сохранённый прогресс на месте. Приятной игры!';
+
+  @override
+  String get connectFailed =>
+      'На этот раз не получилось. Прогресс остаётся на этом телефоне.';
 
   @override
   String get rateGame => 'Оценить Blox!';

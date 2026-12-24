@@ -938,7 +938,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     final done = missions.onGameEnd(game.score);
     await p.commitMissions(done);
     _announceMissions(done);
-    await p.onGameFinished();
+    await p.onGameFinished(game.played);
   }
 
   /// Prepares the "double your coins" button of the result panel.

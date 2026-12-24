@@ -130,13 +130,26 @@ class L10nId extends L10n {
 
   @override
   String get acceptInfo =>
-      'Dengan mengetuk tombol ini, kamu menyetujui ketentuan penggunaan dan kebijakan privasi kami.';
+      'Untuk bermain, setujui syarat dan ketentuan serta kebijakan privasi kami.';
 
   @override
-  String get acceptPlay => 'Setuju dan main';
+  String get accept => 'Setuju';
 
   @override
-  String get termsOfUse => 'Ketentuan penggunaan';
+  String get decline => 'Tolak';
+
+  @override
+  String get declineTitle => 'Kamu yakin?';
+
+  @override
+  String get declineInfo =>
+      'Kamu hanya bisa bermain jika menyetujui syarat dan ketentuan serta kebijakan privasi.';
+
+  @override
+  String get exitGame => 'Keluar dari game';
+
+  @override
+  String get termsOfUse => 'Syarat dan ketentuan';
 
   @override
   String get termsPrivacy => 'Ketentuan dan privasi';
@@ -162,6 +175,37 @@ class L10nId extends L10n {
 
   @override
   String get statsSwitch => 'Bagikan statistik game';
+
+  @override
+  String get saveProgress => 'Simpan progres';
+
+  @override
+  String get saveProgressInfo =>
+      'Hubungkan dengan Google Play Games agar level, koin, dan rekormu aman. Kamu juga bisa lanjut di ponsel lain.';
+
+  @override
+  String get connect => 'Hubungkan';
+
+  @override
+  String get notNow => 'Nanti saja';
+
+  @override
+  String get progressSaved => 'Progres tersimpan';
+
+  @override
+  String get progressSavedInfo =>
+      'Mulai sekarang ini berjalan otomatis. Di ponsel baru, cukup pakai akun Google yang sama.';
+
+  @override
+  String get welcomeBack => 'Selamat datang kembali!';
+
+  @override
+  String get progressLoaded =>
+      'Progresmu yang tersimpan sudah ada di sini. Selamat bermain!';
+
+  @override
+  String get connectFailed =>
+      'Kali ini belum berhasil. Progresmu tetap ada di ponsel ini.';
 
   @override
   String get rateGame => 'Beri rating Blox!';

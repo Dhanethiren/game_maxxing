@@ -20,7 +20,11 @@ enum GameIcon {
   gem,
   heart,
   lock,
-  video;
+  video,
+
+  /// Google's own sign for Google Play Games: plain white, so it can take the
+  /// colour of the text beside it.
+  playGames('play_games');
 
   const GameIcon([this._file]);
   final String? _file;

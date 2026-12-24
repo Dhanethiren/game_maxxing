@@ -3,8 +3,11 @@
 _Last updated: [DATE]_
 
 This policy describes how **Blox!** ("the app"), published by **[YOUR NAME
-OR STUDIO]**, handles information. You don't need an account, and the app
+OR STUDIO]** ("we"), handles information. You don't need an account, and the app
 never asks for your name, email, contacts, photos or exact location.
+
+Nothing described here is sent before you tap "Accept" when you first start the
+app. If you tap "Decline" there, nothing is sent.
 
 ## What stays on your device
 
@@ -18,6 +21,27 @@ never asks for your name, email, contacts, photos or exact location.
 Uninstalling the app deletes this. If your phone makes backups to your own Google
 or Apple account, a copy can stay there, so that your progress can come back on a
 new phone.
+
+## Saving your progress with Google Play Games
+
+On Android the app can also save your progress in **your own Google account**, so
+that you can go on playing on another phone. This happens if you're signed in to
+Google Play Games or tap "Connect" in the app. Without it you can play just the
+same.
+
+* Saved are your coins, levels, stars, best score, themes, streaks, achievements,
+  unfinished games and how long you have played.
+* We can't open your account and don't get to see what is saved there.
+* The app reads the ID of your Google Play Games account to keep the progress of
+  two accounts on one phone apart. It keeps this ID on your phone and sends it to
+  nobody.
+* Google itself handles data to run Google Play Games, such as your player name,
+  how the service is used and technical reports:
+  <https://policies.google.com/privacy>.
+
+The progress stays in your account until you delete it. How to do that:
+<https://support.google.com/googleplay/answer/9130646>. While the app is still
+connected, it saves again the next time you play.
 
 ## Game statistics and crash reports
 
@@ -33,9 +57,9 @@ Crashlytics**:
   what Google paid us for it,
 * your connection: Wi-Fi, mobile data, other or none, and how many games you
   played with and without internet. Never the name or address of a network,
-* how you use the app: pages opened, daily reward, spins, goals, themes, sound,
-  music and vibration on or off, when you accepted the terms, when you leave the
-  app and come back,
+* how you use the app: pages opened, daily reward, streak, spins, goals, coins,
+  themes, sound, music and vibration on or off, when you accepted the terms,
+  whether your progress is saved online, when you leave the app and come back,
 * how smoothly the game runs,
 * technical facts Google adds by itself: a random number for this
   installation, app version, phone model, system version, language, country or
@@ -45,8 +69,7 @@ Crashlytics**:
 We use this only to improve the game: its difficulty, its ads and its
 stability. We don't sell it, and it is not used to choose or personalise ads.
 
-Nothing of this is sent before you accept our Terms of Use when you first start
-the app. If you're in the EEA, the UK or Switzerland, it also waits until you say
+If you're in the EEA, the UK or Switzerland, nothing of this is sent until you say
 yes to a separate question, and you can play without saying yes. Everywhere, you
 can switch it off at any time in the app under Settings, Terms and privacy.
 Switching it off also resets the random number, so new data could not be linked
@@ -75,6 +98,21 @@ under Settings, Terms and privacy. You can also reset or delete your advertising
 ID in your device settings. On iPhone and iPad, the app asks before ads may track
 you across other apps.
 
+## Who gets data, and how it is protected
+
+Only Google gets data from the app, as described above, and passes on what its
+advertising partners need to show an ad. We give it to nobody else, unless the law
+makes us.
+
+The Google services in the app send data encrypted. Only we and Google can open
+the statistics, and they carry no name or address. What is saved on your device
+can't be opened by other apps.
+
+In the EEA, the UK and Switzerland, we rely on your consent for statistics and
+for personalised ads. Taking it back is as easy as giving it, and changes nothing
+about what was done before. For the rest we rely on our interest in offering a
+free game that works.
+
 ## Your rights
 
 Depending on where you live, you can ask to see, correct or delete data about
@@ -86,7 +124,13 @@ works at once.
 ## Children
 
 The app is not directed at children under 13 and does not knowingly collect
-data from them.
+data from them. If you think that a child has given us data, write to us, and we
+delete it.
+
+## Changes
+
+If this policy changes in a way that matters to you, the app shows it again and
+asks you to accept it before you play on.
 
 ## Contact
 

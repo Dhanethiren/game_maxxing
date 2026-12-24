@@ -25,6 +25,15 @@ class GameApplication : Application() {
         }
     }
 
+    override fun onCreate() {
+        super.onCreate()
+        try {
+            CloudSave.onAppStart(this)
+        } catch (_: Throwable) {
+            // Saving online must never stop the game from starting.
+        }
+    }
+
     companion object {
         const val CRASH_FILE = "last_crash.txt"
     }

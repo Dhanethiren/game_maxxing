@@ -124,10 +124,22 @@ class L10nJa extends L10n {
   String get welcome => 'ようこそ！';
 
   @override
-  String get acceptInfo => 'ボタンをタップすると、利用規約とプライバシーポリシーに同意したことになります。';
+  String get acceptInfo => 'プレイするには、利用規約とプライバシーポリシーに同意してください。';
 
   @override
-  String get acceptPlay => '同意してプレイ';
+  String get accept => '同意する';
+
+  @override
+  String get decline => '同意しない';
+
+  @override
+  String get declineTitle => 'よろしいですか？';
+
+  @override
+  String get declineInfo => '利用規約とプライバシーポリシーに同意しないと、プレイできません。';
+
+  @override
+  String get exitGame => 'ゲームを終了';
 
   @override
   String get termsOfUse => '利用規約';
@@ -156,6 +168,35 @@ class L10nJa extends L10n {
 
   @override
   String get statsSwitch => 'プレイ統計を送信';
+
+  @override
+  String get saveProgress => '進行状況を保存';
+
+  @override
+  String get saveProgressInfo =>
+      'Google Play Gamesと連携すると、レベル、コイン、ベストスコアが安全に保存され、別のスマホでも続きから遊べます。';
+
+  @override
+  String get connect => '連携する';
+
+  @override
+  String get notNow => 'あとで';
+
+  @override
+  String get progressSaved => '進行状況を保存済み';
+
+  @override
+  String get progressSavedInfo =>
+      'これからは自動で保存されます。新しいスマホでも、同じGoogleアカウントを使えば続きから遊べます。';
+
+  @override
+  String get welcomeBack => 'おかえりなさい！';
+
+  @override
+  String get progressLoaded => '保存した進行状況を読み込みました。続きをお楽しみください！';
+
+  @override
+  String get connectFailed => '今回はうまくいきませんでした。進行状況はこのスマホに残っています。';
 
   @override
   String get rateGame => 'Blox!を評価';

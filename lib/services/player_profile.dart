@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
@@ -131,7 +132,9 @@ class PlayerProfile extends ChangeNotifier {
 
   Future<void> onGameStarted() async => gamesThisSession++;
 
-  Future<void> onGameFinished() async {
+  /// [played] counts towards the time on the saved progress (CloudSave).
+  Future<void> onGameFinished([Duration played = Duration.zero]) async {
+    await _store.set('playedSeconds', _int('playedSeconds') + played.inSeconds);
     await _set('gamesPlayed', gamesPlayed + 1);
     await _set('gamesSinceInterstitial', gamesSinceInterstitial + 1);
   }
@@ -216,10 +219,13 @@ class PlayerProfile extends ChangeNotifier {
   // ------------------------------------------------------------------- terms
   /// Raise this when TERMS.md or PRIVACY.md change in a way that matters to
   /// players: everyone is then asked to accept again.
-  static const termsVersion = 1;
+  static const termsVersion = 2;
 
   /// Without this there is no game, no ad and no statistics.
   bool get termsAccepted => _int('terms') >= termsVersion;
+
+  /// These terms or older ones.
+  bool get termsAcceptedBefore => _int('terms') > 0;
   Future<void> acceptTerms() => _set('terms', termsVersion);
 
   // -------------------------------------------------------------- statistics
@@ -235,6 +241,31 @@ class PlayerProfile extends ChangeNotifier {
   String? get playLog => _str('playLog');
   Future<void> savePlayLog(String? log) =>
       log == null ? _store.remove('playLog') : _store.set('playLog', log);
+
+  // --------------------------------------------------- progress saved online
+  /// What CloudSave needs to remember on this phone.
+  String? get cloudMemory => _str('cloud');
+  void saveCloudMemory(String json) => unawaited(_store.set('cloud', json));
+
+  /// How often the player was reminded to save the progress.
+  int get cloudReminders => _int('cloudReminders');
+  Future<void> addCloudReminder() =>
+      _store.set('cloudReminders', cloudReminders + 1);
+
+  /// Raw values for CloudSave.
+  Object? read(String key) => _store.get(key);
+
+  /// Takes over [values] (null removes) in one step: everything else in the
+  /// game sees all of them or none.
+  void restore(Map<String, Object?> values) {
+    var changed = false;
+    for (final MapEntry(:key, :value) in values.entries) {
+      if (_store.get(key) == value) continue;
+      changed = true;
+      unawaited(value == null ? _store.remove(key) : _store.set(key, value));
+    }
+    if (changed) notifyListeners();
+  }
 
   // ------------------------------------------------------------------ themes
   String get selectedTheme => _str('theme') ?? 'dawn';

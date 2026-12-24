@@ -20,7 +20,9 @@ A calm, no-timer block puzzle made to help people unwind. Drag pieces onto an
   - 3 daily goals,
   - levels and XP,
   - coins and 6 themes (3 free, 3 to unlock),
-  - auto-saving after every move.
+  - auto-saving after every move, and online with Google Play Games, so that
+    players go on where they stopped on a new phone (Android; needs a Play Games
+    ID, see [docs/LAUNCH_STEPS.md](docs/LAUNCH_STEPS.md)).
 - **Ads**:
   - opt-in rewarded ads for revive, double coins, double daily reward, an
     extra spin and free coins,
@@ -57,6 +59,7 @@ lib/
   ads/ad_policy.dart         when an interstitial may appear
   audio/sound_service.dart   sound effects and music
   services/                  player profile, progression (levels, streaks, missions), reward offers
+  services/cloud_save.dart   progress in Google Play Games; saved_progress.dart joins two phones
   ui/                        home, game, Journey map, spin wheel, themes, dialogs, effects
   l10n/                      translations: app_<language>.arb (11 languages) + helpers
 assets/art/                  logo, icons, theme landscapes, Journey map

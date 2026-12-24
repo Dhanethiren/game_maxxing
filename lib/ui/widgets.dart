@@ -487,12 +487,16 @@ class QuietButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.icon,
+    this.picture,
     this.color,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
+
+  /// A white picture instead of [icon]. It takes the colour of the text.
+  final GameIcon? picture;
   final Color? color;
 
   @override
@@ -518,7 +522,13 @@ class QuietButton extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) ...[
+          if (picture case final picture?) ...[
+            ColorFiltered(
+              colorFilter: ColorFilter.mode(ink, BlendMode.srcIn),
+              child: GameIconView(picture, size: 24 * s),
+            ),
+            SizedBox(width: 8 * s),
+          ] else if (icon != null) ...[
             Icon(icon, size: 21 * s, color: ink),
             SizedBox(width: 8 * s),
           ],

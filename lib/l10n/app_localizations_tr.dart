@@ -130,10 +130,23 @@ class L10nTr extends L10n {
 
   @override
   String get acceptInfo =>
-      'Düğmeye dokunarak kullanım koşullarımızı ve gizlilik politikamızı kabul etmiş olursun.';
+      'Oynamak için lütfen kullanım koşullarımızı ve gizlilik politikamızı kabul et.';
 
   @override
-  String get acceptPlay => 'Kabul et ve oyna';
+  String get accept => 'Kabul et';
+
+  @override
+  String get decline => 'Reddet';
+
+  @override
+  String get declineTitle => 'Emin misin?';
+
+  @override
+  String get declineInfo =>
+      'Yalnızca kullanım koşullarını ve gizlilik politikasını kabul edersen oynayabilirsin.';
+
+  @override
+  String get exitGame => 'Oyundan çık';
 
   @override
   String get termsOfUse => 'Kullanım koşulları';
@@ -163,6 +176,36 @@ class L10nTr extends L10n {
 
   @override
   String get statsSwitch => 'Oyun istatistiklerini paylaş';
+
+  @override
+  String get saveProgress => 'İlerlemeni kaydet';
+
+  @override
+  String get saveProgressInfo =>
+      'Google Play Games\'e bağlan: seviyelerin, altınların ve rekorun güvende olur. Başka bir telefonda da devam edebilirsin.';
+
+  @override
+  String get connect => 'Bağlan';
+
+  @override
+  String get notNow => 'Şimdi değil';
+
+  @override
+  String get progressSaved => 'İlerlemen kaydedildi';
+
+  @override
+  String get progressSavedInfo =>
+      'Bundan sonra kendiliğinden kaydedilir. Yeni bir telefonda aynı Google hesabını kullanman yeterli.';
+
+  @override
+  String get welcomeBack => 'Tekrar hoş geldin!';
+
+  @override
+  String get progressLoaded => 'Kayıtlı ilerlemen burada. İyi eğlenceler!';
+
+  @override
+  String get connectFailed =>
+      'Bu sefer olmadı. İlerlemen bu telefonda duruyor.';
 
   @override
   String get rateGame => 'Blox!\'u değerlendir';

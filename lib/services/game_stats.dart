@@ -178,14 +178,28 @@ class GameStats {
     }
   }
 
+  /// The player declines the terms. Whoever had accepted older ones is no
+  /// longer counted from now on; for everybody else nothing ever started.
+  Future<void> termsDeclined() async {
+    if (!profile.termsAcceptedBefore) return;
+    try {
+      _allowed = null; // decided anew if they come back and accept
+      if (_open || await _sink.open()) await _sink.allow(false);
+    } catch (e) {
+      debugPrint('Statistics: $e');
+    }
+  }
+
   Future<void> _apply() async {
     if (!_open) return;
     final yes = wanted;
     // Not a no yet: keep the first facts in memory until the player answers.
     final waiting = !yes && profile.statsChoice == null;
     if (_allowed != yes) {
-      _allowed = yes;
+      // A no counts at once, a yes only when sending really is switched on.
+      if (!yes) _allowed = false;
       await _sink.allow(yes);
+      _allowed = yes;
     }
     if (waiting) return;
     final early = [..._early];
@@ -232,6 +246,9 @@ class GameStats {
   }
 
   // ------------------------------------------------------- online or offline
+  /// Null while that is not known.
+  bool? get online => _connection.online;
+
   String get _net => _connection.value?.name ?? 'unknown';
 
   /// What the connection was during this game.
@@ -358,6 +375,12 @@ class GameStats {
   }
 
   void back() {
+    // Switching on failed earlier: try again.
+    if (_open && wanted && _allowed != true) {
+      unawaited(
+        _apply().catchError((Object e) => debugPrint('Statistics: $e')),
+      );
+    }
     final left = _leftAt;
     if (left == null) return;
     _leftAt = null;
@@ -577,6 +600,10 @@ class GameStats {
     _describe();
   }
 
+  /// Saving progress online: the player is `ready` (signed in by Google),
+  /// was `asked`, answered `yes` or `no`, it `failed`, or progress from another
+  /// phone was `loaded`.
+  void cloud(String step) => _log('cloud', {'step': step});
   void goalDone(String goal) => _log('goal_done', {'goal': goal});
   void achievement(String id) => _log('achievement', {'id': id});
   void levelUp(int level) => _log('player_level_up', {'reached': level});

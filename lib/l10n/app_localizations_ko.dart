@@ -124,10 +124,22 @@ class L10nKo extends L10n {
   String get welcome => '환영합니다!';
 
   @override
-  String get acceptInfo => '버튼을 누르면 이용약관과 개인정보처리방침에 동의하게 됩니다.';
+  String get acceptInfo => '플레이하려면 이용약관과 개인정보처리방침에 동의해 주세요.';
 
   @override
-  String get acceptPlay => '동의하고 플레이';
+  String get accept => '동의';
+
+  @override
+  String get decline => '거부';
+
+  @override
+  String get declineTitle => '정말 거부하시겠어요?';
+
+  @override
+  String get declineInfo => '이용약관과 개인정보처리방침에 동의해야 플레이할 수 있어요.';
+
+  @override
+  String get exitGame => '게임 종료';
 
   @override
   String get termsOfUse => '이용약관';
@@ -156,6 +168,35 @@ class L10nKo extends L10n {
 
   @override
   String get statsSwitch => '게임 통계 공유';
+
+  @override
+  String get saveProgress => '진행 상황 저장';
+
+  @override
+  String get saveProgressInfo =>
+      'Google Play Games에 연결하면 레벨, 코인, 최고 점수가 안전하게 보관되고, 다른 휴대폰에서도 이어서 할 수 있어요.';
+
+  @override
+  String get connect => '연결';
+
+  @override
+  String get notNow => '나중에';
+
+  @override
+  String get progressSaved => '진행 상황 저장됨';
+
+  @override
+  String get progressSavedInfo =>
+      '이제부터 자동으로 저장돼요. 새 휴대폰에서도 같은 Google 계정을 쓰면 이어서 할 수 있어요.';
+
+  @override
+  String get welcomeBack => '다시 만나서 반가워요!';
+
+  @override
+  String get progressLoaded => '저장된 진행 상황을 불러왔어요. 즐겁게 플레이하세요!';
+
+  @override
+  String get connectFailed => '이번에는 연결하지 못했어요. 진행 상황은 이 휴대폰에 그대로 있어요.';
 
   @override
   String get rateGame => 'Blox! 평가하기';

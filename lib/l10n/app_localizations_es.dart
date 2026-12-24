@@ -136,13 +136,26 @@ class L10nEs extends L10n {
 
   @override
   String get acceptInfo =>
-      'Al tocar el botón, aceptas nuestros términos de uso y nuestra política de privacidad.';
+      'Para jugar, acepta nuestros términos y condiciones y nuestra política de privacidad.';
 
   @override
-  String get acceptPlay => 'Aceptar y jugar';
+  String get accept => 'Aceptar';
 
   @override
-  String get termsOfUse => 'Términos de uso';
+  String get decline => 'Rechazar';
+
+  @override
+  String get declineTitle => '¿Seguro?';
+
+  @override
+  String get declineInfo =>
+      'Solo puedes jugar si aceptas los términos y condiciones y la política de privacidad.';
+
+  @override
+  String get exitGame => 'Salir del juego';
+
+  @override
+  String get termsOfUse => 'Términos y condiciones';
 
   @override
   String get termsPrivacy => 'Términos y privacidad';
@@ -168,6 +181,37 @@ class L10nEs extends L10n {
 
   @override
   String get statsSwitch => 'Compartir estadísticas';
+
+  @override
+  String get saveProgress => 'Guarda tu progreso';
+
+  @override
+  String get saveProgressInfo =>
+      'Conéctate con Google Play Games y tus niveles, monedas y récord estarán a salvo. También podrás seguir en otro teléfono.';
+
+  @override
+  String get connect => 'Conectar';
+
+  @override
+  String get notNow => 'Ahora no';
+
+  @override
+  String get progressSaved => 'Progreso guardado';
+
+  @override
+  String get progressSavedInfo =>
+      'A partir de ahora se guarda solo. En un teléfono nuevo, usa la misma cuenta de Google.';
+
+  @override
+  String get welcomeBack => '¡Qué bueno verte de nuevo!';
+
+  @override
+  String get progressLoaded =>
+      'Tu progreso guardado está aquí. ¡Que te diviertas!';
+
+  @override
+  String get connectFailed =>
+      'Esta vez no funcionó. Tu progreso sigue en este teléfono.';
 
   @override
   String get rateGame => 'Valorar Blox!';

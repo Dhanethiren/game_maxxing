@@ -8,6 +8,7 @@ import 'package:blox/audio/sound_service.dart';
 import 'package:blox/game/game_state.dart';
 import 'package:blox/l10n/l10n.dart';
 import 'package:blox/main.dart';
+import 'package:blox/services/cloud_save.dart';
 import 'package:blox/services/connection.dart';
 import 'package:blox/services/game_stats.dart';
 import 'package:blox/services/pacing.dart';
@@ -88,7 +89,9 @@ class FakeSink implements StatsSink {
   Connection? connection,
   DateTime Function()? now,
 }) {
-  final p = PlayerProfile(MemoryStore({'terms': 1, ...?stored}));
+  final p = PlayerProfile(
+    MemoryStore({'terms': PlayerProfile.termsVersion, ...?stored}),
+  );
   final s = sink ?? FakeSink();
   return (GameStats(p, sink: s, connection: connection, now: now), s, p);
 }
@@ -97,6 +100,7 @@ class FakeSink implements StatsSink {
   Map<String, Object>? stored,
   SimulatedAdService? ads,
   Connection? connection,
+  CloudStore? store,
 }) {
   final (stats, sink, profile) = make(stored: stored, connection: connection);
   return (
@@ -110,6 +114,7 @@ class FakeSink implements StatsSink {
       ),
       sound: SilentSoundService(),
       review: NoReviewService(),
+      cloud: CloudSave(profile, store: store, stats: stats),
     ),
     sink,
   );
@@ -359,9 +364,14 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 200));
     });
     await settle(tester);
-    await tester.drag(find.byType(ListView), const Offset(0, -500));
-    await settle(tester);
-    expect(find.text('Game statistics and crash reports'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Game statistics and crash reports'),
+      400,
+      scrollable: find.descendant(
+        of: find.byType(ListView),
+        matching: find.byType(Scrollable),
+      ),
+    );
     expect(find.textContaining('**'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });

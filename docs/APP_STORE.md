@@ -92,6 +92,10 @@ Apple's own developer pages:
    back ([guideline 5.1.1](https://developer.apple.com/app-store/review/guidelines/#5.1.1)):
    the start screen and the switch right in *Settings, Terms and privacy* do
    that. Keep that switch easy to find on iPhone.
+   **Decline** on the start screen explains and leads back. It doesn't close the
+   app on iPhone, because Apple doesn't want apps that quit by themselves.
+   Saving progress with Google Play Games exists on Android only; a later
+   version could use iCloud here.
    **License agreement** (App Information): paste `TERMS.md` there as your own
    agreement. It has the points Apple asks for. Apple also wants your address
    and phone number in it, so add them under *Contact* before you do.

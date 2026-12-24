@@ -309,6 +309,7 @@ Future<void> showSettings(BuildContext context) async {
       children: [
         const _SettingsToggles(),
         SizedBox(height: 14 * s),
+        if (app.cloud.available) const _CloudRow(),
         QuietButton(
           label: context.l10n.termsPrivacy,
           icon: Icons.privacy_tip_outlined,
@@ -332,6 +333,114 @@ Future<void> showSettings(BuildContext context) async {
     );
   });
 }
+
+// --------------------------------------------------- progress saved online
+
+/// In the settings: the way to connect, or the good news that it is done.
+class _CloudRow extends StatelessWidget {
+  const _CloudRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.read(context);
+    final l = context.l10n;
+    return ListenableBuilder(
+      listenable: app.cloud,
+      builder: (context, _) => app.cloud.saved
+          ? QuietButton(
+              label: l.progressSaved,
+              picture: GameIcon.playGames,
+              color: readableOn(app.theme.action, app.theme.card),
+              onPressed: null, // only good news
+            )
+          : QuietButton(
+              label: l.saveProgress,
+              picture: GameIcon.playGames,
+              onPressed: () => showSaveProgress(context),
+            ),
+    );
+  }
+}
+
+/// Offers to save the progress in the player's Google account.
+Future<void> showSaveProgress(BuildContext context) =>
+    showSoftDialog<void>(context, name: 'save_progress', (_) => const _Save());
+
+class _Save extends StatefulWidget {
+  const _Save();
+
+  @override
+  State<_Save> createState() => _SaveState();
+}
+
+class _SaveState extends State<_Save> {
+  /// Null while the player hasn't tried yet.
+  bool? _worked;
+  bool _busy = false;
+
+  Future<void> _connect() async {
+    setState(() => _busy = true);
+    final worked = await AppScope.read(context).cloud.connect();
+    if (!mounted) return;
+    setState(() {
+      _worked = worked;
+      _busy = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final s = uiScale(context);
+    final done = _worked ?? false;
+    return DialogFrame(
+      title: done ? l.progressSaved : l.saveProgress,
+      children: [
+        bodyText(context, switch (_worked) {
+          null => l.saveProgressInfo,
+          true => l.progressSavedInfo,
+          false => l.connectFailed,
+        }),
+        SizedBox(height: 20 * s),
+        if (done)
+          SoftButton(label: l.done, onPressed: () => Navigator.pop(context))
+        else ...[
+          SoftButton(
+            label: l.connect,
+            picture: GameIcon.playGames,
+            onPressed: _busy ? null : _connect,
+          ),
+          SizedBox(height: 4 * s),
+          QuietButton(
+            label: l.notNow,
+            onPressed: () {
+              if (_worked == null) AppScope.read(context).cloud.declined();
+              Navigator.pop(context);
+            },
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Progress from another phone has arrived.
+Future<void> showWelcomeBack(BuildContext context) => showSoftDialog<void>(
+  context,
+  name: 'welcome_back',
+  (context) => DialogFrame(
+    title: context.l10n.welcomeBack,
+    picture: GameIcon.trophy,
+    children: [
+      bodyText(context, context.l10n.progressLoaded),
+      SizedBox(height: 20 * uiScale(context)),
+      SoftButton(
+        label: context.l10n.ok,
+        onPressed: () => Navigator.pop(context),
+      ),
+    ],
+  ),
+);
 
 // -------------------------------------------------------- terms and privacy
 

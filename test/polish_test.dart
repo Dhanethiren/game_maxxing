@@ -84,7 +84,7 @@ void main() {
     // open (as on a real phone).
     final profile = PlayerProfile(
       MemoryStore({
-        'terms': 1,
+        'terms': PlayerProfile.termsVersion,
         'tutorialDone': true,
         'bestScore': 99999,
         'gamesPlayed': 10,

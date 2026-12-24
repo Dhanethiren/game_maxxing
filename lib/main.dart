@@ -9,6 +9,7 @@ import 'ads/ad_service.dart';
 import 'app/app_scope.dart';
 import 'audio/sound_service.dart';
 import 'app/screen_watcher.dart';
+import 'services/cloud_save.dart';
 import 'services/connection.dart';
 import 'services/game_stats.dart';
 import 'services/player_profile.dart';
@@ -124,6 +125,7 @@ class _BloxAppState extends State<BloxApp> {
           stats: stats,
         ),
         sound: sound,
+        cloud: CloudSave(profile, store: CloudStore.create(), stats: stats),
       );
       if (mounted) setState(() => _services = services);
 
@@ -133,11 +135,13 @@ class _BloxAppState extends State<BloxApp> {
           sound.updateMusic(appInForeground: true);
           profile.onReturn();
           stats.back();
+          services.cloud.sync();
         },
         onPause: () {
           sound.updateMusic(appInForeground: false);
           stats.leave();
           profile.onLeave();
+          services.cloud.sync(always: true);
         },
       );
       SchedulerBinding.instance.addTimingsCallback(
@@ -197,7 +201,12 @@ class _BloxAppState extends State<BloxApp> {
             localizationsDelegates: appLocalizationsDelegates,
             supportedLocales: L10n.supportedLocales,
             debugShowCheckedModeBanner: false,
-            navigatorObservers: [_watcher ??= ScreenWatcher(services.stats)],
+            navigatorObservers: [
+              _watcher ??= ScreenWatcher(
+                services.stats,
+                onGameLeft: services.cloud.sync,
+              ),
+            ],
             theme: theme.toThemeData(),
             builder: (context, child) => MediaQuery.withClampedTextScaling(
               // Large system fonts are respected, but capped so the board and

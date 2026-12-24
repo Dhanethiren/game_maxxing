@@ -64,6 +64,10 @@ check('Firebase settings in place (android/app/google-services.json)',
       os.path.exists(os.path.join(ROOT, 'android/app/google-services.json')),
       'Download it from the Firebase console (docs/DATA.md). Without it no statistics are sent.')
 
+check('Saving progress with Google Play Games is set up (values/games-ids.xml)',
+      os.path.exists(os.path.join(ROOT, 'android/app/src/main/res/values/games-ids.xml')),
+      'Without your Play Games ID the game hides this feature (docs/LAUNCH_STEPS.md, part E).', blocking=False)
+
 # 4. Real app icon.
 icon = os.path.join(ROOT, 'android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png')
 with open(icon, 'rb') as f:

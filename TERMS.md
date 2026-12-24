@@ -1,11 +1,11 @@
-# Terms of Use: Blox!
+# Terms and Conditions: Blox!
 
 _Last updated: [DATE]_
 
 These terms are an agreement between you and **[YOUR NAME OR STUDIO]** ("we")
-about the game **Blox!** ("the game"). You accept them by tapping "Accept and
-play" when you first start the game. If you don't agree, please don't play, and
-delete the game.
+about the game **Blox!** ("the game"). You accept them by tapping "Accept" when
+you first start the game. If you don't agree, tap "Decline" to leave. Then nothing
+is collected, and you can delete the game.
 
 ## Who can play
 
@@ -23,11 +23,13 @@ Please don't:
 
 * copy, sell or rent out the game or parts of it,
 * change it or take it apart, except where the law allows that in any case,
+* cheat, for example with changed versions of the game or of saved progress,
 * trick the ads, for example with programs that tap or watch them for you,
 * use the game for anything illegal.
 
 The game, its name, pictures, sounds, music and code belong to us or to people
-who let us use them.
+who let us use them. If you send us an idea, we may use it freely, without paying
+you for it.
 
 ## Ads and rewards
 
@@ -41,29 +43,64 @@ and you can't sell them, exchange them for money or pass them on.
 
 ## Your progress
 
-Your progress is saved on your device. If you delete the game or change your
-phone, it can be lost, and we can't bring it back.
+Your progress is saved on your device. On Android you can also save it in your
+own Google account with Google Play Games, and go on playing on another phone. If
+you're signed in there, this happens by itself.
+
+We can't see or change what is saved in your account. If you delete the game,
+change your phone or clear its data without having saved your progress there, it
+can be lost, and we can't bring it back.
 
 ## Your data
 
-Our Privacy Policy says what the game collects, why, and which choices you have.
-Accepting these terms takes none of these choices away. You can read both texts
-at any time in the game under Settings, Terms and privacy.
+To keep the game free and to make it better, data is collected while you play:
 
-## Changes
+* **How you play**: such as levels, scores, playing time, ads watched, settings
+  and crashes. Google Firebase handles this for us.
+* **For the ads**: your device's advertising ID, your rough location from the
+  internet address, and what you do with an ad. Google AdMob uses this to choose,
+  show and count ads.
+* **About your device**: such as model, system version, language and kind of
+  internet connection.
 
-We may improve, change or stop the game. If these terms change in a way that
-matters to you, the game shows them again and asks you to accept them before you
-play on.
+The game never asks for your name, email, contacts or exact location.
+
+Our Privacy Policy has the details and belongs to these terms. Accepting them
+takes none of your choices away: under Settings, Terms and privacy, you can
+switch the statistics off, change your ad choices where the law gives you any,
+and read both texts at any time. In Europe the statistics stay off until you say
+yes to a separate question.
+
+## Services of other companies
+
+Google's services show the ads, keep the statistics and save your progress. Their
+own terms apply when you use them, such as those of Google Play Games. We aren't
+responsible for other companies' services or for the cost of your internet
+connection.
+
+## Changes and ending
+
+We may improve or change the game, or stop offering it or a part of it. If these
+terms change in a way that matters to you, the game shows them again and asks you
+to accept them before you play on.
+
+You can stop at any time: delete the game. If somebody breaks these terms
+seriously or again and again, for example by cheating, we may take back rewards
+won that way or end their permission to play. Coins and other rewards have no
+value outside the game, so nothing is paid for them when they are lost or the
+game ends.
+
+If another company takes over the game, we may hand this agreement over to it.
+Your rights stay the same.
 
 ## If something goes wrong
 
 We make the game with care, but we offer it as it is: we can't promise that it
-always works or has no mistakes. As far as the law allows, we aren't liable for
-damage from using the game or from not being able to use it. This changes nothing
-where the law doesn't allow such a limit, for example for intent, gross
-negligence or injury to people, and it takes away none of the rights that the law
-gives you as a consumer.
+always works, has no mistakes or never loses saved progress. As far as the law
+allows, we aren't liable for damage from using the game or from not being able to
+use it. This changes nothing where the law doesn't allow such a limit, for example
+for intent, gross negligence or injury to people, and it takes away none of the
+rights that the law gives you as a consumer.
 
 ## If you got the game from the App Store
 

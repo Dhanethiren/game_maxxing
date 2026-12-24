@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../audio/sound_service.dart';
 import '../services/achievements.dart';
+import '../services/cloud_save.dart';
 import '../services/game_stats.dart';
 import '../services/player_profile.dart';
 import '../services/review_prompter.dart';
@@ -18,7 +19,9 @@ class AppServices {
     required this.offers,
     required this.sound,
     ReviewService? review,
-  }) : review = review ?? ReviewService.create() {
+    CloudSave? cloud,
+  }) : review = review ?? ReviewService.create(),
+       cloud = cloud ?? CloudSave(profile) {
     _syncSettings();
     profile.addListener(_syncSettings);
   }
@@ -28,12 +31,13 @@ class AppServices {
   final SoundService sound;
   GameStats get stats => offers.stats;
   final ReviewService review;
+  final CloudSave cloud;
 
   bool _online = false;
 
-  /// Starts the ads (with Google's consent form where it applies) and the
-  /// statistics. Does nothing until the terms are accepted: before that,
-  /// nothing leaves the phone.
+  /// Starts the ads (with Google's consent form where it applies), the
+  /// statistics and saving online. Does nothing until the terms are accepted:
+  /// before that, nothing leaves the phone.
   Future<void> goOnline() async {
     if (_online || !profile.termsAccepted) return;
     _online = true;
@@ -43,11 +47,12 @@ class AppServices {
           .timeout(const Duration(seconds: 20))
           .catchError((Object e) => debugPrint('Ads unavailable: $e')),
     );
+    unawaited(cloud.start());
     // Statistics follow Google's answer on where consent is needed.
     await stats.start(offers.ads.consentRegion());
   }
 
-  /// "Accept and play" was tapped, [after] the screen was shown.
+  /// "Accept" was tapped, [after] the screen was shown.
   Future<void> acceptTerms({required Duration after}) async {
     await profile.acceptTerms();
     stats.termsAccepted(after);

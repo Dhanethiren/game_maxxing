@@ -85,7 +85,7 @@ tell Claude "build the release" (or follow step 8 yourself).
     privacy policy URL from step 7; Ads: **Yes**; target audience **13+**;
     content rating questionnaire; Data safety (AdMob and Firebase collect
     app interactions, crash logs, diagnostics, approximate location and
-    device IDs).
+    device IDs; Google Play Games adds user IDs).
 12. **Store listing**: paste the text from `store/listings/en.md`, add the
     icon `store/icon-512.png`, the feature graphic
     `store/feature-graphic.png` and the screenshots in `store/screenshots/`
@@ -102,18 +102,54 @@ tell Claude "build the release" (or follow step 8 yourself).
     `.aab` → Review → **Start rollout**. Google's review usually takes a few
     days. Then anyone can find and download Blox!.
 
-## E. After launch
+## E. Saving progress online (Google Play Games)
 
-16. Optional, once you have players: the on-device model can only learn
+The game can save a player's progress in the player's own Google account, so
+that it goes on on a new phone. Everything is built in, but Google only lets it
+in after you have registered the game. Until then the game hides the button.
+Needs steps 9 and 10. It's best done before the closed test (step 13), so that
+your testers try it too.
+
+16. **Switch on the interface**: <https://console.cloud.google.com> → choose the
+    project that Firebase made for you → search "Google Play Game Services API"
+    → **Enable**.
+17. **Connect the game**: Play Console → your game → Grow users → Play Games
+    Services → Setup and management → **Configuration** → "Yes, my game already
+    uses Google APIs" → choose the same project → **Use**.
+18. On that page:
+    - Properties → **Edit properties**: name "Blox!", description, icon, and
+      switch **Saved Games** to **On** (it can take a day to start working);
+    - Credentials → **Configure** the consent screen. The link leads to Google
+      Cloud: for all users, with the scopes `games` and `games_lite`, then
+      publish it;
+    - Credentials → **Add credential** → Android → Create OAuth client: package
+      name `com.gamemaxxing.blocks` and the **SHA-1** of the *app signing key*
+      (Play Console → Test and release → Setup → App signing). For the test
+      APKs that Claude sends you, add a second credential with the SHA-1 of the
+      test key: ask Claude for it.
+19. **Testers** tab: add your own Google account. Without that it doesn't work
+    before the settings are published, and it can take a few hours.
+20. **Give the ID to the game**: the *Project ID* under the game's name on the
+    Configuration page (a long number). Send it to Claude, or press *Get
+    resources* there and save the file as
+    `android/app/src/main/res/values/games-ids.xml`. Then build again.
+21. **Try it with two phones** with the same Google account: play on the first,
+    leave the game, open it on the second. Then press **Publish** under Play
+    Games Services → Setup and management → **Publishing**, before or together
+    with the release of the game.
+
+## F. After launch
+
+22. Optional, once you have players: the on-device model can only learn
     from one player's few answers. Learning the best wording across *all*
     players (for example Firebase Remote Config A/B testing) can close more
     of the gap shown in `test/real_data_test.dart`. The statistics needed
     for it are already collected (`docs/DATA.md`); ask Claude when you have
     a few thousand players.
-17. Watch **Android vitals** weekly (crash rate under 1.09%, ANR under
+23. Watch **Android vitals** weekly (crash rate under 1.09%, ANR under
     0.47%) and **reply to reviews**.
-18. Link AdMob to the published app (AdMob → App settings → link to Play)
+24. Link AdMob to the published app (AdMob → App settings → link to Play)
     so the app-ads.txt check passes.
-19. Later, for more reach: Play Games Services + achievements (IDs are
+25. Later, for more reach: achievements in Google Play Games (IDs are
     ready), and the App Store (see `docs/APP_STORE.md`: needs an Apple
     developer account, US$99/year, and a Mac or a Mac build service).

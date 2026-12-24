@@ -21,6 +21,14 @@ if (file("google-services.json").exists()) {
     apply(plugin = "com.google.firebase.crashlytics")
 }
 
+// Saving progress in Google Play Games. The file comes from Play Console ("Get
+// resources", docs/LAUNCH_STEPS.md). Without it the game hides that feature.
+val hasGamesIds = file("src/main/res/values/games-ids.xml").exists()
+
+dependencies {
+    implementation("com.google.android.gms:play-services-games-v2:22.1.0")
+}
+
 android {
     namespace = "com.gamemaxxing.blocks"
     compileSdk = flutter.compileSdkVersion
@@ -31,7 +39,12 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    buildFeatures {
+        resValues = true
+    }
+
     defaultConfig {
+        if (!hasGamesIds) resValue("string", "app_id", "0")
         // The Play Store package name. It can never change after the first upload.
         applicationId = "com.gamemaxxing.blocks"
         // You can update the following values to match your application needs.

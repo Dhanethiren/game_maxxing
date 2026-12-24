@@ -151,9 +151,11 @@ as directional):*
 6. **Promotional content** for events, such as a weekend themed challenge or
    a new theme, once eligible.
 7. **Play Games Services + Level Up**:
-   - create the Play Games project,
+   - create the Play Games project ([LAUNCH_STEPS.md](LAUNCH_STEPS.md), part E).
+     Sign-in and cloud save are built in since version 2.7.0 and start working
+     with its ID,
    - add the 15 achievements using the IDs in `lib/services/achievements.dart`,
-   - then I wire up sign-in, achievements and cloud save.
+   - then I wire up the achievements.
 8. **Watch Android vitals weekly**: crash rate under 1.09% and ANR rate under
    0.47%.
 9. **Reply to reviews.** Google lists responding to user feedback among its
@@ -188,8 +190,8 @@ as directional):*
    localised screenshots can follow.
 2. **Closed test** (12 testers for 14 days, required for new personal
    accounts), then production.
-3. **Play Games Services + Level Up** (section 6, step 7): achievements are
-   ready. This also unlocks Play Points quests and the You tab.
+3. **Play Games Services + Level Up** (section 6, step 7): cloud save is built
+   in, achievements are ready. This also unlocks Play Points quests and the You tab.
 4. **Leave Google Play Games on PC on**, and check the game in the PC
    emulator.
 5. **Store listing experiments** on the icon and the first screenshot.

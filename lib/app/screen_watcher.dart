@@ -10,8 +10,11 @@ class ScreenName extends RouteSettings {
 
 /// Tells the statistics which screen is in front.
 class ScreenWatcher extends NavigatorObserver {
-  ScreenWatcher(this.stats);
+  ScreenWatcher(this.stats, {this.onGameLeft});
   final GameStats stats;
+
+  /// The player has come back from a game.
+  final VoidCallback? onGameLeft;
 
   void _front(Route<dynamic>? route, {required bool opened}) {
     final name = route?.settings.arguments;
@@ -27,8 +30,10 @@ class ScreenWatcher extends NavigatorObserver {
       _front(route, opened: true);
 
   @override
-  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) =>
-      _front(previousRoute, opened: false);
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _front(previousRoute, opened: false);
+    if (route.settings.arguments == 'game') onGameLeft?.call();
+  }
 
   @override
   void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) =>

@@ -31,7 +31,11 @@ AppServices services({
   int seed = 1,
 }) {
   final profile = PlayerProfile(
-    MemoryStore({'terms': 1, 'tutorialDone': true, ...stored}),
+    MemoryStore({
+      'terms': PlayerProfile.termsVersion,
+      'tutorialDone': true,
+      ...stored,
+    }),
   );
   return AppServices(
     profile: profile,

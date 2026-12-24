@@ -135,13 +135,26 @@ class L10nEn extends L10n {
 
   @override
   String get acceptInfo =>
-      'By tapping the button, you accept our terms of use and privacy policy.';
+      'To play, please accept our terms and conditions and our privacy policy.';
 
   @override
-  String get acceptPlay => 'Accept and play';
+  String get accept => 'Accept';
 
   @override
-  String get termsOfUse => 'Terms of use';
+  String get decline => 'Decline';
+
+  @override
+  String get declineTitle => 'Are you sure?';
+
+  @override
+  String get declineInfo =>
+      'You can only play if you accept the terms and conditions and the privacy policy.';
+
+  @override
+  String get exitGame => 'Exit game';
+
+  @override
+  String get termsOfUse => 'Terms and conditions';
 
   @override
   String get termsPrivacy => 'Terms and privacy';
@@ -167,6 +180,36 @@ class L10nEn extends L10n {
 
   @override
   String get statsSwitch => 'Share game statistics';
+
+  @override
+  String get saveProgress => 'Save your progress';
+
+  @override
+  String get saveProgressInfo =>
+      'Connect with Google Play Games, and your levels, coins and best score are safe. You can play on with them on another phone too.';
+
+  @override
+  String get connect => 'Connect';
+
+  @override
+  String get notNow => 'Not now';
+
+  @override
+  String get progressSaved => 'Progress saved';
+
+  @override
+  String get progressSavedInfo =>
+      'From now on this happens by itself. On a new phone, just use the same Google account.';
+
+  @override
+  String get welcomeBack => 'Welcome back!';
+
+  @override
+  String get progressLoaded => 'Your saved progress is here. Have fun!';
+
+  @override
+  String get connectFailed =>
+      'That didn\'t work this time. Your progress stays on this phone.';
 
   @override
   String get rateGame => 'Rate Blox!';

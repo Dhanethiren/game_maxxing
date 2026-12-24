@@ -141,10 +141,11 @@ class AudioplayersSoundService extends SoundService {
         for (final s in Sfx.values) s.file,
       ];
       for (final name in names) {
-        _pools[name] = await AudioPool.createFromAsset(
+        final pool = _pools[name] = await AudioPool.createFromAsset(
           path: 'sounds/$name.wav',
           maxPlayers: name.startsWith('place') || name == 'pickup' ? 3 : 2,
         );
+        _quiet(pool);
       }
       _ready = true;
       updateMusic();
@@ -158,11 +159,24 @@ class AudioplayersSoundService extends SoundService {
     if (!_ready || !soundOn) return;
     final pool = _pools[name];
     if (pool == null) return;
-    unawaited(
-      pool
-          .start(volume: volume * (_mix[name] ?? 1.0))
-          .catchError((_) => () async {}),
-    );
+    unawaited(() async {
+      try {
+        await pool.start(volume: volume * (_mix[name] ?? 1.0));
+        _quiet(pool);
+      } catch (_) {
+        // A missing sound is no reason to stop.
+      }
+    }());
+  }
+
+  /// Players ask the phone where they are in the sound, once per frame and as
+  /// long as they play. The game never needs that, and for the music it would
+  /// mean drawing without a pause: warm phones and empty batteries.
+  static void _quiet(AudioPool pool) {
+    // ignore: invalid_use_of_visible_for_testing_member
+    for (final p in [...pool.availablePlayers, ...pool.currentPlayers.values]) {
+      p.positionUpdater = null;
+    }
   }
 
   @override
@@ -189,7 +203,7 @@ class AudioplayersSoundService extends SoundService {
     unawaited(() async {
       try {
         if (shouldPlay) {
-          final player = _music ??= AudioPlayer();
+          final player = _music ??= AudioPlayer()..positionUpdater = null;
           await player.setReleaseMode(ReleaseMode.loop);
           await player.setVolume(_mix['music_loop'] ?? 0.35);
           if (player.state == PlayerState.paused) {

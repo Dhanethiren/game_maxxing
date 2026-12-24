@@ -11,10 +11,10 @@ in `lib/services/game_stats.dart`.
 * **Not for ads.** The advertising ID and ad personalisation are switched off
   for the statistics (AdMob handles its own data and its own consent).
 * **First the terms.** A new player sees one screen before anything else: one
-  sentence, links to the terms and the privacy policy, and *Accept and play*. Without accepting there is no game,
-  and nothing is sent. Players of older versions see it once after the update.
-  When the terms change, raise `PlayerProfile.termsVersion` and everybody is
-  asked again.
+  sentence, links to the terms and the privacy policy, *Accept* and *Decline*.
+  Without accepting there is no game, and nothing is sent. *Decline* asks once
+  more and then closes the app. When the terms change, raise
+  `PlayerProfile.termsVersion` and everybody is asked again.
 * **Europe is asked separately** (EEA, UK, Switzerland): one friendly question
   after the first game, with an equal Yes and No. Nothing is sent before a yes,
   and closing the question is a no. Google's consent system says who must be
@@ -69,12 +69,13 @@ too (`GameStats.start`) and get advice about players under 18.
 | `app_left` | the player leaves the app | `where` (home, game, result, name of a pop-up), `visit_s`, `visit_games`, `net`, `last_ad`, `ad_ago_s` |
 | `app_back` | the player comes back | `where`, `away_s`, `net` |
 | `screen` | a page or pop-up opens | `name` |
-| `terms_accepted` | "Accept and play" was tapped | `version` (of the terms), `seconds` (how long the screen was open) |
+| `terms_accepted` | "Accept" was tapped | `version` (of the terms), `seconds` (how long the screen was open) |
 | `first_move` | the first block ever placed | `seconds` |
 | `daily_reward` | claimed | `day` (1 to 7) |
 | `spin` | wheel used | `extra` (1 = by ad) |
 | `theme_bought`, `theme_used` | theme unlocked, chosen | `theme`, `coins_left` |
 | `setting` | sound, music or vibration switched | `name`, `on` |
+| `cloud` | saving progress online | `step`: `ready` (Google had signed the player in already), `asked` (the reminder was shown), `yes`, `no`, `failed`, `loaded` (progress from another phone arrived) |
 | `goal_done`, `achievement`, `player_level_up` | reached | `goal`, `id`, `reached` |
 | `rating_asked`, `store_opened` | Google's rating window requested, store page opened | `games` |
 
@@ -103,8 +104,9 @@ What the numbers can and can't say:
 - **Blocked ads:** `ad_load` with `result` = network while `net` is wifi or
   mobile. It can also be a very poor connection.
 - **Never online again:** can't be seen by anyone.
-- **Left at the terms:** not in the statistics, because nothing is sent before a
-  yes. Compare the installs in Play Console with `terms_accepted`.
+- **Left at the terms or declined them:** not in the statistics, because nothing
+  is sent before a yes. Compare the installs in Play Console with
+  `terms_accepted`.
 - **People who said no** are not counted, so shares are among those who share.
 
 Don't punish offline players (no locked modes, no nagging): they still rate the
@@ -122,7 +124,7 @@ recordings, every single move, and anything from people who said no.
 1. Numbers in reports: Analytics → Admin → **Custom definitions** → Create
    custom dimension (scope: Event) for `mode`, `how`, `place`, `style`, `why`,
    `ad_before`, `yes`, `finished`, `level`, `group`, `net`, `online`, `where`,
-   `last_ad`, `result`, `kind`, `name`. The groups above: as **user** scope. As
+   `last_ad`, `result`, `kind`, `name`, `step`. The groups above: as **user** scope. As
    custom **metrics**: `score`, `seconds`, `pct_of_best`, `pct`, `skill`,
    `challenge`, `value`, `games_online`, `games_offline`, `ad_ago_s`,
    `slow_pct`. The free limits are 50 dimensions, 50 metrics and 25 groups. They
@@ -134,14 +136,36 @@ recordings, every single move, and anything from people who said no.
 
 ## Seeing it work
 
-Play a game with the new version while online. Events appear in *Analytics →
-Realtime*, usually within minutes, the very first time after up to an hour or so.
-Realtime shows only the last 30 minutes; the normal reports follow after about a
-day. To watch one phone live in *DebugView*:
+1. Delete the game from the phone, install it again, tap *Accept* and play for a
+   minute, online. A new installation sends its first facts within seconds. Later
+   the phone collects them and sends them
+   [about once an hour](https://firebase.google.com/docs/analytics/debugview).
+2. At the same time look at Firebase → *Analytics → Realtime*. It shows only the
+   [last 30 minutes](https://support.google.com/analytics/answer/9271392), so it
+   often misses what the phone sends an hour later.
+3. The Dashboard and all other reports follow after
+   [one or two days](https://support.google.com/analytics/answer/11198161).
+
+Nothing there? Then check:
+
+- the project: Project settings → Your apps must list `com.gamemaxxing.blocks`,
+- Google Analytics itself: if the Analytics page offers to *enable* it, it is off
+  for this project. It is switched on there, or under
+  [Project settings → Integrations](https://support.google.com/analytics/answer/9289234).
+  Afterwards download `google-services.json` again and build the game with it,
+- the phone: an ad blocker, a private DNS, a VPN or a data saver can stop it,
+- Settings → Terms and privacy → Game statistics in the game.
+
+To watch one phone live in *DebugView* (needs a computer and a cable):
 
 ```bash
 adb shell setprop debug.firebase.analytics.app com.gamemaxxing.blocks
 ```
+
+The game's side was checked on 24 December 2026 with version 2.7.0 on an emulated
+Android phone. Its log says: nothing before *Accept*, and right after it
+`first_open`, `game_start` and `terms_accepted`, with the first try to send them
+within seconds.
 
 ## The questions it answers
 

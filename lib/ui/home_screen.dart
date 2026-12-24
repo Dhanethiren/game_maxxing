@@ -38,14 +38,21 @@ class _HomeScreenState extends State<HomeScreen> {
     // Subscribes to the profile, so coming back the next day (with the app
     // still in memory) offers that day's reward too.
     final app = AppScope.of(context);
+    final inFront = ModalRoute.of(context)?.isCurrent ?? true;
+    if (app.cloud.takeNews(playing: !inFront)) {
+      // Whatever was open belongs to the progress of before.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        Navigator.of(context).popUntil((route) => route.isFirst);
+        showWelcomeBack(context);
+      });
+      return;
+    }
     // Mid-game: wait until the player is back on this screen. (New players
     // come here only after their first game, see WelcomeScreen, and that is
     // still their first session.)
-    if (ModalRoute.of(context)?.isCurrent == false &&
-        app.profile.gamesPlayed > 0) {
-      return;
-    }
-    if (_promptedSession == app.profile.sessionStart) return _askForStats();
+    if (!inFront && app.profile.gamesPlayed > 0) return;
+    if (_promptedSession == app.profile.sessionStart) return _ask();
     _promptedSession = app.profile.sessionStart;
     if (app.profile.gamesPlayed > 0 &&
         app.profile.claimableDailyDay() != null) {
@@ -57,15 +64,22 @@ class _HomeScreenState extends State<HomeScreen> {
 
   bool _asking = false;
 
-  /// Where the law wants a yes before statistics are sent (Europe), asks once:
-  /// after the first game, back on this screen, with nothing else open.
-  void _askForStats() {
+  /// Back on this screen after a game, with nothing else open: asks where the
+  /// law wants a yes before statistics are sent (Europe), or reminds the
+  /// player to save the progress. Never both at once.
+  void _ask() {
     final app = AppScope.read(context);
-    if (_asking || app.profile.gamesPlayed == 0 || !app.stats.shouldAsk) return;
+    final stats = app.profile.gamesPlayed > 0 && app.stats.shouldAsk;
+    if (_asking || !(stats || app.cloud.shouldRemind)) return;
     _asking = true;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (mounted && ModalRoute.of(context)?.isCurrent == true) {
-        await showStatsQuestion(context);
+        if (stats) {
+          await showStatsQuestion(context);
+        } else {
+          app.cloud.reminded();
+          await showSaveProgress(context);
+        }
       }
       _asking = false;
     });

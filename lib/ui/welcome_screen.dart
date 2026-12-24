@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_scope.dart';
@@ -9,9 +11,9 @@ import 'game_screen.dart';
 import 'home_screen.dart';
 import 'widgets.dart';
 
-/// The first screen of a new installation, as in most famous games: nobody
-/// plays without accepting the terms, and nothing leaves the phone before. It
-/// comes back when the terms change (`PlayerProfile.termsVersion`).
+/// The first screen of a new installation, as in most famous games: accept the
+/// terms, or leave. Nothing leaves the phone before. It comes back when the
+/// terms change (`PlayerProfile.termsVersion`).
 ///
 /// One sentence and two links, no more. Ads and statistics are explained in the
 /// privacy policy. Collecting anything a player wouldn't expect from a free game
@@ -34,6 +36,37 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     // New players go straight into their first game, so this screen costs them
     // no extra tap.
     if (newPlayer) Navigator.of(context).push(gameRoute(const GameScreen()));
+  }
+
+  /// Asks once more, because a slip of the thumb here would lose a new player
+  /// for good. Then the game closes; the next start shows this screen again.
+  Future<void> _decline() async {
+    final leave = await showSoftDialog<bool>(context, name: 'decline', (
+      context,
+    ) {
+      final l = context.l10n;
+      final s = uiScale(context);
+      return DialogFrame(
+        title: l.declineTitle,
+        children: [
+          bodyText(context, l.declineInfo),
+          SizedBox(height: 20 * s),
+          SoftButton(
+            label: l.back,
+            onPressed: () => Navigator.pop(context, false),
+          ),
+          // Apps on iPhone may not close themselves.
+          if (defaultTargetPlatform != TargetPlatform.iOS)
+            QuietButton(
+              label: l.exitGame,
+              onPressed: () => Navigator.pop(context, true),
+            ),
+        ],
+      );
+    });
+    if (!(leave ?? false) || !mounted) return;
+    await AppScope.read(context).stats.termsDeclined();
+    await SystemNavigator.pop();
   }
 
   @override
@@ -121,12 +154,14 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           SizedBox(
             width: double.infinity,
             child: SoftButton(
-              label: l.acceptPlay,
-              icon: Icons.play_arrow_rounded,
+              label: l.accept,
+              icon: Icons.check_rounded,
               large: true,
               onPressed: _accept,
             ),
           ),
+          SizedBox(height: 4 * s),
+          QuietButton(label: l.decline, onPressed: _decline),
         ],
       ),
     );

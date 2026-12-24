@@ -331,19 +331,43 @@ abstract class L10n {
   /// No description provided for @acceptInfo.
   ///
   /// In en, this message translates to:
-  /// **'By tapping the button, you accept our terms of use and privacy policy.'**
+  /// **'To play, please accept our terms and conditions and our privacy policy.'**
   String get acceptInfo;
 
-  /// No description provided for @acceptPlay.
+  /// No description provided for @accept.
   ///
   /// In en, this message translates to:
-  /// **'Accept and play'**
-  String get acceptPlay;
+  /// **'Accept'**
+  String get accept;
+
+  /// No description provided for @decline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get decline;
+
+  /// No description provided for @declineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure?'**
+  String get declineTitle;
+
+  /// No description provided for @declineInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'You can only play if you accept the terms and conditions and the privacy policy.'**
+  String get declineInfo;
+
+  /// No description provided for @exitGame.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit game'**
+  String get exitGame;
 
   /// No description provided for @termsOfUse.
   ///
   /// In en, this message translates to:
-  /// **'Terms of use'**
+  /// **'Terms and conditions'**
   String get termsOfUse;
 
   /// No description provided for @termsPrivacy.
@@ -393,6 +417,60 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Share game statistics'**
   String get statsSwitch;
+
+  /// No description provided for @saveProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your progress'**
+  String get saveProgress;
+
+  /// No description provided for @saveProgressInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect with Google Play Games, and your levels, coins and best score are safe. You can play on with them on another phone too.'**
+  String get saveProgressInfo;
+
+  /// No description provided for @connect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get connect;
+
+  /// No description provided for @notNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get notNow;
+
+  /// No description provided for @progressSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress saved'**
+  String get progressSaved;
+
+  /// No description provided for @progressSavedInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'From now on this happens by itself. On a new phone, just use the same Google account.'**
+  String get progressSavedInfo;
+
+  /// No description provided for @welcomeBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back!'**
+  String get welcomeBack;
+
+  /// No description provided for @progressLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Your saved progress is here. Have fun!'**
+  String get progressLoaded;
+
+  /// No description provided for @connectFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That didn\'t work this time. Your progress stays on this phone.'**
+  String get connectFailed;
 
   /// No description provided for @rateGame.
   ///

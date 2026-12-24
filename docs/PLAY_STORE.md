@@ -52,7 +52,7 @@ blocking items automatically.
 
 | # | Item | Why it blocks |
 |---|---|---|
-| 1 | **Create an upload key** and `android/key.properties` (README step 3). | Play rejects bundles signed with the debug key. If you lose this key, you can never update the app. Back it up. |
+| 1 | **Create an upload key** and `android/key.properties` (README step 3). | Play rejects bundles signed with the debug key. Back it up: if you lose it, you can't update the app until Google has [replaced it](https://support.google.com/googleplay/android-developer/answer/9842756). |
 | 2 | **AdMob**: create the app plus a *Rewarded* and an *Interstitial* ad unit. Put the IDs in `AndroidManifest.xml` and `lib/ads/ad_service.dart`. | The app ships with Google's **test** IDs, which earn nothing. |
 | 3 | **Privacy policy and terms**: fill in `PRIVACY.md` and `TERMS.md` (name, email, country, date) and host both pages from `site/`. | Play requires a privacy policy for any app with ads or that uses the advertising ID. |
 | 4 | **Developer website with `app-ads.txt`** at the domain root. | AdMob is making app-ads.txt verification mandatory. Unverified apps can get limited ad serving. A GitHub *user* site (`yourname.github.io`) works; a project page does not, because it isn't at the domain root. |
@@ -66,6 +66,7 @@ blocking items automatically.
 | 16 KB memory page support | ✅ | `tool/preflight.py` reads every 64-bit `.so`. Alignments are 16 KB or 64 KB. |
 | App signing | ❌ you | Needs your upload key (blocking #1). Enrol in Play App Signing when you create the app. |
 | Developer identity verification | ✅/you | Play Console verifies your identity at account setup. Android-wide verification starts 30 Sep 2026 in 4 countries and expands in 2027. Play apps are registered automatically. |
+| Trader declaration (EEA, UK) | ❌ you | New since November 2026, [for every account](https://support.google.com/googleplay/android-developer/answer/17594752). Regular income from ads is one sign of a trader, whose address and phone number are shown to players in the EEA and the UK. Not offering the game there allows "non-trader". Details: [LAUNCH_STEPS.md](LAUNCH_STEPS.md), step 9. |
 | User Data policy / privacy policy | ❌ you | `PRIVACY.md` is drafted; fill it in and host it (blocking #3). It must be linked in Play Console. |
 | Consent before collecting data | ✅ | The start screen links the terms and the privacy policy and needs a tap on "Accept"; "Decline" closes the app. Nothing is sent before a yes. Google's [User Data policy](https://support.google.com/googleplay/android-developer/answer/10144311) asks for an extra notice on the screen itself only for data use that players wouldn't reasonably expect. Ads and play statistics in a free game are common, and the store page shows them too ("Contains ads", Data safety). If the game ever collects more, such as location, add that notice. |
 | Terms and conditions | ❌ you | `TERMS.md` is drafted; fill it in together with the privacy policy. Play doesn't ask for terms, the game does. |

@@ -1,8 +1,10 @@
 # From here to "live on Google Play": the simple list
 
 Everything in the game is done and tested. These steps need your own
-accounts, so only you can do them. Do them in order. After each code change,
-tell Claude "build the release" (or follow step 8 yourself).
+accounts, so only you can do them. Two of them mostly mean waiting: open the
+Play Console account (step 9) and look for testers (step 13) first, and do the
+rest in the meantime. After each code change, tell Claude "build the release"
+(or follow step 8 yourself).
 
 ## A. Real ads (AdMob)
 
@@ -52,8 +54,11 @@ tell Claude "build the release" (or follow step 8 yourself).
 
 ## C. Signing key and build
 
-8. **Create the upload key** once, on your computer, and keep it safe
-   (losing it means you can't update the app):
+8. **Create the upload key** once and keep it safe and private. Claude can make
+   it in the cloud and send you the file: say "make my upload key". Then nothing
+   has to be installed on your computer. If you lose it, the owner of the account
+   can ask Google for [a new one](https://support.google.com/googleplay/android-developer/answer/9842756),
+   but until then you can't update the app. To make it yourself:
    ```bash
    keytool -genkey -v -keystore ~/upload-keystore.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
    ```
@@ -81,7 +86,22 @@ tell Claude "build the release" (or follow step 8 yourself).
 ## D. Google Play
 
 9. **Play Console account**: <https://play.google.com/console>, one-time
-   US$25 fee and identity verification (can take a few days).
+   US$25 fee. You must be
+   [18 or older](https://support.google.com/googleplay/android-developer/answer/6112435),
+   and Google may ask for an identity document and a card in your legal name. A
+   personal account also has to confirm a real Android phone with the Play
+   Console app. The checks can take a few days.
+
+   **Think about your address before you sign up.** Google shows your legal
+   name, your country and your developer email in the store, and your full
+   address [if you "monetize"](https://support.google.com/googleplay/android-developer/answer/13628312).
+   Its pages don't say clearly whether ads alone count; expect that they do.
+   Every account must also say whether it is a "trader" in the EU and the UK
+   ([declaration](https://support.google.com/googleplay/android-developer/answer/17594752):
+   new accounts at once, others until 1 February 2027). Regular income from ads
+   is one sign of a trader, and a trader's address and phone number are shown to
+   players there. If you don't offer the game in the EEA and the UK, you can
+   declare as a non-trader. A wrong answer can get the game removed.
 10. **Create the app**: Create app → name "Blox! Relaxing Block Puzzle" → Game →
     Free.
 11. **Fill in "App content"** (answers are in `docs/PLAY_STORE.md`):

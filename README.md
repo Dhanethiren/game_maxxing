@@ -153,7 +153,7 @@ python3 tool/preflight.py
    `android/app/build.gradle.kts`). It can't be changed after the first upload,
    so change it now if you want a different one.
 3. **Upload key:** create it once and keep it safe. If you lose it, you can't
-   update the app.
+   update the app until Google has replaced it.
    ```bash
    keytool -genkey -v -keystore ~/upload-keystore.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
    ```

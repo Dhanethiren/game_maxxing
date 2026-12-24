@@ -129,10 +129,6 @@ class L10nTr extends L10n {
   String get welcome => 'Hoş geldin!';
 
   @override
-  String get welcomeInfo =>
-      'Blox! reklamlar sayesinde ücretsiz. Nasıl oynadığına dair istatistikler oyunu geliştirmemize yardımcı olur, asla adınla değil.';
-
-  @override
   String get acceptInfo =>
       'Düğmeye dokunarak kullanım koşullarımızı ve gizlilik politikamızı kabul etmiş olursun.';
 

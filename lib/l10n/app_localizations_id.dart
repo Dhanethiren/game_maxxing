@@ -129,10 +129,6 @@ class L10nId extends L10n {
   String get welcome => 'Selamat datang!';
 
   @override
-  String get welcomeInfo =>
-      'Blox! gratis berkat iklan. Statistik tentang cara kamu bermain membantu kami memperbaikinya, tanpa namamu.';
-
-  @override
   String get acceptInfo =>
       'Dengan mengetuk tombol ini, kamu menyetujui ketentuan penggunaan dan kebijakan privasi kami.';
 

@@ -13,8 +13,9 @@ import 'widgets.dart';
 /// plays without accepting the terms, and nothing leaves the phone before. It
 /// comes back when the terms change (`PlayerProfile.termsVersion`).
 ///
-/// It says in plain words that there are ads and statistics, because Google
-/// Play doesn't count what is only written in the documents.
+/// One sentence and two links, no more. Ads and statistics are explained in the
+/// privacy policy. Collecting anything a player wouldn't expect from a free game
+/// would need a notice right here (Google Play's User Data policy).
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
 
@@ -99,8 +100,6 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          bodyText(context, l.welcomeInfo),
-          SizedBox(height: 12 * s),
           bodyText(context, l.acceptInfo),
           SizedBox(height: 4 * s),
           Wrap(

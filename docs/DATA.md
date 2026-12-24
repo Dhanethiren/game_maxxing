@@ -10,9 +10,8 @@ in `lib/services/game_stats.dart`.
   or anything from other apps.
 * **Not for ads.** The advertising ID and ad personalisation are switched off
   for the statistics (AdMob handles its own data and its own consent).
-* **First the terms.** A new player sees one screen before anything else: the
-  game is free thanks to ads, statistics help improve it, links to the terms and
-  the privacy policy, and *Accept and play*. Without accepting there is no game,
+* **First the terms.** A new player sees one screen before anything else: one
+  sentence, links to the terms and the privacy policy, and *Accept and play*. Without accepting there is no game,
   and nothing is sent. Players of older versions see it once after the update.
   When the terms change, raise `PlayerProfile.termsVersion` and everybody is
   asked again.
@@ -44,9 +43,9 @@ Royal Match keeps the ways out under *Settings > Terms & Privacy*
 ([privacy policy](https://www.dreamgames.com/en/privacy)), Subway Surfers in its
 settings too ([TermsFeed](https://www.termsfeed.com/blog/terms-conditions-games/)).
 
-Outside Europe there is no question of its own: the start screen says that there
-are statistics, they are on once the terms are accepted, and the switch is in
-Settings for those who want it.
+Outside Europe there is no question of its own: the privacy policy, linked on the
+start screen, explains the statistics, they are on once the terms are accepted,
+and the switch is in Settings for those who want it.
 
 India's new data protection law will also want consent from **May 2027**, and
 treats everyone under 18 as a child. Before then, have the question shown there

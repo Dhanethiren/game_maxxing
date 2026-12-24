@@ -136,10 +136,6 @@ class L10nFr extends L10n {
   String get welcome => 'Bienvenue !';
 
   @override
-  String get welcomeInfo =>
-      'Blox! est gratuit grâce à la pub. Des statistiques sur ta façon de jouer nous aident à l\'améliorer, jamais avec ton nom.';
-
-  @override
   String get acceptInfo =>
       'En touchant le bouton, tu acceptes nos conditions d\'utilisation et notre politique de confidentialité.';
 

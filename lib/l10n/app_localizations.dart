@@ -328,12 +328,6 @@ abstract class L10n {
   /// **'Welcome!'**
   String get welcome;
 
-  /// No description provided for @welcomeInfo.
-  ///
-  /// In en, this message translates to:
-  /// **'Blox! is free thanks to ads. Statistics about how you play help us improve it, never with your name.'**
-  String get welcomeInfo;
-
   /// No description provided for @acceptInfo.
   ///
   /// In en, this message translates to:

@@ -107,6 +107,12 @@ flutter run
 
 On web and desktop the ads are simulated. On a phone they're real **test** ads.
 
+On an emulated Android 10 phone without a real graphics chip
+(`-gpu swiftshader_indirect`) about one start in ten freezes or crashes. That is
+the emulator's own graphics driver, not the game: with Android's memory guard
+switched on, the system names `QemuPipeStream::allocBuffer` ("used after free").
+It happened with 2.6.1 and 2.7.0, and real phones don't have this driver.
+
 To change the sounds, use the **Sound Studio** page: listen, move the
 sliders, then press *Save for Claude*. Or save your settings as JSON and
 render them yourself (needs Node.js):

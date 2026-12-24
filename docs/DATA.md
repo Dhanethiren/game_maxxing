@@ -169,6 +169,11 @@ Android phone. Its log says: nothing before *Accept*, and right after it
 `first_open`, `game_start` and `terms_accepted`, with the first try to send them
 within seconds.
 
+Version 2.8.0 was checked the same way as an update of 2.7.0: the terms are asked
+once more, then `game_start` comes with `test=usual`. Two blocks placed and
+*Restart* gave `game_blocks` with `b01=aszpAdf..`, exactly what was on the board.
+Without internet the tests stay off and the game plays as usual.
+
 ## The questions it answers
 
 | Question | Look at |

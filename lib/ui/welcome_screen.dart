@@ -1,0 +1,135 @@
+import 'dart:math';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../app/app_scope.dart';
+import '../l10n/l10n.dart';
+import 'document_screen.dart';
+import 'game_screen.dart';
+import 'home_screen.dart';
+import 'widgets.dart';
+
+/// The first screen of a new installation, as in most famous games: nobody
+/// plays without accepting the terms, and nothing leaves the phone before. It
+/// comes back when the terms change (`PlayerProfile.termsVersion`).
+///
+/// It says in plain words that there are ads and statistics, because Google
+/// Play doesn't count what is only written in the documents.
+class WelcomeScreen extends StatefulWidget {
+  const WelcomeScreen({super.key});
+
+  @override
+  State<WelcomeScreen> createState() => _WelcomeScreenState();
+}
+
+class _WelcomeScreenState extends State<WelcomeScreen> {
+  final _since = DateTime.now();
+
+  void _accept() {
+    final app = AppScope.read(context), p = app.profile;
+    if (p.termsAccepted) return;
+    final newPlayer = p.gamesPlayed == 0 && !p.hasSavedGame;
+    app.acceptTerms(after: DateTime.now().difference(_since));
+    // New players go straight into their first game, so this screen costs them
+    // no extra tap.
+    if (newPlayer) Navigator.of(context).push(gameRoute(const GameScreen()));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = uiScale(context);
+    return Scaffold(
+      body: ThemedBackground(
+        child: SafeArea(
+          child: Padding(
+            padding: EdgeInsets.all(20 * s),
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final wide = box.maxWidth > box.maxHeight;
+                // In a short window the whole card gets a little smaller, so
+                // that the button is always there.
+                final card = ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: box.maxHeight * (wide ? 1 : 0.76),
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: SizedBox(
+                      width: min((wide ? 480 : 350) * s, box.maxWidth),
+                      child: _card(context),
+                    ),
+                  ),
+                );
+                return Flex(
+                  direction: wide ? Axis.horizontal : Axis.vertical,
+                  children: [
+                    Expanded(
+                      child: LayoutBuilder(
+                        builder: (context, room) => Center(
+                          child: GameLogo(
+                            width: min(
+                              min(room.maxWidth, 396 * s),
+                              room.maxHeight * 0.9 / GameLogo.aspect,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (wide)
+                      Expanded(flex: 2, child: Center(child: card))
+                    else
+                      card,
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _card(BuildContext context) {
+    final theme = AppScope.of(context).theme;
+    final s = uiScale(context);
+    final l = context.l10n;
+    final link = readableOn(theme.accent, theme.card);
+    return PopCard(
+      title: l.welcome,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          bodyText(context, l.welcomeInfo),
+          SizedBox(height: 12 * s),
+          bodyText(context, l.acceptInfo),
+          SizedBox(height: 4 * s),
+          Wrap(
+            alignment: WrapAlignment.center,
+            children: [
+              QuietButton(
+                label: l.termsOfUse,
+                color: link,
+                onPressed: () => showTerms(context),
+              ),
+              QuietButton(
+                label: l.privacyPolicy,
+                color: link,
+                onPressed: () => showPolicy(context),
+              ),
+            ],
+          ),
+          SizedBox(height: 10 * s),
+          SizedBox(
+            width: double.infinity,
+            child: SoftButton(
+              label: l.acceptPlay,
+              icon: Icons.play_arrow_rounded,
+              large: true,
+              onPressed: _accept,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -53,11 +53,12 @@ check('Release ad unit IDs are your own (lib/ads/ad_service.dart)',
       not release_refs and release_ids and all(TEST_PUBLISHER not in i for i in release_ids),
       'Set _releaseRewarded*/_releaseInterstitial* to your real ad unit IDs.')
 
-# 3. Privacy policy filled in.
-privacy = read('PRIVACY.md')
-check('Privacy policy has no placeholders (PRIVACY.md)',
-      '[YOUR' not in privacy and '[DATE]' not in privacy,
-      'Fill in your name, contact email and date, then host it at a public URL.')
+# 3. Privacy policy and terms filled in, in the game and on the website.
+for name, page in (('PRIVACY.md', 'site/privacy.html'), ('TERMS.md', 'site/terms.html')):
+    text = read(name) + read(page)
+    check(f'{name} has no placeholders',
+          '[YOUR' not in text and '[DATE]' not in text,
+          f'Fill in your name, contact email, country and date there and in {page}, then host the page.')
 
 check('Firebase settings in place (android/app/google-services.json)',
       os.path.exists(os.path.join(ROOT, 'android/app/google-services.json')),

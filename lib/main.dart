@@ -17,6 +17,7 @@ import 'services/reward_offers.dart';
 import 'ui/art.dart';
 import 'ui/game_theme.dart';
 import 'ui/home_screen.dart';
+import 'ui/welcome_screen.dart';
 
 /// Errors nobody caught. Test builds show them on screen so a problem can be
 /// screenshotted; store builds only log them (players never see a stack trace,
@@ -148,15 +149,9 @@ class _BloxAppState extends State<BloxApp> {
         ]),
       );
       unawaited(sound.init());
-      // Ads (and the consent form) start after the first frame is on screen.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        services.offers.ads
-            .init()
-            .timeout(const Duration(seconds: 20))
-            .catchError((Object e) => debugPrint('Ads unavailable: $e'));
-        // Statistics follow Google's answer on where consent is needed.
-        stats.start(services.offers.ads.consentRegion());
-      });
+      // Ads (and the consent form) and statistics start after the first frame
+      // is on screen, and only if the terms are accepted.
+      WidgetsBinding.instance.addPostFrameCallback((_) => services.goOnline());
     } catch (e, s) {
       _report(e, s);
       if (mounted) setState(() => _bootError = '$e');
@@ -220,12 +215,25 @@ class _BloxAppState extends State<BloxApp> {
                 ],
               ),
             ),
-            home: const HomeScreen(),
+            home: const _Start(),
           );
         },
       ),
     );
   }
+}
+
+/// Nobody gets past the terms without accepting them.
+class _Start extends StatelessWidget {
+  const _Start();
+
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+    duration: const Duration(milliseconds: 350),
+    child: AppScope.of(context).profile.termsAccepted
+        ? const HomeScreen()
+        : const WelcomeScreen(),
+  );
 }
 
 /// Small dismissible panel listing uncaught errors, if any.

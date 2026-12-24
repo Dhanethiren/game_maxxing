@@ -132,7 +132,27 @@ class L10nEs extends L10n {
   String get adChoices => 'Opciones de anuncios';
 
   @override
-  String get privacy => 'Privacidad';
+  String get welcome => '¡Te damos la bienvenida!';
+
+  @override
+  String get welcomeInfo =>
+      'Blox! es gratis gracias a los anuncios. Las estadísticas sobre cómo juegas nos ayudan a mejorarlo, nunca con tu nombre.';
+
+  @override
+  String get acceptInfo =>
+      'Al tocar el botón, aceptas nuestros términos de uso y nuestra política de privacidad.';
+
+  @override
+  String get acceptPlay => 'Aceptar y jugar';
+
+  @override
+  String get termsOfUse => 'Términos de uso';
+
+  @override
+  String get termsPrivacy => 'Términos y privacidad';
+
+  @override
+  String get gameStats => 'Estadísticas del juego';
 
   @override
   String get privacyPolicy => 'Política de privacidad';

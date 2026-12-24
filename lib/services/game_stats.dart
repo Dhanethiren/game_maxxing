@@ -99,8 +99,9 @@ class _FirebaseSink implements StatsSink {
 /// be tuned on real numbers: docs/DATA.md lists every one of them.
 ///
 /// * Nothing about who the player is, and nothing from outside the game.
-/// * Where the law wants a yes first (Europe), nothing is sent before it.
-///   Elsewhere the player can switch it off under Settings, Privacy.
+/// * Nothing is sent, or even noted, before the terms are accepted.
+/// * Where the law wants a yes of its own (Europe), nothing is sent before
+///   that. Everyone can switch it off under Settings, Terms and privacy.
 /// * A problem here must never be felt in the game: every call returns at once
 ///   and swallows its own errors.
 class GameStats {
@@ -139,9 +140,12 @@ class GameStats {
   /// Statistics are being sent.
   bool get on => _open && (_allowed ?? false);
 
-  /// The player should be asked now: the law here wants a yes first.
-  bool get shouldAsk =>
-      _open && profile.statsChoice == null && (profile.statsMustAsk ?? false);
+  /// The law here wants a yes first. Accepting the terms is not enough: a yes
+  /// to statistics must be free, so it can't be the price for playing.
+  bool get mustAsk => profile.statsMustAsk ?? false;
+
+  /// The player should be asked now.
+  bool get shouldAsk => _open && profile.statsChoice == null && mustAsk;
 
   /// Decides whether to send. [consentRegion] is Google's answer to "must
   /// this player be asked?", null if it could not say (e.g. offline).
@@ -210,6 +214,7 @@ class GameStats {
   }
 
   void _log(String name, Map<String, Object> facts) {
+    if (!profile.termsAccepted) return;
     if (on) {
       unawaited(
         _sink
@@ -553,6 +558,10 @@ class GameStats {
   }
 
   // -------------------------------------------------------------------- rest
+  void termsAccepted(Duration after) => _log('terms_accepted', {
+    'version': PlayerProfile.termsVersion,
+    'seconds': after.inSeconds,
+  });
   void dailyReward(int day) => _log('daily_reward', {'day': day});
   void spin({required bool extra}) => _log('spin', {'extra': extra ? 1 : 0});
   void themeBought(String id) =>

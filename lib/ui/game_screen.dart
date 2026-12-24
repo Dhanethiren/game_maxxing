@@ -21,6 +21,15 @@ import 'effects.dart';
 import 'game_theme.dart';
 import 'widgets.dart';
 
+/// The way into every game.
+Route<void> gameRoute(GameScreen screen) => PageRouteBuilder<void>(
+  settings: const ScreenName('game'),
+  transitionDuration: const Duration(milliseconds: 320),
+  pageBuilder: (_, _, _) => screen,
+  transitionsBuilder: (_, anim, _, child) =>
+      FadeTransition(opacity: anim, child: child),
+);
+
 class GameScreen extends StatefulWidget {
   const GameScreen({super.key, this.game, this.resume = false, this.level});
 
@@ -942,15 +951,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     if (!await _leaveGameOver()) return;
     if (!mounted) return;
     final next = LevelSpec.generate(game.level!.number + 1);
-    Navigator.of(context).pushReplacement(
-      PageRouteBuilder<void>(
-        settings: const ScreenName('game'),
-        transitionDuration: const Duration(milliseconds: 300),
-        pageBuilder: (_, _, _) => GameScreen(level: next),
-        transitionsBuilder: (_, anim, _, child) =>
-            FadeTransition(opacity: anim, child: child),
-      ),
-    );
+    Navigator.of(context).pushReplacement(gameRoute(GameScreen(level: next)));
   }
 
   Future<void> _doubleCoins() async {

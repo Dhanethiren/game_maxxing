@@ -213,6 +213,15 @@ class PlayerProfile extends ChangeNotifier {
   Future<void> setHapticsOn(bool v) => _set('hapticsOn', v);
   Future<void> setTutorialDone() => _set('tutorialDone', true);
 
+  // ------------------------------------------------------------------- terms
+  /// Raise this when TERMS.md or PRIVACY.md change in a way that matters to
+  /// players: everyone is then asked to accept again.
+  static const termsVersion = 1;
+
+  /// Without this there is no game, no ad and no statistics.
+  bool get termsAccepted => _int('terms') >= termsVersion;
+  Future<void> acceptTerms() => _set('terms', termsVersion);
+
   // -------------------------------------------------------------- statistics
   /// The player's own answer to sending game statistics; null = never gave one.
   bool? get statsChoice => _store.get('statsChoice') as bool?;

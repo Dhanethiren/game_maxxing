@@ -1,19 +1,42 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_scope.dart';
+import '../app/screen_watcher.dart';
 import '../l10n/l10n.dart';
 import 'game_theme.dart';
 import 'widgets.dart';
 
-/// The privacy policy (PRIVACY.md) inside the game, so it can be read offline.
-class PolicyScreen extends StatefulWidget {
-  const PolicyScreen({super.key});
+Future<void> showTerms(BuildContext context) =>
+    _show(context, 'terms', 'TERMS.md', context.l10n.termsOfUse);
+
+Future<void> showPolicy(BuildContext context) =>
+    _show(context, 'policy', 'PRIVACY.md', context.l10n.privacyPolicy);
+
+Future<void> _show(
+  BuildContext context,
+  String name,
+  String file,
+  String title,
+) => Navigator.of(context).push(
+  MaterialPageRoute<void>(
+    settings: ScreenName(name),
+    builder: (_) => DocumentScreen(file: file, title: title),
+  ),
+);
+
+/// The terms or the privacy policy inside the game, so that they can be read
+/// offline.
+class DocumentScreen extends StatefulWidget {
+  const DocumentScreen({super.key, required this.file, required this.title});
+
+  final String file;
+  final String title;
 
   @override
-  State<PolicyScreen> createState() => _PolicyScreenState();
+  State<DocumentScreen> createState() => _DocumentScreenState();
 }
 
-class _PolicyScreenState extends State<PolicyScreen> {
+class _DocumentScreenState extends State<DocumentScreen> {
   List<String> _blocks = const [];
 
   @override
@@ -23,9 +46,9 @@ class _PolicyScreenState extends State<PolicyScreen> {
   }
 
   Future<void> _load() async {
-    final text = await DefaultAssetBundle.of(context).loadString('PRIVACY.md');
+    final text = await DefaultAssetBundle.of(context).loadString(widget.file);
     if (!mounted) return;
-    // Just enough Markdown for this one file: headings, lists, bold, links.
+    // Just enough Markdown for these files: headings, lists, bold, links.
     setState(
       () => _blocks = text
           .replaceAll(RegExp(r'\*\*|[<>]|^_|_$', multiLine: true), '')
@@ -57,11 +80,7 @@ class _PolicyScreenState extends State<PolicyScreen> {
                           onPressed: () => Navigator.of(context).pop(),
                         ),
                         SizedBox(width: 8 * s),
-                        Expanded(
-                          child: Center(
-                            child: TitlePill(context.l10n.privacyPolicy),
-                          ),
-                        ),
+                        Expanded(child: Center(child: TitlePill(widget.title))),
                       ],
                     ),
                     SizedBox(height: 12 * s),

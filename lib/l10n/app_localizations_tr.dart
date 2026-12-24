@@ -126,7 +126,27 @@ class L10nTr extends L10n {
   String get adChoices => 'Reklam tercihleri';
 
   @override
-  String get privacy => 'Gizlilik';
+  String get welcome => 'Hoş geldin!';
+
+  @override
+  String get welcomeInfo =>
+      'Blox! reklamlar sayesinde ücretsiz. Nasıl oynadığına dair istatistikler oyunu geliştirmemize yardımcı olur, asla adınla değil.';
+
+  @override
+  String get acceptInfo =>
+      'Düğmeye dokunarak kullanım koşullarımızı ve gizlilik politikamızı kabul etmiş olursun.';
+
+  @override
+  String get acceptPlay => 'Kabul et ve oyna';
+
+  @override
+  String get termsOfUse => 'Kullanım koşulları';
+
+  @override
+  String get termsPrivacy => 'Koşullar ve gizlilik';
+
+  @override
+  String get gameStats => 'Oyun istatistikleri';
 
   @override
   String get privacyPolicy => 'Gizlilik politikası';

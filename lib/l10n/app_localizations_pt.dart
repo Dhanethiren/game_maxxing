@@ -132,7 +132,27 @@ class L10nPt extends L10n {
   String get adChoices => 'Opções de anúncios';
 
   @override
-  String get privacy => 'Privacidade';
+  String get welcome => 'Boas-vindas!';
+
+  @override
+  String get welcomeInfo =>
+      'O Blox! é grátis graças aos anúncios. Estatísticas sobre como você joga nos ajudam a melhorar, nunca com o seu nome.';
+
+  @override
+  String get acceptInfo =>
+      'Ao tocar no botão, você aceita nossos termos de uso e nossa política de privacidade.';
+
+  @override
+  String get acceptPlay => 'Aceitar e jogar';
+
+  @override
+  String get termsOfUse => 'Termos de uso';
+
+  @override
+  String get termsPrivacy => 'Termos e privacidade';
+
+  @override
+  String get gameStats => 'Estatísticas do jogo';
 
   @override
   String get privacyPolicy => 'Política de privacidade';

@@ -38,8 +38,13 @@ class _HomeScreenState extends State<HomeScreen> {
     // Subscribes to the profile, so coming back the next day (with the app
     // still in memory) offers that day's reward too.
     final app = AppScope.of(context);
-    // Mid-game: wait until the player is back on this screen.
-    if (ModalRoute.of(context)?.isCurrent == false) return;
+    // Mid-game: wait until the player is back on this screen. (New players
+    // come here only after their first game, see WelcomeScreen, and that is
+    // still their first session.)
+    if (ModalRoute.of(context)?.isCurrent == false &&
+        app.profile.gamesPlayed > 0) {
+      return;
+    }
     if (_promptedSession == app.profile.sessionStart) return _askForStats();
     _promptedSession = app.profile.sessionStart;
     if (app.profile.gamesPlayed > 0 &&
@@ -91,15 +96,7 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     }
     if (!mounted) return;
-    await Navigator.of(context).push(
-      PageRouteBuilder<void>(
-        settings: const ScreenName('game'),
-        transitionDuration: const Duration(milliseconds: 350),
-        pageBuilder: (_, _, _) => GameScreen(resume: resume),
-        transitionsBuilder: (_, anim, _, child) =>
-            FadeTransition(opacity: anim, child: child),
-      ),
-    );
+    await Navigator.of(context).push(gameRoute(GameScreen(resume: resume)));
   }
 
   void _open(String name, Widget screen) => Navigator.of(context).push(

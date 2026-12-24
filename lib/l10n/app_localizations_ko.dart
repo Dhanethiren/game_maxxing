@@ -121,7 +121,26 @@ class L10nKo extends L10n {
   String get adChoices => '광고 설정';
 
   @override
-  String get privacy => '개인정보';
+  String get welcome => '환영합니다!';
+
+  @override
+  String get welcomeInfo =>
+      'Blox!는 광고 덕분에 무료입니다. 플레이 통계는 게임을 개선하는 데 쓰이며 이름은 절대 포함되지 않습니다.';
+
+  @override
+  String get acceptInfo => '버튼을 누르면 이용약관과 개인정보처리방침에 동의하게 됩니다.';
+
+  @override
+  String get acceptPlay => '동의하고 플레이';
+
+  @override
+  String get termsOfUse => '이용약관';
+
+  @override
+  String get termsPrivacy => '약관 및 개인정보';
+
+  @override
+  String get gameStats => '게임 통계';
 
   @override
   String get privacyPolicy => '개인정보처리방침';

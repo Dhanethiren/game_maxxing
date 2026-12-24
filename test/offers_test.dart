@@ -30,7 +30,9 @@ AppServices services({
   bool earns = true,
   int seed = 1,
 }) {
-  final profile = PlayerProfile(MemoryStore({'tutorialDone': true, ...stored}));
+  final profile = PlayerProfile(
+    MemoryStore({'terms': 1, 'tutorialDone': true, ...stored}),
+  );
   return AppServices(
     profile: profile,
     offers: RewardOffers(

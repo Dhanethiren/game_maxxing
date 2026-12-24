@@ -126,7 +126,27 @@ class L10nRu extends L10n {
   String get adChoices => 'Настройки рекламы';
 
   @override
-  String get privacy => 'Конфиденциальность';
+  String get welcome => 'Добро пожаловать!';
+
+  @override
+  String get welcomeInfo =>
+      'Blox! — бесплатная игра благодаря рекламе. Статистика о том, как вы играете, помогает нам её улучшать, но без вашего имени.';
+
+  @override
+  String get acceptInfo =>
+      'Нажимая кнопку, вы принимаете наши условия использования и политику конфиденциальности.';
+
+  @override
+  String get acceptPlay => 'Принять и играть';
+
+  @override
+  String get termsOfUse => 'Условия использования';
+
+  @override
+  String get termsPrivacy => 'Условия и конфиденциальность';
+
+  @override
+  String get gameStats => 'Статистика игры';
 
   @override
   String get privacyPolicy => 'Политика конфиденциальности';

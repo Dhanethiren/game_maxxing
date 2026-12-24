@@ -1,25 +1,15 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_scope.dart';
-import '../app/screen_watcher.dart';
 import '../l10n/l10n.dart';
 import '../audio/sound_service.dart';
 import '../services/reward_offers.dart';
 import '../services/achievements.dart';
 import '../services/progression.dart';
+import 'document_screen.dart';
 import 'game_theme.dart';
-import 'policy_screen.dart';
 import 'widgets.dart';
-
-Widget _body(BuildContext context, String text) => Text(
-  text,
-  textAlign: TextAlign.center,
-  style: TextStyle(
-    fontSize: 16 * uiScale(context),
-    color: AppScope.of(context).theme.textSoft,
-    height: 1.35,
-  ),
-);
 
 // ------------------------------------------------------------------- revive
 
@@ -61,7 +51,7 @@ Future<bool> showReviveOffer(
       title: title,
       picture: GameIcon.heart,
       children: [
-        _body(context, body),
+        bodyText(context, body),
         SizedBox(height: 22 * uiScale(context)),
         SoftButton(
           label: l.watchAdContinue,
@@ -91,7 +81,7 @@ Future<bool> showFreeRevive(BuildContext context) async {
       title: l.reviveFreeTitle,
       picture: GameIcon.heart,
       children: [
-        _body(context, l.reviveFreeBody),
+        bodyText(context, l.reviveFreeBody),
         SizedBox(height: 22 * uiScale(context)),
         SoftButton(
           label: l.reviveFreeButton,
@@ -171,7 +161,7 @@ Future<bool> confirmDiscard(
     (context) => DialogFrame(
       title: title,
       children: [
-        _body(context, body),
+        bodyText(context, body),
         SizedBox(height: 20 * uiScale(context)),
         SoftButton(
           label: action,
@@ -320,7 +310,7 @@ Future<void> showSettings(BuildContext context) async {
         const _SettingsToggles(),
         SizedBox(height: 14 * s),
         QuietButton(
-          label: context.l10n.privacy,
+          label: context.l10n.termsPrivacy,
           icon: Icons.privacy_tip_outlined,
           onPressed: () => showPrivacy(context, adOptions: privacy),
         ),
@@ -343,68 +333,95 @@ Future<void> showSettings(BuildContext context) async {
   });
 }
 
-// ------------------------------------------------------------------ privacy
+// -------------------------------------------------------- terms and privacy
 
-/// What the game sends, the switch to turn it off, Google's ad choices where
-/// they apply, and the whole policy.
-Future<void> showPrivacy(BuildContext context, {required bool adOptions}) =>
-    showSoftDialog<void>(context, name: 'privacy', (context) {
-      final app = AppScope.of(context);
-      final theme = app.theme;
-      final s = uiScale(context);
-      final l = context.l10n;
-      return DialogFrame(
-        title: l.privacy,
+/// The documents, Google's ad choices where they apply, and the way to switch
+/// the statistics off.
+Future<void> showPrivacy(
+  BuildContext context, {
+  required bool adOptions,
+}) => showSoftDialog<void>(context, name: 'privacy', (context) {
+  final app = AppScope.of(context);
+  final s = uiScale(context);
+  final l = context.l10n;
+  final stats = app.stats.available;
+  // Where the player had to say yes, taking it back must be just as easy
+  // (EU law), and Apple wants it easy to find for everyone. Elsewhere it
+  // is one step further.
+  final easy = app.stats.mustAsk || defaultTargetPlatform == TargetPlatform.iOS;
+  return DialogFrame(
+    title: l.termsPrivacy,
+    children: [
+      if (stats && easy) const _StatsSwitch(),
+      QuietButton(label: l.termsOfUse, onPressed: () => showTerms(context)),
+      QuietButton(label: l.privacyPolicy, onPressed: () => showPolicy(context)),
+      if (adOptions)
+        QuietButton(
+          label: l.adChoices,
+          onPressed: app.offers.ads.showPrivacyOptions,
+        ),
+      if (stats && !easy)
+        QuietButton(
+          label: l.gameStats,
+          onPressed: () => showSoftDialog<void>(
+            context,
+            name: 'statistics',
+            (context) => DialogFrame(
+              title: l.gameStats,
+              children: [
+                bodyText(context, l.statsInfo),
+                SizedBox(height: 10 * s),
+                const _StatsSwitch(),
+                SizedBox(height: 14 * s),
+                SoftButton(
+                  label: l.done,
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ],
+            ),
+          ),
+        ),
+      SizedBox(height: 10 * s),
+      SoftButton(label: l.done, onPressed: () => Navigator.pop(context)),
+    ],
+  );
+});
+
+/// Turns the statistics off, or on again.
+class _StatsSwitch extends StatelessWidget {
+  const _StatsSwitch();
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final s = uiScale(context);
+    return MergeSemantics(
+      child: Row(
         children: [
-          if (app.stats.available) ...[
-            _body(context, l.statsInfo),
-            SizedBox(height: 14 * s),
-            MergeSemantics(
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l.statsSwitch,
-                      style: TextStyle(
-                        fontSize: 16 * s,
-                        fontWeight: FontWeight.w500,
-                        color: theme.text,
-                      ),
-                    ),
-                  ),
-                  SizedBox(width: 10 * s),
-                  Switch(
-                    value: app.stats.wanted,
-                    activeTrackColor: theme.action,
-                    onChanged: (yes) {
-                      app.tap();
-                      app.stats.choose(yes);
-                    },
-                  ),
-                ],
-              ),
-            ),
-            SizedBox(height: 6 * s),
-          ],
-          if (adOptions)
-            QuietButton(
-              label: l.adChoices,
-              onPressed: app.offers.ads.showPrivacyOptions,
-            ),
-          QuietButton(
-            label: l.privacyPolicy,
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                settings: const ScreenName('policy'),
-                builder: (_) => const PolicyScreen(),
+          Expanded(
+            child: Text(
+              context.l10n.statsSwitch,
+              style: TextStyle(
+                fontSize: 16 * s,
+                fontWeight: FontWeight.w500,
+                color: app.theme.text,
               ),
             ),
           ),
-          SizedBox(height: 10 * s),
-          SoftButton(label: l.done, onPressed: () => Navigator.pop(context)),
+          SizedBox(width: 10 * s),
+          Switch(
+            value: app.stats.wanted,
+            activeTrackColor: app.theme.action,
+            onChanged: (yes) {
+              app.tap();
+              app.stats.choose(yes);
+            },
+          ),
         ],
-      );
-    });
+      ),
+    );
+  }
+}
 
 /// "Help make Blox! better?", asked once where the law wants a yes first. Both
 /// answers are equally easy, and closing it is a no: nobody is asked twice.
@@ -418,7 +435,7 @@ Future<void> showStatsQuestion(BuildContext context) async {
     return DialogFrame(
       title: l.statsTitle,
       children: [
-        _body(context, '${l.statsInfo} ${l.statsChange}'),
+        bodyText(context, '${l.statsInfo} ${l.statsChange}'),
         SizedBox(height: 20 * s),
         SoftButton(
           label: l.statsYes,
@@ -452,7 +469,7 @@ Future<int> showDailyReward(BuildContext context) async {
         title: context.l10n.dayStreak(app.profile.dailyStreak),
         picture: GameIcon.gift,
         children: [
-          _body(
+          bodyText(
             context,
             context.l10n.rewardCollected(app.profile.dailyStreak % 7 + 1),
           ),
@@ -488,7 +505,7 @@ Future<int> showDailyReward(BuildContext context) async {
         title: l.dailyReward,
         picture: GameIcon.gift,
         children: [
-          _body(context, l.dailyRewardHint),
+          bodyText(context, l.dailyRewardHint),
           SizedBox(height: 16 * s),
           Wrap(
             alignment: WrapAlignment.center,
@@ -632,7 +649,7 @@ Future<void> showGoals(BuildContext context) {
       title: context.l10n.todaysGoals,
       picture: GameIcon.target,
       children: [
-        _body(context, context.l10n.goalsHint),
+        bodyText(context, context.l10n.goalsHint),
         SizedBox(height: 16 * s),
         for (final m in missions) _MissionRow(m),
         SizedBox(height: 8 * s),
@@ -726,7 +743,7 @@ Future<void> showAchievements(BuildContext context) {
         onPressed: () => Navigator.pop(context),
       ),
       children: [
-        _body(
+        bodyText(
           context,
           context.l10n.achievementsSummary(
             have.length,

@@ -51,6 +51,17 @@ List<BoxShadow> liftShadow(GameTheme theme, {double strength = 1}) => [
   ),
 ];
 
+/// The text of a pop-up.
+Widget bodyText(BuildContext context, String text) => Text(
+  text,
+  textAlign: TextAlign.center,
+  style: TextStyle(
+    fontSize: 16 * uiScale(context),
+    color: AppScope.of(context).theme.textSoft,
+    height: 1.35,
+  ),
+);
+
 /// The world of the current theme behind the menus. [quiet] leaves only its
 /// colours, so nothing behind the board asks for attention.
 class ThemedBackground extends StatelessWidget {

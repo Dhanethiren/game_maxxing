@@ -126,7 +126,27 @@ class L10nId extends L10n {
   String get adChoices => 'Pilihan iklan';
 
   @override
-  String get privacy => 'Privasi';
+  String get welcome => 'Selamat datang!';
+
+  @override
+  String get welcomeInfo =>
+      'Blox! gratis berkat iklan. Statistik tentang cara kamu bermain membantu kami memperbaikinya, tanpa namamu.';
+
+  @override
+  String get acceptInfo =>
+      'Dengan mengetuk tombol ini, kamu menyetujui ketentuan penggunaan dan kebijakan privasi kami.';
+
+  @override
+  String get acceptPlay => 'Setuju dan main';
+
+  @override
+  String get termsOfUse => 'Ketentuan penggunaan';
+
+  @override
+  String get termsPrivacy => 'Ketentuan dan privasi';
+
+  @override
+  String get gameStats => 'Statistik game';
 
   @override
   String get privacyPolicy => 'Kebijakan privasi';

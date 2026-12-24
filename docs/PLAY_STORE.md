@@ -45,7 +45,7 @@ blocking items automatically.
 |---|---|---|
 | 1 | **Create an upload key** and `android/key.properties` (README step 3). | Play rejects bundles signed with the debug key. If you lose this key, you can never update the app. Back it up. |
 | 2 | **AdMob**: create the app plus a *Rewarded* and an *Interstitial* ad unit. Put the IDs in `AndroidManifest.xml` and `lib/ads/ad_service.dart`. | The app ships with Google's **test** IDs, which earn nothing. |
-| 3 | **Privacy policy**: fill in `PRIVACY.md` (name, email, date) and host it at a public URL. | Play requires a privacy policy for any app with ads or that uses the advertising ID. |
+| 3 | **Privacy policy and terms**: fill in `PRIVACY.md` and `TERMS.md` (name, email, country, date) and host both pages from `site/`. | Play requires a privacy policy for any app with ads or that uses the advertising ID. |
 | 4 | **Developer website with `app-ads.txt`** at the domain root. | AdMob is making app-ads.txt verification mandatory. Unverified apps can get limited ad serving. A GitHub *user* site (`yourname.github.io`) works; a project page does not, because it isn't at the domain root. |
 | 5 | **Closed test: 12 testers for 14 days in a row.** | Required for personal developer accounts created after 13 Nov 2023 before you can apply for production. |
 
@@ -58,6 +58,8 @@ blocking items automatically.
 | App signing | ❌ you | Needs your upload key (blocking #1). Enrol in Play App Signing when you create the app. |
 | Developer identity verification | ✅/you | Play Console verifies your identity at account setup. Android-wide verification starts 30 Sep 2026 in 4 countries and expands in 2027. Play apps are registered automatically. |
 | User Data policy / privacy policy | ❌ you | `PRIVACY.md` is drafted; fill it in and host it (blocking #3). It must be linked in Play Console. |
+| Consent before collecting data | ✅ | The start screen says in plain words that there are ads and statistics, and needs a tap on "Accept and play". Nothing is sent before it. Google's [User Data policy](https://support.google.com/googleplay/android-developer/answer/10144311) wants the notice in the app itself, not only in the documents, and never counts leaving the screen as a yes. |
+| Terms of use | ❌ you | `TERMS.md` is drafted; fill it in together with the privacy policy. Play doesn't ask for terms, the game does. |
 | Data safety form | Form to fill | Suggested answers in section 4. |
 | Advertising ID declaration | Form to fill | Answer **Yes**, for **Advertising or marketing**, **Analytics** and **Fraud prevention, security and compliance**. |
 | Ads policy: disruptive ads | ✅ | Interstitials are capped (first 3 games ad-free, 1 every 3 games, 3 minutes apart, 4 in the first half hour, then at most one more per 10 minutes) and only shown after the score screen, the placement Google's own [Better Ads Experiences page](https://support.google.com/googleplay/android-developer/answer/12271244) gives as an example of a natural break. |
@@ -132,7 +134,7 @@ blocking items automatically.
   - *Encrypted in transit?* **Yes**.
   - *Way to request deletion?* No user accounts. Ad data is controlled by the
     user's device ad settings; statistics can be switched off in the game under
-    Settings, Privacy.
+    Settings, Terms and privacy.
   - Data types, for the Ads SDK and Firebase together:
 
     | Category | Data type |

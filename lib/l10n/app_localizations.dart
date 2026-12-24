@@ -322,11 +322,47 @@ abstract class L10n {
   /// **'Ad choices'**
   String get adChoices;
 
-  /// No description provided for @privacy.
+  /// No description provided for @welcome.
   ///
   /// In en, this message translates to:
-  /// **'Privacy'**
-  String get privacy;
+  /// **'Welcome!'**
+  String get welcome;
+
+  /// No description provided for @welcomeInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Blox! is free thanks to ads. Statistics about how you play help us improve it, never with your name.'**
+  String get welcomeInfo;
+
+  /// No description provided for @acceptInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'By tapping the button, you accept our terms of use and privacy policy.'**
+  String get acceptInfo;
+
+  /// No description provided for @acceptPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept and play'**
+  String get acceptPlay;
+
+  /// No description provided for @termsOfUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of use'**
+  String get termsOfUse;
+
+  /// No description provided for @termsPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms and privacy'**
+  String get termsPrivacy;
+
+  /// No description provided for @gameStats.
+  ///
+  /// In en, this message translates to:
+  /// **'Game statistics'**
+  String get gameStats;
 
   /// No description provided for @privacyPolicy.
   ///

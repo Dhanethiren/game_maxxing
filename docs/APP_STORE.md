@@ -88,6 +88,13 @@ Apple's own developer pages:
    on iPhone, add an iOS app in the Firebase console and put its
    `GoogleService-Info.plist` into `ios/Runner/` with Xcode. Without it the
    game runs normally and sends nothing.
+   Apple wants a yes before usage data is collected and an easy way to take it
+   back ([guideline 5.1.1](https://developer.apple.com/app-store/review/guidelines/#5.1.1)):
+   the start screen and the switch right in *Settings, Terms and privacy* do
+   that. Keep that switch easy to find on iPhone.
+   **License agreement** (App Information): paste `TERMS.md` there as your own
+   agreement. It has the points Apple asks for. Apple also wants your address
+   and phone number in it, so add them under *Contact* before you do.
 4. **Age rating**: answer the questionnaire honestly. Declare advertising.
    Set AdMob's maximum ad content rating to match the rating you get.
 5. **Listings**: for each language in `store/listings/`, paste the name,

@@ -17,6 +17,7 @@ import 'package:blox/services/review_prompter.dart';
 import 'package:blox/services/reward_offers.dart';
 import 'package:blox/ui/dialogs.dart';
 import 'package:blox/ui/home_screen.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -87,7 +88,8 @@ class FakeSink implements StatsSink {
   Connection? connection,
   DateTime Function()? now,
 }) {
-  final p = PlayerProfile(MemoryStore(stored)), s = sink ?? FakeSink();
+  final p = PlayerProfile(MemoryStore({'terms': 1, ...?stored}));
+  final s = sink ?? FakeSink();
   return (GameStats(p, sink: s, connection: connection, now: now), s, p);
 }
 
@@ -332,9 +334,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('the switch in Settings, Privacy, and the policy to read', (
-    tester,
-  ) async {
+  testWidgets('the switch, one step behind the documents', (tester) async {
     setScreen(tester, const Size(390, 844));
     final (app, sink) = services(stored: {'tutorialDone': true});
     await app.stats.start(Future.value(false));
@@ -342,13 +342,18 @@ void main() {
     await settle(tester);
     showSettings(tester.element(find.byType(HomeScreen)));
     await settle(tester);
-    await tester.tap(find.text('Privacy'));
+    await tester.tap(find.text('Terms and privacy'));
+    await settle(tester);
+    expect(find.byType(Switch), findsNothing);
+    await tester.tap(find.text('Game statistics'));
     await settle(tester);
     expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
     await tester.tap(find.byType(Switch));
     await settle(tester);
     expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
     expect(sink.allowed, [true, false]);
+    await tester.tap(find.text('Done').last);
+    await settle(tester);
     await tester.runAsync(() async {
       await tester.tap(find.text('Privacy policy'));
       await Future<void>.delayed(const Duration(milliseconds: 200));
@@ -360,6 +365,32 @@ void main() {
     expect(find.textContaining('**'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
+
+  // Taking a yes back must be as easy as giving it.
+  for (final (where, europe, platform) in [
+    ('Europe', true, TargetPlatform.android),
+    ('iPhone', false, TargetPlatform.iOS),
+  ]) {
+    testWidgets('$where: the switch is right on the page', (tester) async {
+      debugDefaultTargetPlatformOverride = platform;
+      setScreen(tester, const Size(390, 844));
+      final (app, sink) = services(
+        stored: {'tutorialDone': true, 'statsChoice': true},
+      );
+      await app.stats.start(Future.value(europe));
+      await tester.pumpWidget(BloxApp(services: app));
+      await settle(tester);
+      showPrivacy(tester.element(find.byType(HomeScreen)), adOptions: true);
+      await settle(tester);
+      expect(find.text('Game statistics'), findsNothing);
+      await tester.tap(find.byType(Switch));
+      await settle(tester);
+      expect(sink.allowed.last, isFalse);
+      expect(app.stats.on, isFalse);
+      await tester.pumpWidget(const SizedBox());
+      debugDefaultTargetPlatformOverride = null;
+    });
+  }
 
   for (final MapEntry(key: lang) in {
     for (final l in L10n.supportedLocales) l.languageCode: l,
@@ -381,9 +412,15 @@ void main() {
             ),
           ),
           ('privacy', (BuildContext c) => showPrivacy(c, adOptions: true)),
+          (
+            'privacy in Europe',
+            (BuildContext c) => showPrivacy(c, adOptions: true),
+          ),
         ]) {
-          final (app, _) = services(stored: {'tutorialDone': true});
-          await app.stats.start(Future.value(false));
+          final (app, _) = services(
+            stored: {'tutorialDone': true, 'statsChoice': true},
+          );
+          await app.stats.start(Future.value(name.endsWith('Europe')));
           await tester.pumpWidget(BloxApp(key: UniqueKey(), services: app));
           await settle(tester);
           open(tester.element(find.byType(HomeScreen)));
@@ -423,17 +460,21 @@ void main() {
       );
     }
     // The website says what the app says.
-    String words(String s) => s
-        .replaceAll(RegExp(r'^[\s\S]*<body>'), '')
-        .replaceAll(RegExp(r'https://'), '')
-        .replaceAll(RegExp(r'[#*_<>\s]+'), '');
-    expect(
-      words(
-        File('site/privacy.html')
-            .readAsStringSync()
-            .replaceAll(RegExp(r'^[\s\S]*<body>|</?[a-z][^>]*>'), ''),
-      ),
-      words(File('PRIVACY.md').readAsStringSync()),
-    );
+    String words(String s) =>
+        s.replaceAll('https://', '').replaceAll(RegExp(r'[#*_<>\s]+'), '');
+    for (final (page, file) in [
+      ('site/privacy.html', 'PRIVACY.md'),
+      ('site/terms.html', 'TERMS.md'),
+    ]) {
+      expect(
+        words(
+          File(page)
+              .readAsStringSync()
+              .replaceAll(RegExp(r'^[\s\S]*<body>|</?[a-z][^>]*>'), ''),
+        ),
+        words(File(file).readAsStringSync()),
+        reason: page,
+      );
+    }
   });
 }

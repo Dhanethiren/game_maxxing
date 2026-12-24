@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -26,6 +28,31 @@ class AppServices {
   final SoundService sound;
   GameStats get stats => offers.stats;
   final ReviewService review;
+
+  bool _online = false;
+
+  /// Starts the ads (with Google's consent form where it applies) and the
+  /// statistics. Does nothing until the terms are accepted: before that,
+  /// nothing leaves the phone.
+  Future<void> goOnline() async {
+    if (_online || !profile.termsAccepted) return;
+    _online = true;
+    unawaited(
+      offers.ads
+          .init()
+          .timeout(const Duration(seconds: 20))
+          .catchError((Object e) => debugPrint('Ads unavailable: $e')),
+    );
+    // Statistics follow Google's answer on where consent is needed.
+    await stats.start(offers.ads.consentRegion());
+  }
+
+  /// "Accept and play" was tapped, [after] the screen was shown.
+  Future<void> acceptTerms({required Duration after}) async {
+    await profile.acceptTerms();
+    stats.termsAccepted(after);
+    await goOnline();
+  }
 
   /// Checks lifetime-stat achievements (Journey, gems, streak...) and pays
   /// any new ones. Returns those unlocked now.

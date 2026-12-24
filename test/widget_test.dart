@@ -19,7 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 AppServices makeServices({Map<String, Object>? stored}) {
-  final profile = PlayerProfile(MemoryStore(stored));
+  final profile = PlayerProfile(MemoryStore({'terms': 1, ...?stored}));
   return AppServices(
     profile: profile,
     offers: RewardOffers(

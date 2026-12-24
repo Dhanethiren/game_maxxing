@@ -27,16 +27,18 @@ tell Claude "build the release" (or follow step 8 yourself).
 6. **Never tap your own real ads.** Add your phone as a test device: AdMob →
    Settings → Test devices.
 
-## B. Website (privacy policy + app-ads.txt), free
+## B. Website (privacy policy, terms, app-ads.txt), free
 
-7. Host the 3 files in `site/` on a free GitHub Pages site:
+7. Host the 4 files in `site/` on a free GitHub Pages site:
    1. On GitHub, create a new **public** repository named exactly
       `Dhanethiren.github.io` (your user name + `.github.io`).
-   2. Upload `site/index.html`, `site/privacy.html` and `site/app-ads.txt`
-      to it.
+   2. Upload `site/index.html`, `site/privacy.html`, `site/terms.html` and
+      `site/app-ads.txt` to it.
    3. Before uploading, fill in `[YOUR NAME OR STUDIO]`, `[YOUR CONTACT
-      EMAIL]` and `[DATE]` in `privacy.html` and `index.html`. Do the same
-      in `PRIVACY.md`.
+      EMAIL]`, `[YOUR COUNTRY]` and `[DATE]` in the three pages, and the same
+      in `PRIVACY.md` and `TERMS.md` (or send them to Claude and say "fill in
+      my name"). Players see these texts inside the game. If you can, let a
+      lawyer read the terms once: they were written with care, but not by one.
    4. In `app-ads.txt`, replace the comment lines with the one line AdMob
       gives you (AdMob → Apps → app-ads.txt).
    5. In the repository: Settings → Pages → Deploy from branch → `main`.

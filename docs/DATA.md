@@ -10,13 +10,43 @@ in `lib/services/game_stats.dart`.
   or anything from other apps.
 * **Not for ads.** The advertising ID and ad personalisation are switched off
   for the statistics (AdMob handles its own data and its own consent).
-* **Europe is asked first** (EEA, UK, Switzerland): one friendly question after
-  the first game, with an equal Yes and No. Nothing is sent before a yes, and
-  closing the question is a no. Google's consent system says who must be asked;
-  if it can't, the phone's country and clock decide, on the careful side.
-* **Everyone can switch it off**: Settings → Privacy. That also resets the
-  random number of the installation.
+* **First the terms.** A new player sees one screen before anything else: the
+  game is free thanks to ads, statistics help improve it, links to the terms and
+  the privacy policy, and *Accept and play*. Without accepting there is no game,
+  and nothing is sent. Players of older versions see it once after the update.
+  When the terms change, raise `PlayerProfile.termsVersion` and everybody is
+  asked again.
+* **Europe is asked separately** (EEA, UK, Switzerland): one friendly question
+  after the first game, with an equal Yes and No. Nothing is sent before a yes,
+  and closing the question is a no. Google's consent system says who must be
+  asked; if it can't, the phone's country and clock decide, on the careful side.
+* **Everyone can switch it off**: Settings → Terms and privacy → Game
+  statistics. In Europe and on iPhone the switch is already on the page before.
+  Switching off also resets the random number of the installation.
 * **It can't hurt the game**: offline or broken, the game doesn't notice.
+
+### Why statistics aren't a condition for playing
+
+Accepting the terms can be the price for playing. Saying yes to statistics can't:
+
+* **Google Analytics** wants every app to tell its users how to opt out
+  ([use policy](https://firebase.google.com/policies/analytics)). So there must
+  be a way out.
+* **Europe**: a yes that people need to give to use an app doesn't count, because
+  it isn't free ([guidelines 05/2020](https://www.edpb.europa.eu/system/files/documents/files/file1/edpb_guidelines_202005_consent_en.pdf),
+  example 1, a photo app).
+* **Apple** wants a yes before usage data is collected, and an easy way to take it
+  back ([guideline 5.1.1](https://developer.apple.com/app-store/review/guidelines/#5.1.1)).
+
+Famous games do the same. Block Blast and Homescapes open with a pop-up to accept
+([TermsFeed](https://www.termsfeed.com/blog/mobile-game-consent-requirements/)).
+Royal Match keeps the ways out under *Settings > Terms & Privacy*
+([privacy policy](https://www.dreamgames.com/en/privacy)), Subway Surfers in its
+settings too ([TermsFeed](https://www.termsfeed.com/blog/terms-conditions-games/)).
+
+Outside Europe there is no question of its own: the start screen says that there
+are statistics, they are on once the terms are accepted, and the switch is in
+Settings for those who want it.
 
 India's new data protection law will also want consent from **May 2027**, and
 treats everyone under 18 as a child. Before then, have the question shown there
@@ -40,6 +70,7 @@ too (`GameStats.start`) and get advice about players under 18.
 | `app_left` | the player leaves the app | `where` (home, game, result, name of a pop-up), `visit_s`, `visit_games`, `net`, `last_ad`, `ad_ago_s` |
 | `app_back` | the player comes back | `where`, `away_s`, `net` |
 | `screen` | a page or pop-up opens | `name` |
+| `terms_accepted` | "Accept and play" was tapped | `version` (of the terms), `seconds` (how long the screen was open) |
 | `first_move` | the first block ever placed | `seconds` |
 | `daily_reward` | claimed | `day` (1 to 7) |
 | `spin` | wheel used | `extra` (1 = by ad) |
@@ -73,6 +104,8 @@ What the numbers can and can't say:
 - **Blocked ads:** `ad_load` with `result` = network while `net` is wifi or
   mobile. It can also be a very poor connection.
 - **Never online again:** can't be seen by anyone.
+- **Left at the terms:** not in the statistics, because nothing is sent before a
+  yes. Compare the installs in Play Console with `terms_accepted`.
 - **People who said no** are not counted, so shares are among those who share.
 
 Don't punish offline players (no locked modes, no nagging): they still rate the
@@ -90,10 +123,11 @@ recordings, every single move, and anything from people who said no.
 1. Numbers in reports: Analytics → Admin → **Custom definitions** → Create
    custom dimension (scope: Event) for `mode`, `how`, `place`, `style`, `why`,
    `ad_before`, `yes`, `finished`, `level`, `group`, `net`, `online`, `where`,
-   `last_ad`, `result`, `kind`, `name`. The groups above: as **user** scope. As custom **metrics**: `score`,
-   `seconds`, `pct_of_best`, `pct`, `skill`, `challenge`, `value`, `games_online`, `games_offline`,
-   `ad_ago_s`, `slow_pct`. The free limits are 50 dimensions, 50 metrics and 25
-   groups. They count only from the day you add them.
+   `last_ad`, `result`, `kind`, `name`. The groups above: as **user** scope. As
+   custom **metrics**: `score`, `seconds`, `pct_of_best`, `pct`, `skill`,
+   `challenge`, `value`, `games_online`, `games_offline`, `ad_ago_s`,
+   `slow_pct`. The free limits are 50 dimensions, 50 metrics and 25 groups. They
+   count only from the day you add them.
 2. Analytics → Admin → **Data retention** → 14 months. The privacy policy
    promises no more than that.
 3. Don't switch on **Google signals** or link Google Ads audiences: the privacy
@@ -101,9 +135,10 @@ recordings, every single move, and anything from people who said no.
 
 ## Seeing it work
 
-Play a game with the new version; events appear in *Analytics → Realtime* within
-minutes and in the normal reports after about a day. To watch one phone live in
-*DebugView*:
+Play a game with the new version while online. Events appear in *Analytics →
+Realtime*, usually within minutes, the very first time after up to an hour or so.
+Realtime shows only the last 30 minutes; the normal reports follow after about a
+day. To watch one phone live in *DebugView*:
 
 ```bash
 adb shell setprop debug.firebase.analytics.app com.gamemaxxing.blocks

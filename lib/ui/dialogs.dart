@@ -7,6 +7,7 @@ import '../services/reward_offers.dart';
 import '../services/achievements.dart';
 import '../services/progression.dart';
 import 'game_theme.dart';
+import 'policy_screen.dart';
 import 'widgets.dart';
 
 Widget _body(BuildContext context, String text) => Text(
@@ -278,12 +279,11 @@ Future<void> showSettings(BuildContext context) async {
       children: [
         const _SettingsToggles(),
         SizedBox(height: 14 * s),
-        if (privacy)
-          QuietButton(
-            label: context.l10n.privacyOptions,
-            icon: Icons.privacy_tip_outlined,
-            onPressed: app.offers.ads.showPrivacyOptions,
-          ),
+        QuietButton(
+          label: context.l10n.privacy,
+          icon: Icons.privacy_tip_outlined,
+          onPressed: () => showPrivacy(context, adOptions: privacy),
+        ),
         if (app.review.canOpenStore)
           QuietButton(
             label: context.l10n.rateGame,
@@ -298,6 +298,94 @@ Future<void> showSettings(BuildContext context) async {
       ],
     );
   });
+}
+
+// ------------------------------------------------------------------ privacy
+
+/// What the game sends, the switch to turn it off, Google's ad choices where
+/// they apply, and the whole policy.
+Future<void> showPrivacy(BuildContext context, {required bool adOptions}) =>
+    showSoftDialog<void>(context, (context) {
+      final app = AppScope.of(context);
+      final theme = app.theme;
+      final s = uiScale(context);
+      final l = context.l10n;
+      return DialogFrame(
+        title: l.privacy,
+        children: [
+          if (app.stats.available) ...[
+            _body(context, l.statsInfo),
+            SizedBox(height: 14 * s),
+            MergeSemantics(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l.statsSwitch,
+                      style: TextStyle(
+                        fontSize: 16 * s,
+                        fontWeight: FontWeight.w500,
+                        color: theme.text,
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: 10 * s),
+                  Switch(
+                    value: app.stats.wanted,
+                    activeTrackColor: theme.action,
+                    onChanged: (yes) {
+                      app.tap();
+                      app.stats.choose(yes);
+                    },
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(height: 6 * s),
+          ],
+          if (adOptions)
+            QuietButton(
+              label: l.adChoices,
+              onPressed: app.offers.ads.showPrivacyOptions,
+            ),
+          QuietButton(
+            label: l.privacyPolicy,
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const PolicyScreen()),
+            ),
+          ),
+          SizedBox(height: 10 * s),
+          SoftButton(label: l.done, onPressed: () => Navigator.pop(context)),
+        ],
+      );
+    });
+
+/// "Help make Blox! better?", asked once where the law wants a yes first. Both
+/// answers are equally easy, and closing it is a no: nobody is asked twice.
+Future<void> showStatsQuestion(BuildContext context) async {
+  final app = AppScope.read(context);
+  final yes = await showSoftDialog<bool>(context, (context) {
+    final l = context.l10n;
+    final s = uiScale(context);
+    return DialogFrame(
+      title: l.statsTitle,
+      children: [
+        _body(context, '${l.statsInfo} ${l.statsChange}'),
+        SizedBox(height: 20 * s),
+        SoftButton(
+          label: l.statsYes,
+          onPressed: () => Navigator.pop(context, true),
+        ),
+        SizedBox(height: 10 * s),
+        SoftButton(
+          label: l.noThanks,
+          kind: ButtonKind.secondary,
+          onPressed: () => Navigator.pop(context, false),
+        ),
+      ],
+    );
+  });
+  await app.stats.choose(yes ?? false);
 }
 
 // ------------------------------------------------------------- daily reward
@@ -380,7 +468,9 @@ Future<int> showDailyReward(BuildContext context) async {
                         busy = true;
                         answered = true;
                         await app.offers.recordAnswer(decision, accepted: true);
-                        final earned = await app.offers.watchAd();
+                        final earned = await app.offers.watchAd(
+                          decision.placement.name,
+                        );
                         final coins = await app.profile.claimDaily(
                           multiplier: earned ? 2 : 1,
                         );
@@ -409,6 +499,7 @@ Future<int> showDailyReward(BuildContext context) async {
     await app.offers.recordAnswer(decision, accepted: false);
   }
   if ((claimed ?? 0) > 0) {
+    app.stats.dailyReward(day);
     app.sound.play(Sfx.levelup);
     await app.checkStatAchievements(); // 7-day streak
   }

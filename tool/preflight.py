@@ -59,6 +59,10 @@ check('Privacy policy has no placeholders (PRIVACY.md)',
       '[YOUR' not in privacy and '[DATE]' not in privacy,
       'Fill in your name, contact email and date, then host it at a public URL.')
 
+check('Firebase settings in place (android/app/google-services.json)',
+      os.path.exists(os.path.join(ROOT, 'android/app/google-services.json')),
+      'Download it from the Firebase console (docs/DATA.md). Without it no statistics are sent.')
+
 # 4. Real app icon.
 icon = os.path.join(ROOT, 'android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png')
 with open(icon, 'rb') as f:

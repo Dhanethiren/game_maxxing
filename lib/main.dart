@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'ads/ad_service.dart';
 import 'app/app_scope.dart';
 import 'audio/sound_service.dart';
+import 'services/game_stats.dart';
 import 'services/player_profile.dart';
 import 'l10n/l10n.dart';
 import 'services/reward_offers.dart';
@@ -25,7 +26,11 @@ void _report(Object error, StackTrace? stack) {
     uncaughtErrors.value = [...uncaughtErrors.value, '$error\n$lines'];
   }
   debugPrint('Uncaught: $error\n$stack');
+  _stats?.crash(error, stack);
 }
+
+/// Set once the game has started, for crash reports.
+GameStats? _stats;
 
 void main() {
   runZonedGuarded(() {
@@ -100,9 +105,14 @@ class _BloxAppState extends State<BloxApp> {
 
     try {
       final sound = SoundService.create();
+      final stats = _stats = GameStats(profile, sink: StatsSink.create());
       final services = AppServices(
         profile: profile,
-        offers: RewardOffers(ads: AdService.create(), profile: profile),
+        offers: RewardOffers(
+          ads: AdService.create(),
+          profile: profile,
+          stats: stats,
+        ),
         sound: sound,
       );
       if (mounted) setState(() => _services = services);
@@ -125,6 +135,8 @@ class _BloxAppState extends State<BloxApp> {
             .init()
             .timeout(const Duration(seconds: 20))
             .catchError((Object e) => debugPrint('Ads unavailable: $e'));
+        // Statistics follow Google's answer on where consent is needed.
+        stats.start(services.offers.ads.consentRegion());
       });
     } catch (e, s) {
       _report(e, s);

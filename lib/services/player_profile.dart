@@ -208,6 +208,15 @@ class PlayerProfile extends ChangeNotifier {
   Future<void> setHapticsOn(bool v) => _set('hapticsOn', v);
   Future<void> setTutorialDone() => _set('tutorialDone', true);
 
+  // -------------------------------------------------------------- statistics
+  /// The player's own answer to sending game statistics; null = never gave one.
+  bool? get statsChoice => _store.get('statsChoice') as bool?;
+  Future<void> setStatsChoice(bool v) => _set('statsChoice', v);
+
+  /// Whether this player must be asked first; null = not known yet.
+  bool? get statsMustAsk => _store.get('statsMustAsk') as bool?;
+  Future<void> setStatsMustAsk(bool v) => _store.set('statsMustAsk', v);
+
   // ------------------------------------------------------------------ themes
   String get selectedTheme => _str('theme') ?? 'dawn';
 

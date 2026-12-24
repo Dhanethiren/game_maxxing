@@ -149,6 +149,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     _lastEventId = game.lastEvent?.id ?? 0;
     game.addListener(_onGameChanged);
     app.profile.onGameStarted();
+    app.stats.gameStart(game, saved: game.movesMade > 0);
     WidgetsBinding.instance.addPostFrameCallback((_) => _prewarm());
     if (game.levelComplete) {
       WidgetsBinding.instance.addPostFrameCallback(
@@ -744,6 +745,9 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
   /// Offers one more chance for an ad. True if the game goes on.
   Future<bool> _offerRevive() async {
+    if (game.canRevive && !app.offers.ads.isReady) {
+      app.stats.offerMissed(OfferPlacement.revive.name, 'no_ad');
+    }
     if (game.canRevive &&
         app.offers.ads.isReady &&
         app.offers.shouldOfferRevive(game)) {
@@ -762,7 +766,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       );
       await app.offers.recordAnswer(decision, accepted: accepted);
       if (accepted) {
-        final earned = await app.offers.watchAd();
+        final earned = await app.offers.watchAd(decision.placement.name);
         if (!mounted) return false;
         if (earned) {
           _revive();
@@ -799,6 +803,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
   Future<void> _finishGame() async {
     final p = app.profile;
+    app.stats.gameEnd(game, 'lost');
     if (_journey) {
       await p.failLevel(game.level!.number);
       await p.clearSavedLevel(game.level!.number);
@@ -868,6 +873,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       }
     }
     _stars = level.starsFor(game.movesMade);
+    app.stats.gameEnd(game, 'won', stars: _stars);
     _coinsEarned = await app.profile.completeLevel(level.number, _stars);
     await app.profile.clearSavedLevel(game.level!.number);
     _announceAchievements(await app.checkStatAchievements());
@@ -922,7 +928,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     _watchingAd = true; // "Try again" must wait for the ad
     var earned = false;
     try {
-      earned = await app.offers.watchAd();
+      earned = await app.offers.watchAd(decision.placement.name);
     } finally {
       _watchingAd = false;
     }
@@ -979,6 +985,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     if (!_journey) game.assist = app.profile.assistLevel;
     game.newGame();
     if (!_journey) game.bestBefore = app.profile.bestScore;
+    app.stats.gameStart(game, saved: false);
   }
 
   Future<void> _goHome() async {
@@ -1004,6 +1011,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
           );
           if (!yes || !mounted) return;
         }
+        if (game.movesMade > 0) app.stats.gameEnd(game, 'given_up');
         if (_journey) {
           await app.profile.clearSavedLevel(game.level!.number);
         } else {

@@ -165,8 +165,8 @@ python3 tool/preflight.py
    * *Ads:* yes, contains ads.
    * *Target audience:* 13+, not designed for children.
    * *Data safety:* AdMob collects the device advertising ID and approximate
-     location for ads. The game's own data (progress, settings, offer
-     preferences) never leaves the device.
+     location for ads; Firebase collects game statistics and crash reports
+     (`docs/DATA.md`). Exact answers: `docs/PLAY_STORE.md`, section 4.
    * *Privacy policy:* host `PRIVACY.md` somewhere public, such as GitHub Pages,
      and paste the link.
 7. **Store listing:** you can say "relaxing" or "calming", but avoid medical

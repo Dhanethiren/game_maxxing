@@ -109,7 +109,29 @@ class L10nKo extends L10n {
   String get vibrate => '진동';
 
   @override
-  String get privacyOptions => '개인정보 옵션';
+  String get adChoices => '광고 설정';
+
+  @override
+  String get privacy => '개인정보';
+
+  @override
+  String get privacyPolicy => '개인정보처리방침';
+
+  @override
+  String get statsTitle => 'Blox! 개선을 도와주시겠어요?';
+
+  @override
+  String get statsInfo =>
+      '플레이 횟수, 점수, 시청한 광고, 오류 정보는 게임을 개선하는 데 쓰입니다. 무작위 번호, 휴대폰 모델, 국가와 함께 Google Firebase로 전송되며 이름은 절대 전송되지 않습니다.';
+
+  @override
+  String get statsChange => '설정에서 언제든지 바꿀 수 있어요.';
+
+  @override
+  String get statsYes => '네, 도울게요';
+
+  @override
+  String get statsSwitch => '게임 통계 공유';
 
   @override
   String get rateGame => 'Blox! 평가하기';

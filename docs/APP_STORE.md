@@ -82,7 +82,12 @@ Apple's own developer pages:
 3. **App Privacy** (App Store Connect): declare the data the Google Mobile
    Ads SDK collects (device ID, product interaction, advertising data,
    coarse location, diagnostics), following Google's App Store data
-   disclosure guide. The game itself sends nothing anywhere.
+   disclosure guide. Add what the game sends through Firebase
+   ([DATA.md](DATA.md)): *Product Interaction* and *Crash Data*, purposes
+   *Analytics* and *App Functionality*, not used for tracking. For this to work
+   on iPhone, add an iOS app in the Firebase console and put its
+   `GoogleService-Info.plist` into `ios/Runner/` with Xcode. Without it the
+   game runs normally and sends nothing.
 4. **Age rating**: answer the questionnaire honestly. Declare advertising.
    Set AdMob's maximum ad content rating to match the rating you get.
 5. **Listings**: for each language in `store/listings/`, paste the name,

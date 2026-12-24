@@ -22,7 +22,7 @@ class ThemesScreen extends StatelessWidget {
     _freeAdPlaying = true;
     final bool earned;
     try {
-      earned = await app.offers.watchAd();
+      earned = await app.offers.watchAd('freeCoins');
     } finally {
       _freeAdPlaying = false;
     }
@@ -214,6 +214,7 @@ class _ThemeCard extends StatelessWidget {
                               onPressed: affordable
                                   ? () async {
                                       if (await p.buyTheme(t.id, t.price)) {
+                                        app.stats.themeBought(t.id);
                                         app.sound.play(Sfx.levelup);
                                         await p.selectTheme(t.id);
                                       }

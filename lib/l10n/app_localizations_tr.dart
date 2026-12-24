@@ -113,7 +113,30 @@ class L10nTr extends L10n {
   String get vibrate => 'Titreşim';
 
   @override
-  String get privacyOptions => 'Gizlilik seçenekleri';
+  String get adChoices => 'Reklam tercihleri';
+
+  @override
+  String get privacy => 'Gizlilik';
+
+  @override
+  String get privacyPolicy => 'Gizlilik politikası';
+
+  @override
+  String get statsTitle => 'Blox!\'u geliştirmeye yardım eder misin?';
+
+  @override
+  String get statsInfo =>
+      'Oynanan oyunlar, puanlar, izlenen reklamlar ve çökmeler neyi geliştireceğimizi gösterir. Rastgele bir numara, telefon modelin ve ülkenle Google Firebase\'e gönderilir, asla adınla değil.';
+
+  @override
+  String get statsChange =>
+      'Bunu istediğin zaman ayarlardan değiştirebilirsin.';
+
+  @override
+  String get statsYes => 'Evet, yardım ederim';
+
+  @override
+  String get statsSwitch => 'Oyun istatistiklerini paylaş';
 
   @override
   String get rateGame => 'Blox!\'u değerlendir';

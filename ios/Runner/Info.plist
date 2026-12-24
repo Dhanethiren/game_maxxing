@@ -84,6 +84,16 @@
 	<string>This lets us show you ads that are more relevant to you. The game works the same whichever you choose.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<!-- Statistics and crash reports stay off until the game turns them on
+	     (lib/services/game_stats.dart). Never used for ads. -->
+	<key>FirebaseDataCollectionDefaultEnabled</key>
+	<false/>
+	<key>FIREBASE_ANALYTICS_COLLECTION_ENABLED</key>
+	<false/>
+	<key>FirebaseCrashlyticsCollectionEnabled</key>
+	<false/>
+	<key>GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS</key>
+	<false/>
 	<key>GADApplicationIdentifier</key>
 	<!-- Google's TEST app ID. TODO(release): replace with your own. -->
 	<string>ca-app-pub-3940256099942544~1458002511</string>

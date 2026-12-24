@@ -61,6 +61,10 @@ abstract class AdService {
 
   Future<void> showPrivacyOptions();
 
+  /// Whether the player is somewhere that wants consent first (Europe).
+  /// Null if Google could not say. Answers once [init] is through.
+  Future<bool?> consentRegion();
+
   static AdService create() {
     final mobile =
         !kIsWeb &&
@@ -173,9 +177,27 @@ class AdMobService implements AdService {
         if (!done.isCompleted) done.complete();
       },
     );
-    await done.future;
+    try {
+      await done.future;
+      _region.complete(switch (await ConsentInformation.instance
+          .getConsentStatus()) {
+        ConsentStatus.required || ConsentStatus.obtained => true,
+        ConsentStatus.notRequired => false,
+        ConsentStatus.unknown => null,
+      });
+    } catch (_) {
+      if (!_region.isCompleted) _region.complete(null);
+    }
     if (await ConsentInformation.instance.canRequestAds()) await _start();
   }
+
+  final _region = Completer<bool?>();
+
+  @override
+  Future<bool?> consentRegion() => _region.future.timeout(
+    const Duration(seconds: 60),
+    onTimeout: () => null,
+  );
 
   Future<void> _start() async {
     _canRequestAds = true;
@@ -329,6 +351,9 @@ class SimulatedAdService implements AdService {
   /// Whether the player watches to the end.
   bool earns = true;
 
+  /// What [consentRegion] answers.
+  bool? region = false;
+
   final _ready = ValueNotifier(true);
   set ready(bool value) => _ready.value = value;
 
@@ -349,6 +374,9 @@ class SimulatedAdService implements AdService {
 
   @override
   Future<void> showPrivacyOptions() async {}
+
+  @override
+  Future<bool?> consentRegion() async => region;
 
   @override
   Future<bool> showRewarded() async {

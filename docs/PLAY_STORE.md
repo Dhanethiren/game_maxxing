@@ -127,24 +127,29 @@ blocking items automatically.
   prevention.
 - **Data safety**:
   - *Does your app collect or share user data?* **Yes**, through the Google
-    Mobile Ads SDK.
+    Mobile Ads SDK and through Firebase (game statistics and crash reports,
+    see [DATA.md](DATA.md)).
   - *Encrypted in transit?* **Yes**.
   - *Way to request deletion?* No user accounts. Ad data is controlled by the
-    user's device ad settings.
-  - Data types, as listed by Google for the Ads SDK:
+    user's device ad settings; statistics can be switched off in the game under
+    Settings, Privacy.
+  - Data types, for the Ads SDK and Firebase together:
 
     | Category | Data type |
     |---|---|
     | Location | **Approximate location** (from IP address) |
     | App activity | **App interactions** |
-    | App info and performance | **Diagnostics** |
+    | App info and performance | **Crash logs**, **Diagnostics** |
     | Device or other IDs | **Device or other IDs** |
 
     Purposes: **Advertising or marketing**, **Analytics**, and **Fraud
     prevention, security and compliance**.
-  - The game's own data (scores, coins, settings, offer preferences) never
-    leaves the phone. Data processed only on the device doesn't count as
-    "collected".
+  - For **App interactions**, **Crash logs** and **Diagnostics** also pick
+    *Collected*, and *Users can choose whether this data is collected* only
+    if the form lets you answer it for Firebase alone: the ads part is always
+    on, so the safe answer is "required".
+  - Coins, settings and offer preferences never leave the phone. Data processed
+    only on the device doesn't count as "collected".
 - **Health apps**: No health features. **News**, **Government**,
   **Financial features**: No.
 
@@ -187,9 +192,9 @@ Ordered by impact. **P0** = do before launch, **P1** = soon after,
 | P | Improvement | Why |
 |---|---|---|
 | P0 | **Trademark check / possible rename** | "Calm" is a strong brand in relaxation apps. An IP complaint can pull the listing, and renaming after launch throws away reviews and search ranking. It's free to fix now. |
-| P0 | **Crash reporting (Firebase Crashlytics)** | The first build failed to launch on your phone and we could only debug blind. Play lowers the visibility of apps with high crash or ANR rates (Android vitals), so you need to see crashes from real devices. Update Data safety when you add it. |
+| Done | **Crash reporting (Firebase Crashlytics)** | In since 2.3.0, see [DATA.md](DATA.md). Play lowers the visibility of apps with high crash or ANR rates (Android vitals), so watch it weekly. |
 | P0 | **Real-device testing on 2–3 cheap phones**, plus Play's pre-launch report | Everything so far was tested in a browser and the test renderer. Low-end GPUs, audio latency and ad SDK behaviour can only be checked on hardware. |
-| P1 | **Analytics + Remote Config** (Firebase) | Ad limits, rewards and difficulty are informed guesses. You need D1/D7 retention and ad-engagement numbers to tune them, and Remote Config lets you change limits without an app update. |
+| Half | **Analytics + Remote Config** (Firebase) | Analytics is in since 2.3.0 ([DATA.md](DATA.md)). Remote Config (changing limits without an app update) comes when there are numbers to act on. |
 | P1 | **"Remove ads" one-time purchase** (Play Billing) | Woodoku's reviews complain there's no way to remove ads, and players who hate ads will pay. Keep rewarded ads available as an optional choice. |
 | P1 | **In-app review prompt** after a happy moment (new best, Journey level 10) | Ratings drive store ranking and conversion. Google's In-App Review API is the allowed way to ask. |
 | P1 | **Localisation** (store listing first, then UI) | Block Blast's audience is global. A translated listing lifts installs in each market; start with es, pt-BR, id, hi, de, fr, ja. |

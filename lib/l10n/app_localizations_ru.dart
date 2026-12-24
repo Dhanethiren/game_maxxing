@@ -113,7 +113,29 @@ class L10nRu extends L10n {
   String get vibrate => 'Вибрация';
 
   @override
-  String get privacyOptions => 'Настройки конфиденциальности';
+  String get adChoices => 'Настройки рекламы';
+
+  @override
+  String get privacy => 'Конфиденциальность';
+
+  @override
+  String get privacyPolicy => 'Политика конфиденциальности';
+
+  @override
+  String get statsTitle => 'Поможете улучшить Blox!?';
+
+  @override
+  String get statsInfo =>
+      'Число игр, очки, просмотры рекламы и сбои подсказывают нам, что улучшить. Они отправляются в Google Firebase со случайным номером, моделью телефона и страной, но никогда с вашим именем.';
+
+  @override
+  String get statsChange => 'Это можно изменить в настройках в любой момент.';
+
+  @override
+  String get statsYes => 'Да, помогу';
+
+  @override
+  String get statsSwitch => 'Отправлять статистику';
 
   @override
   String get rateGame => 'Оценить Blox!';

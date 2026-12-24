@@ -1,6 +1,7 @@
 import '../ads/ad_policy.dart';
 import '../ads/ad_service.dart';
 import '../game/game_state.dart';
+import 'game_stats.dart';
 import 'pacing.dart';
 import 'player_profile.dart';
 
@@ -23,13 +24,16 @@ enum OfferVariant { quick, progress, calm }
 
 /// An offer as it was shown, kept so the player's answer can be recorded.
 class OfferDecision {
-  const OfferDecision(this.placement, this.variant, this.mood);
+  const OfferDecision(this.placement, this.variant, this.mood, [this.pct]);
 
   final OfferPlacement placement;
   final OfferVariant variant;
 
   /// The situation it was shown in (see [RewardOffers.moodFor]).
   final int mood;
+
+  /// How far the game had come, in percent (see [RewardOffers.stakes]).
+  final int? pct;
 }
 
 /// Glue between the game, the player's profile and the ad network. The UI
@@ -43,14 +47,17 @@ class RewardOffers {
     required this.ads,
     required this.profile,
     Pacer? pacer,
+    GameStats? stats,
     this.interstitialPolicy = const InterstitialPolicy(),
-  }) : _pacer = pacer ?? Pacer() {
+  }) : _pacer = pacer ?? Pacer(),
+       stats = stats ?? GameStats(profile) {
     _pacer.load(profile.pacing);
     profile.forgetLegacyOfferData();
   }
 
   final AdService ads;
   final PlayerProfile profile;
+  final GameStats stats;
   final InterstitialPolicy interstitialPolicy;
   final Pacer _pacer;
 
@@ -92,7 +99,12 @@ class RewardOffers {
       mood,
       skip: _unfit(placement, mood),
     );
-    return OfferDecision(placement, OfferVariant.values[style], mood);
+    return OfferDecision(
+      placement,
+      OfferVariant.values[style],
+      mood,
+      game == null ? null : (100 * stakes(game)).round(),
+    );
   }
 
   /// Whether to show the revive pop-up for this game over. It always appears
@@ -106,7 +118,10 @@ class RewardOffers {
       highStakes: (mood & 1) == 1,
       skip: _unfit(OfferPlacement.revive, mood),
     );
-    if (rest) profile.savePacing(_pacer.save());
+    if (rest) {
+      profile.savePacing(_pacer.save());
+      stats.offerMissed(OfferPlacement.revive.name, 'rested');
+    }
     return !rest;
   }
 
@@ -126,12 +141,20 @@ class RewardOffers {
       decision.mood,
       yes: accepted,
     );
+    stats.offerAnswered(
+      decision.placement.name,
+      decision.variant.name,
+      yes: accepted,
+      pct: decision.pct,
+    );
     await profile.savePacing(_pacer.save());
   }
 
-  /// Shows a rewarded ad. Returns true if the reward should be granted.
-  Future<bool> watchAd() async {
+  /// Shows a rewarded ad for something at [place]. Returns true if the reward
+  /// should be granted.
+  Future<bool> watchAd(String place) async {
     final earned = await ads.showRewarded();
+    stats.rewardAd(place, finished: earned);
     if (earned) await profile.onAdWatched();
     return earned;
   }
@@ -151,6 +174,7 @@ class RewardOffers {
     );
     if (!allowed || !ads.interstitialReady) return false;
     await ads.showInterstitial();
+    stats.fullAd();
     await profile.onInterstitialShown();
     return true;
   }

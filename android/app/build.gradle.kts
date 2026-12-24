@@ -14,6 +14,13 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Game statistics and crash reports (docs/DATA.md). Without the settings file
+// the game builds and runs just the same, it only sends nothing.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+    apply(plugin = "com.google.firebase.crashlytics")
+}
+
 android {
     namespace = "com.gamemaxxing.blocks"
     compileSdk = flutter.compileSdkVersion

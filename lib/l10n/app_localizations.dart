@@ -298,11 +298,53 @@ abstract class L10n {
   /// **'Vibrate'**
   String get vibrate;
 
-  /// No description provided for @privacyOptions.
+  /// No description provided for @adChoices.
   ///
   /// In en, this message translates to:
-  /// **'Privacy options'**
-  String get privacyOptions;
+  /// **'Ad choices'**
+  String get adChoices;
+
+  /// No description provided for @privacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy'**
+  String get privacy;
+
+  /// No description provided for @privacyPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get privacyPolicy;
+
+  /// No description provided for @statsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Help make Blox! better?'**
+  String get statsTitle;
+
+  /// No description provided for @statsInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Games played, scores, ads watched and crashes show us what to improve. They are sent to Google Firebase with a random number, your phone model and country, never with your name.'**
+  String get statsInfo;
+
+  /// No description provided for @statsChange.
+  ///
+  /// In en, this message translates to:
+  /// **'You can change this any time in the settings.'**
+  String get statsChange;
+
+  /// No description provided for @statsYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, I\'ll help'**
+  String get statsYes;
+
+  /// No description provided for @statsSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Share game statistics'**
+  String get statsSwitch;
 
   /// No description provided for @rateGame.
   ///

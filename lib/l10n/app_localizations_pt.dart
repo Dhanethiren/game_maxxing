@@ -113,7 +113,30 @@ class L10nPt extends L10n {
   String get vibrate => 'Vibração';
 
   @override
-  String get privacyOptions => 'Opções de privacidade';
+  String get adChoices => 'Opções de anúncios';
+
+  @override
+  String get privacy => 'Privacidade';
+
+  @override
+  String get privacyPolicy => 'Política de privacidade';
+
+  @override
+  String get statsTitle => 'Quer ajudar a melhorar o Blox!?';
+
+  @override
+  String get statsInfo =>
+      'Partidas, pontos, anúncios vistos e falhas nos mostram o que melhorar. Os dados vão para o Google Firebase com um número aleatório, o modelo do celular e o país, nunca com o seu nome.';
+
+  @override
+  String get statsChange =>
+      'Você pode mudar isso quando quiser nas configurações.';
+
+  @override
+  String get statsYes => 'Sim, quero ajudar';
+
+  @override
+  String get statsSwitch => 'Compartilhar estatísticas';
 
   @override
   String get rateGame => 'Avaliar o Blox!';

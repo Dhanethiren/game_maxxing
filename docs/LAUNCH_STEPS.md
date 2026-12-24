@@ -59,6 +59,9 @@ tell Claude "build the release" (or follow step 8 yourself).
    keyAlias=upload
    storeFile=/full/path/to/upload-keystore.jks
    ```
+   Check that the Firebase file is in place: `android/app/google-services.json`
+   (Firebase console → Project settings → Your apps). It is not in the
+   repository; without it the game sends no statistics.
    Build the file you upload to Play:
    ```bash
    flutter build appbundle --release --obfuscate --split-debug-info=build/debug-info
@@ -78,9 +81,9 @@ tell Claude "build the release" (or follow step 8 yourself).
     Free.
 11. **Fill in "App content"** (answers are in `docs/PLAY_STORE.md`):
     privacy policy URL from step 7; Ads: **Yes**; target audience **13+**;
-    content rating questionnaire; Data safety (AdMob collects the
-    advertising ID, approximate location, app interactions and diagnostics;
-    the game itself sends nothing).
+    content rating questionnaire; Data safety (AdMob and Firebase collect
+    app interactions, crash logs, diagnostics, approximate location and
+    device IDs).
 12. **Store listing**: paste the text from `store/listings/en.md`, add the
     icon `store/icon-512.png`, the feature graphic
     `store/feature-graphic.png` and the screenshots in `store/screenshots/`
@@ -102,8 +105,9 @@ tell Claude "build the release" (or follow step 8 yourself).
 16. Optional, once you have players: the on-device model can only learn
     from one player's few answers. Learning the best wording across *all*
     players (for example Firebase Remote Config A/B testing) can close more
-    of the gap shown in `test/real_data_test.dart`. It needs a privacy
-    policy and Data safety update, so ask Claude to add it when you're ready.
+    of the gap shown in `test/real_data_test.dart`. The statistics needed
+    for it are already collected (`docs/DATA.md`); ask Claude when you have
+    a few thousand players.
 17. Watch **Android vitals** weekly (crash rate under 1.09%, ANR under
     0.47%) and **reply to reviews**.
 18. Link AdMob to the published app (AdMob → App settings → link to Play)

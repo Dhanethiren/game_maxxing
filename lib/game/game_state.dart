@@ -131,6 +131,17 @@ class GameState extends ChangeNotifier {
   int linesClearedTotal = 0;
   int movesMade = 0;
   int perfectClears = 0;
+
+  /// The most lines one block has cleared, and how often it was 3 or more.
+  int mostLines = 0;
+  int bigClears = 0;
+
+  /// Time spent playing. A long pause between two moves counts as
+  /// [longestThought], so a phone put aside doesn't.
+  Duration played = Duration.zero;
+  static const longestThought = Duration(seconds: 60);
+  DateTime _lastMove = DateTime.now();
+
   int revivesUsed = 0;
   bool isGameOver = false;
 
@@ -166,6 +177,10 @@ class GameState extends ChangeNotifier {
     linesClearedTotal = 0;
     movesMade = 0;
     perfectClears = 0;
+    mostLines = 0;
+    bigClears = 0;
+    played = Duration.zero;
+    _lastMove = DateTime.now();
     revivesUsed = 0;
     bestBefore = null;
     isGameOver = false;
@@ -190,6 +205,11 @@ class GameState extends ChangeNotifier {
     final result = board.place(piece, row, col);
     tray[trayIndex] = null;
     movesMade++;
+    final now = DateTime.now(), thought = now.difference(_lastMove);
+    _lastMove = now;
+    if (!thought.isNegative) {
+      played += thought < longestThought ? thought : longestThought;
+    }
 
     var points = piece.size;
     final lines = result.linesCleared;
@@ -198,6 +218,8 @@ class GameState extends ChangeNotifier {
       maxCombo = max(maxCombo, combo);
       _movesSinceClear = 0;
       linesClearedTotal += lines;
+      mostLines = max(mostLines, lines);
+      if (lines >= 3) bigClears++;
       points += clearPoints(lines, combo);
     } else {
       _movesSinceClear++;
@@ -311,6 +333,9 @@ class GameState extends ChangeNotifier {
     'lines': linesClearedTotal,
     'moves': movesMade,
     'perfect': perfectClears,
+    'most': mostLines,
+    'big': bigClears,
+    'ms': played.inMilliseconds,
     'revives': revivesUsed,
     'sinceClear': _movesSinceClear,
     if (bestBefore != null) 'bestBefore': bestBefore,
@@ -363,6 +388,9 @@ class GameState extends ChangeNotifier {
         ..linesClearedTotal = json['lines'] as int
         ..movesMade = json['moves'] as int
         ..perfectClears = json['perfect'] as int
+        ..mostLines = json['most'] as int? ?? 0
+        ..bigClears = json['big'] as int? ?? 0
+        ..played = Duration(milliseconds: json['ms'] as int? ?? 0)
         ..revivesUsed = json['revives'] as int
         .._movesSinceClear = json['sinceClear'] as int;
       g._checkGameOver();

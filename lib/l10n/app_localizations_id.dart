@@ -113,7 +113,29 @@ class L10nId extends L10n {
   String get vibrate => 'Getar';
 
   @override
-  String get privacyOptions => 'Opsi privasi';
+  String get adChoices => 'Pilihan iklan';
+
+  @override
+  String get privacy => 'Privasi';
+
+  @override
+  String get privacyPolicy => 'Kebijakan privasi';
+
+  @override
+  String get statsTitle => 'Bantu Blox! jadi lebih baik?';
+
+  @override
+  String get statsInfo =>
+      'Permainan, skor, iklan yang ditonton, dan error menunjukkan apa yang perlu diperbaiki. Data dikirim ke Google Firebase dengan nomor acak, model ponsel, dan negaramu, tidak pernah dengan namamu.';
+
+  @override
+  String get statsChange => 'Kamu bisa mengubahnya kapan saja di setelan.';
+
+  @override
+  String get statsYes => 'Ya, saya bantu';
+
+  @override
+  String get statsSwitch => 'Bagikan statistik game';
 
   @override
   String get rateGame => 'Beri rating Blox!';

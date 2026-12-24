@@ -37,9 +37,9 @@ class _HomeScreenState extends State<HomeScreen> {
     // Subscribes to the profile, so coming back the next day (with the app
     // still in memory) offers that day's reward too.
     final app = AppScope.of(context);
-    if (_promptedSession == app.profile.sessionStart) return;
     // Mid-game: wait until the player is back on this screen.
     if (ModalRoute.of(context)?.isCurrent == false) return;
+    if (_promptedSession == app.profile.sessionStart) return _askForStats();
     _promptedSession = app.profile.sessionStart;
     if (app.profile.gamesPlayed > 0 &&
         app.profile.claimableDailyDay() != null) {
@@ -47,6 +47,22 @@ class _HomeScreenState extends State<HomeScreen> {
         if (mounted) showDailyReward(context);
       });
     }
+  }
+
+  bool _asking = false;
+
+  /// Where the law wants a yes before statistics are sent (Europe), asks once:
+  /// after the first game, back on this screen, with nothing else open.
+  void _askForStats() {
+    final app = AppScope.read(context);
+    if (_asking || app.profile.gamesPlayed == 0 || !app.stats.shouldAsk) return;
+    _asking = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+        await showStatsQuestion(context);
+      }
+      _asking = false;
+    });
   }
 
   Future<void> _play({required bool resume}) async {
@@ -64,6 +80,7 @@ class _HomeScreenState extends State<HomeScreen> {
           );
           if (!yes) return;
         }
+        if (saved.movesMade > 0) app.stats.gameEnd(saved, 'given_up');
         await app.profile.bankAbandonedGame(
           score: saved.score,
           lines: saved.linesClearedTotal,

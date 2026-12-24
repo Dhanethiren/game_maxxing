@@ -49,3 +49,8 @@ app.*.map.json
 
 # Python
 __pycache__/
+
+# Firebase settings of the real app. Not a secret, but this repository is
+# public: get it from the Firebase console (docs/DATA.md).
+google-services.json
+GoogleService-Info.plist

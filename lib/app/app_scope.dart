@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../audio/sound_service.dart';
 import '../services/achievements.dart';
+import '../services/game_stats.dart';
 import '../services/player_profile.dart';
 import '../services/review_prompter.dart';
 import '../services/reward_offers.dart';
@@ -23,6 +24,7 @@ class AppServices {
   final PlayerProfile profile;
   final RewardOffers offers;
   final SoundService sound;
+  GameStats get stats => offers.stats;
   final ReviewService review;
 
   /// Checks lifetime-stat achievements (Journey, gems, streak...) and pays

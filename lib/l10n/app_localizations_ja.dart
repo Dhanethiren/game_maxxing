@@ -109,7 +109,29 @@ class L10nJa extends L10n {
   String get vibrate => '振動';
 
   @override
-  String get privacyOptions => 'プライバシー設定';
+  String get adChoices => '広告の設定';
+
+  @override
+  String get privacy => 'プライバシー';
+
+  @override
+  String get privacyPolicy => 'プライバシーポリシー';
+
+  @override
+  String get statsTitle => 'Blox!の改善に協力しますか？';
+
+  @override
+  String get statsInfo =>
+      'プレイ回数、スコア、広告の視聴、エラーの情報をゲームの改善に使います。ランダムな番号、機種名、国とともにGoogle Firebaseに送信され、名前が送られることはありません。';
+
+  @override
+  String get statsChange => '設定からいつでも変更できます。';
+
+  @override
+  String get statsYes => '協力する';
+
+  @override
+  String get statsSwitch => 'プレイ統計を送信';
 
   @override
   String get rateGame => 'Blox!を評価';

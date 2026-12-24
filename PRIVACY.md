@@ -3,17 +3,46 @@
 _Last updated: [DATE]_
 
 This policy describes how **Blox!** ("the app"), published by **[YOUR NAME
-OR STUDIO]**, handles information.
+OR STUDIO]**, handles information. You don't need an account, and the app
+never asks for your name, email, contacts, photos or exact location.
 
-## What the app stores on your device
+## What stays on your device
 
 * Your best score, level, coins, unlocked themes, daily streak, daily goals,
   settings and your current unfinished game.
-* Which optional "watch an ad" offers you accepted or declined, so the game
-  can adjust how and how often it presents them to you.
+* What the app has learned about how you like optional "watch an ad" offers to
+  be worded.
 
-This information stays **only on your device**. We don't send it to our own
-servers, because we don't run any. Uninstalling the app deletes it.
+Uninstalling the app deletes this.
+
+## Game statistics and crash reports
+
+To see what to improve, the app can send simple facts about how it is played
+through **Google Analytics for Firebase**, and crash reports through **Firebase
+Crashlytics**:
+
+* games: mode, level, score, moves, lines, length, how the game ended and
+  whether it was continued,
+* optional ads: which offer was shown, whether you accepted it and whether the
+  ad was watched to the end; full-screen ads shown,
+* daily reward, spins and themes unlocked,
+* technical facts Google adds by itself: a random number for this
+  installation, app version, phone model, system version, language, country or
+  region (from your IP address), when the app is opened and for how long,
+* after a crash: what went wrong and the state of the device.
+
+We use this only to improve the game: its difficulty, its ads and its
+stability. We don't sell it, and it is not used to choose or personalise ads.
+
+If you're in the EEA, the UK or Switzerland, nothing of this is sent until you
+say yes. Everywhere, you can switch it off at any time in the app under
+Settings, Privacy. Switching it off also resets the random number, so new data
+could not be linked to the old. Statistics are deleted after at most 14 months
+and crash reports after 90 days. Totals that point to no single installation may
+be kept longer.
+
+Google handles this data for us and may store it outside your country:
+<https://firebase.google.com/support/privacy>.
 
 ## Advertising
 
@@ -29,9 +58,18 @@ Google's use of this data is described at
 <https://policies.google.com/technologies/partner-sites>.
 
 If you're in the EEA, the UK or Switzerland, you'll be asked for consent before
-personalised ads are shown. You can change your choice at any time with the
-privacy button in the app. You can also reset or delete your advertising ID in
-your device settings.
+personalised ads are shown. You can change your choice at any time in the app
+under Settings, Privacy. You can also reset or delete your advertising ID in
+your device settings. On iPhone and iPad, the app asks before ads may track you
+across other apps.
+
+## Your rights
+
+Depending on where you live, you can ask to see, correct or delete data about
+you, take back your consent, and complain to your data protection authority.
+Write to the address below. The statistics carry no name or address, so we may
+not be able to tell which ones are yours; switching them off in the app always
+works at once.
 
 ## Children
 

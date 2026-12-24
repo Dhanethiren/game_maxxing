@@ -91,7 +91,7 @@ class _SpinDialogState extends State<_SpinDialog>
       _adPlaying = true;
       final bool earned;
       try {
-        earned = await app.offers.watchAd();
+        earned = await app.offers.watchAd('spin');
       } finally {
         _adPlaying = false;
       }
@@ -101,6 +101,7 @@ class _SpinDialogState extends State<_SpinDialog>
     final segment = Progression.spinSegment(_random);
     final coins = Progression.spinPrizes[segment];
     await app.profile.useSpin(extra: extra, prize: coins);
+    app.stats.spin(extra: extra);
     if (!mounted) return app.profile.announceSpin();
     setState(() {
       _spinning = true;

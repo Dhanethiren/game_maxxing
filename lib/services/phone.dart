@@ -48,20 +48,28 @@ class Phone {
   /// It may only be used to protect young players, never for statistics or to
   /// choose ads by age. [last] counts if the store can't say this time.
   static Future<AgeGroup?> ageGroup(AgeGroup? last) async {
-    Future<T?> ask<T>(String what) =>
-        _channel.invokeMethod<T>(what).timeout(const Duration(seconds: 5));
+    Future<T?> ask<T>(
+      String what, [
+      Duration patience = const Duration(seconds: 5),
+    ]) => _channel.invokeMethod<T>(what).timeout(patience);
+    AgeGroup? unknown;
     try {
       if (await ask<bool>('ageLaw') != true) return null;
-      final shared = await ask<bool>('ageShared') == true;
-      // An age is due here, but there is none (yet): then the player gets the
-      // same care as a teenager.
-      return switch (shared ? await ask<int>('ageLower') ?? 13 : 13) {
+      // An age is due here. As long as there is none, the player gets the same
+      // care as a teenager.
+      unknown = AgeGroup.teen;
+      // The store may have to ask the player first, so there is time for that.
+      if (await ask<bool>('ageShared', const Duration(minutes: 2)) != true) {
+        return unknown;
+      }
+      return switch (await ask<int>('ageLower')) {
+        null => unknown,
         < 13 => AgeGroup.child,
         < 18 => AgeGroup.teen,
         _ => AgeGroup.adult,
       };
     } catch (_) {
-      return last;
+      return last ?? unknown;
     }
   }
 }

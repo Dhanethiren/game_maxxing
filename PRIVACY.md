@@ -12,7 +12,7 @@ The Game can be used without creating an account with us. It does not ask for
 your name, postal address, email address, telephone number, contacts, photos or
 precise location. Its online services, and with them the processing by our
 service providers, start only after you have accepted the Terms and Conditions
-and this Privacy Policy.
+and the Privacy Policy.
 
 ## 1. Information that is processed
 

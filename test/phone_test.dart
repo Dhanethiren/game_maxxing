@@ -26,6 +26,10 @@ class FakePhone {
   final edges = <(int, int)>[];
   Object? trouble;
 
+  /// Where the trouble starts, and how long the player thinks about sharing.
+  String? troubleAt;
+  Duration thinking = Duration.zero;
+
   Future<Object?> _answer(MethodCall call) async {
     asked.add(call.method);
     if (call.method == 'keepEdges') {
@@ -33,7 +37,10 @@ class FakePhone {
       edges.add((facts['top'] as int, facts['bottom'] as int));
       return null;
     }
-    if (trouble case final t?) throw t;
+    if (trouble case final t? when (troubleAt ?? call.method) == call.method) {
+      throw t;
+    }
+    if (call.method == 'ageShared') await Future<void>.delayed(thinking);
     return switch (call.method) {
       'ageLaw' => law,
       'ageShared' => shared,
@@ -69,6 +76,29 @@ void main() {
       FakePhone().trouble = PlatformException(code: 'age');
       expect(await Phone.ageGroup(AgeGroup.child), AgeGroup.child);
       expect(await Phone.ageGroup(null), isNull);
+    });
+
+    test('trouble where an age is due means care, not none', () async {
+      for (final at in ['ageShared', 'ageLower']) {
+        FakePhone()
+          ..trouble = PlatformException(code: 'age')
+          ..troubleAt = at;
+        expect(await Phone.ageGroup(null), AgeGroup.teen);
+        expect(await Phone.ageGroup(AgeGroup.adult), AgeGroup.adult);
+      }
+    });
+
+    testWidgets('the player may take a while to answer the store', (t) async {
+      FakePhone(lower: 18).thinking = const Duration(seconds: 90);
+      final age = Phone.ageGroup(null);
+      await t.pump(const Duration(seconds: 90));
+      expect(await age, AgeGroup.adult);
+
+      FakePhone(lower: 18).thinking = const Duration(minutes: 10);
+      final never = Phone.ageGroup(null);
+      await t.pump(const Duration(minutes: 2));
+      expect(await never, AgeGroup.teen);
+      await t.pump(const Duration(minutes: 8));
     });
 
     test('ads suit the player', () {

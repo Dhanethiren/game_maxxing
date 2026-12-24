@@ -124,8 +124,6 @@ class _HomeScreenState extends State<HomeScreen> {
         child: SafeArea(
           child: LayoutBuilder(
             builder: (context, box) {
-              // In very short windows (e.g. split screen) lay out as if the
-              // screen were 520 tall and let it scroll, instead of squashing.
               // Landscape windows: the whole menu gets a little smaller
               // instead of being squeezed.
               final full = 660 * uiScale(context);
@@ -139,12 +137,23 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 );
               }
-              const minHeight = 520.0;
-              if (box.maxHeight < minHeight) {
+              // Too short for it (an unfolded phone, two apps side by side):
+              // again a little smaller, so that nothing is cut off. A very
+              // short window scrolls.
+              final s = uiScale(context), least = 580 * s;
+              if (box.maxHeight < least) {
+                final scale = max(box.maxHeight / least, 0.65 / s);
+                final width = box.maxWidth / scale;
                 return SingleChildScrollView(
                   child: SizedBox(
-                    height: minHeight,
-                    child: _menu(context, box.maxWidth, minHeight),
+                    height: least * scale,
+                    child: FittedBox(
+                      child: SizedBox(
+                        width: width,
+                        height: least,
+                        child: _menu(context, width, least),
+                      ),
+                    ),
                   ),
                 );
               }

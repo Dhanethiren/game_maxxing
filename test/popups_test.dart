@@ -60,6 +60,7 @@ void main() {
   for (final window in const [
     Size(844, 390),
     Size(320, 568),
+    Size(320, 493),
     Size(1000, 480),
   ]) {
     testWidgets('no pop-up hides a button at $window', (tester) async {

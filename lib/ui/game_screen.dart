@@ -1148,17 +1148,17 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     final s = uiScale(context);
     final w = c.maxWidth, h = c.maxHeight;
     var topBar = 72.0 * s;
-    final wide = w > h * 0.95;
+    final hint = _hintVisible ? 30.0 * s : 0.0;
+    final minTray = 92.0 * s;
+    // The blocks lie below the board or beside it, whichever leaves the bigger
+    // board. Beside it the score needs its room too.
+    final below = min(w - 24 * s, h - topBar - minTray - hint - 12 * s);
+    final beside = min(min(h - 24 * s, w * 0.6), w - 238 * s);
 
-    if (!wide) {
+    if (below >= beside) {
       // Portrait phone / tablet. Budget the height so everything always fits,
       // from 320x568 phones up to tablets.
-      final hint = _hintVisible ? 30.0 * s : 0.0;
-      final minTray = 92.0 * s;
-      final boardSide = max(
-        160.0,
-        min(min(w - 24 * s, h - topBar - minTray - hint - 12 * s), 820.0),
-      );
+      final boardSide = below.clamp(130.0, 820.0);
       final cell = BoardPainter.cellSize(boardSide, game.boardSize);
       final trayHeight = max(
         60.0,
@@ -1188,7 +1188,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
     // Landscape: tablets, foldables and large screens (Android 16 ignores
     // portrait-only locks on big screens, so this must work too).
-    final boardSide = min(min(h - 24 * s, w * 0.6), 820.0);
+    final boardSide = min(beside, 820.0);
     final cell = BoardPainter.cellSize(boardSide, game.boardSize);
     return Row(
       children: [
@@ -1196,7 +1196,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
         _boardArea(boardSide),
         SizedBox(width: 24 * s),
         SizedBox(
-          width: min(w - boardSide - 48 * s, cell * 4.5),
+          width: min(w - boardSide - 48 * s, max(cell * 4.5, 190 * s)),
           child: Column(
             children: [
               _topBar(topBar),

@@ -103,6 +103,65 @@ void main() {
     });
   }
 
+  // Split screen, unfolded phones, PC windows: every shape can happen.
+  testWidgets('home and game fit into a window of any shape', (tester) async {
+    for (final w in const [320.0, 412.0, 540.0, 673.0, 841.0]) {
+      for (var h = 300.0; h <= 900; h += 75) {
+        setScreen(tester, Size(w, h));
+        for (final page in [
+          const HomeScreen(),
+          GameScreen(game: GameState(random: Random(3))),
+        ]) {
+          await tester.pumpWidget(
+            AppScope(
+              services: makeServices(),
+              child: MaterialApp(
+                key: UniqueKey(),
+                localizationsDelegates: appLocalizationsDelegates,
+                supportedLocales: L10n.supportedLocales,
+                home: page,
+              ),
+            ),
+          );
+          await tester.pump(const Duration(milliseconds: 100));
+          expect(tester.takeException(), isNull, reason: '$page in $w x $h');
+        }
+      }
+    }
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 8));
+  });
+
+  // A small phone with a large display size and a button bar leaves this much.
+  testWidgets('nothing on the home screen is cut off on a short screen', (
+    tester,
+  ) async {
+    for (final size in const [
+      Size(320, 493),
+      Size(320, 420),
+      Size(360, 510),
+      Size(480, 500),
+    ]) {
+      setScreen(tester, size);
+      await tester.pumpWidget(BloxApp(services: makeServices()));
+      await tester.pump(const Duration(milliseconds: 600));
+      final buttons = find.byWidgetPredicate(
+        (w) => w is PressCap || w is SoftButton || w is RoundIconButton,
+      );
+      expect(buttons.evaluate().length, greaterThan(6));
+      for (final e in buttons.evaluate()) {
+        final at = tester.getRect(find.byWidget(e.widget));
+        expect((Offset.zero & size).contains(at.topLeft), isTrue);
+        expect(at.bottom, lessThanOrEqualTo(size.height), reason: '$size');
+        expect(at.right, lessThanOrEqualTo(size.width), reason: '$size');
+      }
+      await tester.tap(find.text('Goals'));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text("Today's goals"), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
   testWidgets(
     'drag a piece into the bottom-right corner (whole 8x8 reachable)',
     (tester) async {

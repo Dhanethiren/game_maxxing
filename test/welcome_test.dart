@@ -303,6 +303,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       for (final window in const [
         Size(320, 568),
+        Size(320, 493),
         phone,
         Size(844, 390),
         Size(800, 1280),

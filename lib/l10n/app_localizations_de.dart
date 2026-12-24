@@ -162,9 +162,6 @@ class L10nDe extends L10n {
   String get termsPrivacy => 'Bedingungen und Datenschutz';
 
   @override
-  String get gameStats => 'Spielstatistik';
-
-  @override
   String get privacyPolicy => 'Datenschutzerklärung';
 
   @override

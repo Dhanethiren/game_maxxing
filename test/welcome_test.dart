@@ -1,6 +1,7 @@
 import 'package:blox/ads/ad_service.dart';
 import 'package:blox/l10n/l10n.dart';
 import 'package:blox/main.dart';
+import 'package:blox/services/phone.dart';
 import 'package:blox/services/player_profile.dart';
 import 'package:blox/ui/document_screen.dart';
 import 'package:blox/ui/game_screen.dart';
@@ -23,7 +24,12 @@ class CountingAds extends SimulatedAdService {
   int started = 0;
 
   @override
-  Future<void> init() async => started++;
+  Future<void> init({AgeGroup? age}) async {
+    started++;
+    this.age = age;
+  }
+
+  AgeGroup? age;
 }
 
 const phone = Size(390, 844);
@@ -256,8 +262,8 @@ void main() {
     await tester.pumpWidget(BloxApp(services: app));
     await settle(tester);
     for (final (link, inside) in [
-      ('Terms and conditions', 'Who can play'),
-      ('Privacy policy', 'What stays on your device'),
+      ('Terms and conditions', 'Please read these Terms and Conditions'),
+      ('Privacy policy', 'This Privacy Policy describes'),
     ]) {
       await tester.runAsync(() async {
         await tester.tap(find.text(link));
@@ -265,7 +271,7 @@ void main() {
       });
       await settle(tester);
       expect(find.byType(DocumentScreen), findsOneWidget);
-      expect(find.text(inside), findsOneWidget);
+      expect(find.textContaining(inside), findsOneWidget);
       expect(find.textContaining('**'), findsNothing);
       Navigator.of(tester.element(find.byType(DocumentScreen))).pop();
       await settle(tester);

@@ -59,6 +59,19 @@ class RewardOffers {
 
   final AdService ads;
   final PlayerProfile profile;
+
+  /// Hears when a full-screen ad opens (true) and when it is closed again.
+  void Function(bool showing)? onAd;
+
+  Future<T> _show<T>(Future<T> Function() ad) async {
+    onAd?.call(true);
+    try {
+      return await ad();
+    } finally {
+      onAd?.call(false);
+    }
+  }
+
   final GameStats stats;
 
   /// Null: the usual limits, or those of a test.
@@ -169,7 +182,7 @@ class RewardOffers {
   /// should be granted.
   Future<bool> watchAd(String place) async {
     stats.adOpens(place);
-    final earned = await ads.showRewarded();
+    final earned = await _show(ads.showRewarded);
     stats.rewardAd(place, finished: earned);
     if (earned) await profile.onAdWatched();
     return earned;
@@ -191,7 +204,7 @@ class RewardOffers {
     );
     if (!allowed || !ads.interstitialReady) return false;
     stats.adOpens('between_games');
-    await ads.showInterstitial();
+    await _show(ads.showInterstitial);
     stats.fullAd();
     await profile.onInterstitialShown();
     return true;

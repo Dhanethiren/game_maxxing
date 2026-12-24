@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_scope.dart';
@@ -444,57 +443,31 @@ Future<void> showWelcomeBack(BuildContext context) => showSoftDialog<void>(
 
 // -------------------------------------------------------- terms and privacy
 
-/// The documents, Google's ad choices where they apply, and the way to switch
-/// the statistics off.
-Future<void> showPrivacy(
-  BuildContext context, {
-  required bool adOptions,
-}) => showSoftDialog<void>(context, name: 'privacy', (context) {
-  final app = AppScope.of(context);
-  final s = uiScale(context);
-  final l = context.l10n;
-  final stats = app.stats.available;
-  // Where the player had to say yes, taking it back must be just as easy
-  // (EU law), and Apple wants it easy to find for everyone. Elsewhere it
-  // is one step further.
-  final easy = app.stats.mustAsk || defaultTargetPlatform == TargetPlatform.iOS;
-  return DialogFrame(
-    title: l.termsPrivacy,
-    children: [
-      if (stats && easy) const _StatsSwitch(),
-      QuietButton(label: l.termsOfUse, onPressed: () => showTerms(context)),
-      QuietButton(label: l.privacyPolicy, onPressed: () => showPolicy(context)),
-      if (adOptions)
-        QuietButton(
-          label: l.adChoices,
-          onPressed: app.offers.ads.showPrivacyOptions,
-        ),
-      if (stats && !easy)
-        QuietButton(
-          label: l.gameStats,
-          onPressed: () => showSoftDialog<void>(
-            context,
-            name: 'statistics',
-            (context) => DialogFrame(
-              title: l.gameStats,
-              children: [
-                bodyText(context, l.statsInfo),
-                SizedBox(height: 10 * s),
-                const _StatsSwitch(),
-                SizedBox(height: 14 * s),
-                SoftButton(
-                  label: l.done,
-                  onPressed: () => Navigator.pop(context),
-                ),
-              ],
-            ),
+/// The documents, Google's ad choices where they apply, and the switch for the
+/// statistics where the player has a say of their own ([GameStats.optional]).
+Future<void> showPrivacy(BuildContext context, {required bool adOptions}) =>
+    showSoftDialog<void>(context, name: 'privacy', (context) {
+      final app = AppScope.of(context);
+      final l = context.l10n;
+      return DialogFrame(
+        title: l.termsPrivacy,
+        children: [
+          if (app.stats.available && app.stats.optional) const _StatsSwitch(),
+          QuietButton(label: l.termsOfUse, onPressed: () => showTerms(context)),
+          QuietButton(
+            label: l.privacyPolicy,
+            onPressed: () => showPolicy(context),
           ),
-        ),
-      SizedBox(height: 10 * s),
-      SoftButton(label: l.done, onPressed: () => Navigator.pop(context)),
-    ],
-  );
-});
+          if (adOptions)
+            QuietButton(
+              label: l.adChoices,
+              onPressed: app.offers.ads.showPrivacyOptions,
+            ),
+          SizedBox(height: 10 * uiScale(context)),
+          SoftButton(label: l.done, onPressed: () => Navigator.pop(context)),
+        ],
+      );
+    });
 
 /// Turns the statistics off, or on again.
 class _StatsSwitch extends StatelessWidget {

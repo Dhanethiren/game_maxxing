@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
+import '../services/phone.dart';
+
 /// AdMob ad unit IDs.
 ///
 /// These are Google's official TEST IDs and are safe to use while developing.
@@ -68,7 +70,8 @@ class AdValue extends AdNews {
 /// Shows ads. The game only talks to this interface, so the ad network can be
 /// swapped and tests can use [SimulatedAdService].
 abstract class AdService {
-  Future<void> init();
+  /// [age] is only known where the law makes the app store give it.
+  Future<void> init({AgeGroup? age});
 
   /// Hears about loading and value of ads.
   set onNews(void Function(AdNews news)? listener);
@@ -214,14 +217,32 @@ class AdMobService implements AdService {
     return _interstitial.fresh != null;
   }
 
+  /// Ads must suit the rating of the game they are in, says Google Play, and a
+  /// "teen" ad in a game for everyone is its first example of a violation. So
+  /// the limit is "PG", what Google allows in family games too: no gambling and
+  /// no alcohol. Young players get no ads chosen from what they do elsewhere,
+  /// and a child under 13 only ads for general audiences.
+  static RequestConfiguration careFor(AgeGroup? age) => RequestConfiguration(
+    maxAdContentRating: age == AgeGroup.child
+        ? MaxAdContentRating.g
+        : MaxAdContentRating.pg,
+    ageRestrictedTreatment: switch (age) {
+      AgeGroup.child => AgeRestrictedTreatment.child,
+      AgeGroup.teen => AgeRestrictedTreatment.teen,
+      _ => AgeRestrictedTreatment.unspecified,
+    },
+  );
+
   @override
-  Future<void> init() async {
+  Future<void> init({AgeGroup? age}) async {
+    await MobileAds.instance.updateRequestConfiguration(careFor(age));
     // Consent from an earlier session: start loading ads straight away while
     // the consent status is refreshed (Google's recommended order).
     if (await ConsentInformation.instance.canRequestAds()) await _start();
     final done = Completer<void>();
     ConsentInformation.instance.requestConsentInfoUpdate(
-      ConsentRequestParameters(),
+      // A child can't agree to anything here, so it isn't asked either.
+      ConsentRequestParameters(tagForUnderAgeOfConsent: age == AgeGroup.child),
       () => ConsentForm.loadAndShowConsentFormIfRequired((_) {
         if (!done.isCompleted) done.complete();
       }),
@@ -436,7 +457,7 @@ class SimulatedAdService implements AdService {
   bool get interstitialReady => true;
 
   @override
-  Future<void> init() async {}
+  Future<void> init({AgeGroup? age}) async {}
 
   @override
   Future<bool> privacyOptionsRequired() async => false;

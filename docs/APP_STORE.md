@@ -54,7 +54,8 @@ Apple's own developer pages:
 | App Tracking Transparency text (`NSUserTrackingUsageDescription`) for the consent flow | `ios/Runner/Info.plist` |
 | Export compliance: no non-exempt encryption (skips the question on every upload) | `ios/Runner/Info.plist` |
 | AdMob test app ID and Google's own SKAdNetwork ID | `ios/Runner/Info.plist` |
-| Sound mixes with the player's own music and respects the silent switch | `lib/audio/sound_service.dart` |
+| Sound mixes with the player's own music and respects the silent switch (`AVAudioSessionCategory.ambient`) | `lib/audio/sound_service.dart` |
+| No ads for teens and adults only (`maxAdContentRating` PG) | `lib/ads/ad_service.dart` |
 | Ratings use Apple's system prompt (SKStoreReviewController) with the same "happy moment" rules as Android | `lib/services/review_prompter.dart` |
 | Name, subtitle, keywords and promotional text in 11 languages, within every limit | `store/listings/*.md` |
 | Screenshots at the required sizes: iPhone 6.9″ (1320×2868) and iPad 13″ (2064×2752) | `store/screenshots_ios/` |
@@ -101,7 +102,12 @@ Apple's own developer pages:
    agreement. It has the points Apple asks for. Apple also wants your address
    and phone number in it, so add them under *Contact* before you do.
 4. **Age rating**: answer the questionnaire honestly. Declare advertising.
-   Set AdMob's maximum ad content rating to match the rating you get.
+   App Store Connect lets you choose a higher age than the one it works out:
+   choose **13+**, because the terms say 13+. The game asks AdMob for ads up to
+   "PG", which AdMob compares to [9+](https://support.google.com/admob/answer/10477886).
+   **Before the release:** Texas, Utah, Louisiana, California and Brazil want apps
+   to ask for the player's age group. Android does it since 2.9.0; for iPhone
+   Apple's *Declared Age Range* must still be built in ([LEGAL.md](LEGAL.md)).
 5. **Listings**: for each language in `store/listings/`, paste the name,
    subtitle, keywords, promotional text and description. Upload the
    screenshots from `store/screenshots_ios/`.

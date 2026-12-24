@@ -148,9 +148,6 @@ class L10nJa extends L10n {
   String get termsPrivacy => '規約とプライバシー';
 
   @override
-  String get gameStats => 'プレイ統計';
-
-  @override
   String get privacyPolicy => 'プライバシーポリシー';
 
   @override

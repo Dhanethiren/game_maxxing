@@ -162,9 +162,6 @@ class L10nFr extends L10n {
   String get termsPrivacy => 'Conditions et confidentialité';
 
   @override
-  String get gameStats => 'Statistiques de jeu';
-
-  @override
   String get privacyPolicy => 'Politique de confidentialité';
 
   @override

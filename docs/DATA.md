@@ -19,36 +19,29 @@ in `lib/services/game_stats.dart`.
   after the first game, with an equal Yes and No. Nothing is sent before a yes,
   and closing the question is a no. Google's consent system says who must be
   asked; if it can't, the phone's country and clock decide, on the careful side.
-* **Everyone can switch it off**: Settings → Terms and privacy → Game
-  statistics. In Europe and on iPhone the switch is already on the page before.
-  Switching off also resets the random number of the installation.
+* **Accepting the terms covers the statistics** in most places, so there is no
+  switch. It exists only where the player has a say of their own: in Europe and
+  on iPhone, under Settings → Terms and privacy. Switching off also resets the
+  random number of the installation.
+* **No children.** Where the law makes the app store tell the age, nothing is
+  counted for players under 13 ([LEGAL.md](LEGAL.md)).
 * **It can't hurt the game**: offline or broken, the game doesn't notice.
 
-### Why statistics aren't a condition for playing
+### Why there still is a switch in some places
 
-Accepting the terms can be the price for playing. Saying yes to statistics can't:
-
-* **Google Analytics** wants every app to tell its users how to opt out
-  ([use policy](https://firebase.google.com/policies/analytics)). So there must
-  be a way out.
 * **Europe**: a yes that people need to give to use an app doesn't count, because
   it isn't free ([guidelines 05/2020](https://www.edpb.europa.eu/system/files/documents/files/file1/edpb_guidelines_202005_consent_en.pdf),
-  example 1, a photo app).
+  example 1, a photo app). Meta paid €390 million for trying.
 * **Apple** wants a yes before usage data is collected, and an easy way to take it
   back ([guideline 5.1.1](https://developer.apple.com/app-store/review/guidelines/#5.1.1)).
 
-Famous games do the same. Block Blast and Homescapes open with a pop-up to accept
+Everywhere else the way out is not to play: the terms say so on the first screen,
+the privacy policy explains the statistics, and uninstalling ends them. Famous
+games open with a pop-up to accept too
 ([TermsFeed](https://www.termsfeed.com/blog/mobile-game-consent-requirements/)).
-Royal Match keeps the ways out under *Settings > Terms & Privacy*
-([privacy policy](https://www.dreamgames.com/en/privacy)), Subway Surfers in its
-settings too ([TermsFeed](https://www.termsfeed.com/blog/terms-conditions-games/)).
 
-Outside Europe there is no question of its own: the privacy policy, linked on the
-start screen, explains the statistics, they are on once the terms are accepted,
-and the switch is in Settings for those who want it.
-
-India's new data protection law will also want consent from **May 2027**, and
-treats everyone under 18 as a child. Before then, have the question shown there
+India's new data protection law will want a question of its own from **May 2027**,
+and treats everyone under 18 as a child. Before then, have the question shown there
 too (`GameStats.start`) and get advice about players under 18.
 
 ## What is sent
@@ -108,7 +101,7 @@ What the numbers can and can't say:
 - **Left at the terms or declined them:** not in the statistics, because nothing
   is sent before a yes. Compare the installs in Play Console with
   `terms_accepted`.
-- **People who said no** are not counted, so shares are among those who share.
+- **People who said no** (Europe, iPhone) are not counted.
 
 Don't punish offline players (no locked modes, no nagging): they still rate the
 game and tell friends. Make being online worth it instead.
@@ -156,7 +149,7 @@ Nothing there? Then check:
   [Project settings → Integrations](https://support.google.com/analytics/answer/9289234).
   Afterwards download `google-services.json` again and build the game with it,
 - the phone: an ad blocker, a private DNS, a VPN or a data saver can stop it,
-- Settings → Terms and privacy → Game statistics in the game.
+- in Europe: Settings → Terms and privacy in the game, where the switch is.
 
 To watch one phone live in *DebugView* (needs a computer and a cable):
 

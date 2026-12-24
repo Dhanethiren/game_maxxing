@@ -27,6 +27,8 @@ val hasGamesIds = file("src/main/res/values/games-ids.xml").exists()
 
 dependencies {
     implementation("com.google.android.gms:play-services-games-v2:22.1.0")
+    // The player's age group, where the law makes every app ask (Phone.kt).
+    implementation("com.google.android.play:age-signals:0.0.6")
 }
 
 android {

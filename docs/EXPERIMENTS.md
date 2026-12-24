@@ -36,8 +36,7 @@ One test at a time. Two at once only when there are more than 100,000 players.
   are drawn from these. The groups the game knows: `player_skill` (new, low,
   middle, high), `games_played`, `ads_watched`, `net_habit`.
 * Nobody notices anything, and nobody is asked. The privacy policy says that
-  there are such tests. People who switched the statistics off always play the
-  usual game.
+  there are such tests. People without statistics always play the usual game.
 
 ## What counts as a good reaction
 

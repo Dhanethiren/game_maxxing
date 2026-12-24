@@ -161,9 +161,6 @@ class L10nPt extends L10n {
   String get termsPrivacy => 'Termos e privacidade';
 
   @override
-  String get gameStats => 'Estatísticas do jogo';
-
-  @override
   String get privacyPolicy => 'Política de privacidade';
 
   @override

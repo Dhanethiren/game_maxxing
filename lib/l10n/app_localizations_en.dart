@@ -160,9 +160,6 @@ class L10nEn extends L10n {
   String get termsPrivacy => 'Terms and privacy';
 
   @override
-  String get gameStats => 'Game statistics';
-
-  @override
   String get privacyPolicy => 'Privacy policy';
 
   @override

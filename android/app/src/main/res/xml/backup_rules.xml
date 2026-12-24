@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What Android's own backup keeps: the game's progress and settings, and
+     nothing else. Google's libraries leave numbers on the phone that must not
+     come back with a new installation (PRIVACY.md, section 9). Up to Android 11;
+     newer phones read data_extraction_rules.xml. -->
+<full-backup-content>
+    <include domain="sharedpref" path="FlutterSharedPreferences.xml"/>
+</full-backup-content>

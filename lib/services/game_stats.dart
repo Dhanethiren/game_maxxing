@@ -125,8 +125,9 @@ class _FirebaseSink implements StatsSink {
 ///
 /// * Nothing about who the player is, and nothing from outside the game.
 /// * Nothing is sent, or even noted, before the terms are accepted.
-/// * Where the law wants a yes of its own (Europe), nothing is sent before
-///   that. Everyone can switch it off under Settings, Terms and privacy.
+/// * Accepting the terms covers it, except where the player must have a say
+///   of their own: see [optional].
+/// * Nothing at all about children under 13 (see [Phone.ageGroup]).
 /// * A problem here must never be felt in the game: every call returns at once
 ///   and swallows its own errors.
 class GameStats {
@@ -169,6 +170,15 @@ class GameStats {
   /// to statistics must be free, so it can't be the price for playing.
   bool get mustAsk => profile.statsMustAsk ?? false;
 
+  /// The player can switch the statistics off and on again. That is so where
+  /// they were asked, because taking a yes back must be as easy as giving it
+  /// (Europe), and on every iPhone (Apple's rules). Everywhere else accepting
+  /// the terms is the yes, and there is no switch.
+  bool get optional =>
+      mustAsk ||
+      profile.statsChoice != null ||
+      defaultTargetPlatform == TargetPlatform.iOS;
+
   /// The player should be asked now.
   bool get shouldAsk => _open && profile.statsChoice == null && mustAsk;
 
@@ -207,8 +217,14 @@ class GameStats {
   /// longer counted from now on; for everybody else nothing ever started.
   Future<void> termsDeclined() async {
     if (!profile.termsAcceptedBefore) return;
+    await stop();
+    _allowed = null; // decided anew if they come back and accept
+  }
+
+  /// Nothing is counted from now on.
+  Future<void> stop() async {
+    _allowed = false;
     try {
-      _allowed = null; // decided anew if they come back and accept
       if (_open || await _sink.open()) await _sink.allow(false);
     } catch (e) {
       debugPrint('Statistics: $e');

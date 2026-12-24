@@ -155,9 +155,6 @@ class L10nRu extends L10n {
   String get termsPrivacy => 'Условия и конфиденциальность';
 
   @override
-  String get gameStats => 'Статистика игры';
-
-  @override
   String get privacyPolicy => 'Политика конфиденциальности';
 
   @override

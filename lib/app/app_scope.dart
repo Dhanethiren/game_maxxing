@@ -7,6 +7,7 @@ import '../audio/sound_service.dart';
 import '../services/achievements.dart';
 import '../services/cloud_save.dart';
 import '../services/game_stats.dart';
+import '../services/phone.dart';
 import '../services/player_profile.dart';
 import '../services/review_prompter.dart';
 import '../services/reward_offers.dart';
@@ -24,6 +25,7 @@ class AppServices {
        cloud = cloud ?? CloudSave(profile) {
     _syncSettings();
     profile.addListener(_syncSettings);
+    offers.onAd = (showing) => sound.updateMusic(adShowing: showing);
   }
 
   final PlayerProfile profile;
@@ -41,13 +43,16 @@ class AppServices {
   Future<void> goOnline() async {
     if (_online || !profile.termsAccepted) return;
     _online = true;
+    unawaited(cloud.start());
+    final age = await Phone.ageGroup(profile.ageGroup);
+    await profile.setAgeGroup(age);
     unawaited(
       offers.ads
-          .init()
+          .init(age: age)
           .timeout(const Duration(seconds: 20))
           .catchError((Object e) => debugPrint('Ads unavailable: $e')),
     );
-    unawaited(cloud.start());
+    if (age == AgeGroup.child) return stats.stop();
     // Statistics follow Google's answer on where consent is needed.
     await stats.start(offers.ads.consentRegion());
   }

@@ -680,8 +680,9 @@ void main() {
       'a',
       data: {
         'terms': PlayerProfile.termsVersion,
-        'statsChoice': true,
+        'statsAnswer': true,
         'statsMustAsk': true,
+        'ageGroup': 'teen',
         'soundOn': false,
         'pc': 'secret pacing',
         'playLog': 'log',
@@ -697,8 +698,9 @@ void main() {
     for (final key in a.memory.data.keys) {
       if (const {
         'terms',
-        'statsChoice',
+        'statsAnswer',
         'statsMustAsk',
+        'ageGroup',
         'soundOn',
         'pc',
         'playLog',

@@ -11,6 +11,7 @@ import '../game/game_state.dart';
 import '../game/level.dart';
 import '../game/piece.dart';
 import '../l10n/l10n.dart';
+import '../services/phone.dart';
 import '../services/reward_offers.dart';
 import '../services/achievements.dart';
 import '../services/progression.dart';
@@ -92,6 +93,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   int? _returnIndex;
   Offset? _returnFrom; // global top-left where the finger let go
   final _slotKeys = List.generate(GameState.traySize, (_) => GlobalKey());
+  final _trayKey = GlobalKey();
   final _scoreKey = GlobalKey();
 
   /// Bumped on every drag move and every frame of a clear, so only the board
@@ -188,6 +190,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    Phone.freeEdges(this);
     game.removeListener(_onGameChanged);
     _stopClears();
     _landAnim.dispose();
@@ -1120,7 +1123,28 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     );
   }
 
+  (double, double)? _keptEdges;
+
+  /// The tray reaches to the sides of the screen, where Android's "back" swipe
+  /// starts. Without this a block taken there could fall back into the tray,
+  /// and the pause menu would open by itself.
+  void _keepEdges() {
+    if (!mounted) return;
+    final tray = _box(_trayKey), stack = _box(_stackKey);
+    if (tray == null || stack == null) return;
+    // Measured inside the screen: it may still be sliding in.
+    final top =
+        tray.localToGlobal(Offset.zero, ancestor: stack).dy +
+        MediaQuery.paddingOf(context).top;
+    final edges = (top, top + tray.size.height);
+    if (edges == _keptEdges) return;
+    _keptEdges = edges;
+    final real = MediaQuery.devicePixelRatioOf(context);
+    Phone.keepEdges(this, edges.$1 * real, edges.$2 * real);
+  }
+
   Widget _layout(BoxConstraints c) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _keepEdges());
     final s = uiScale(context);
     final w = c.maxWidth, h = c.maxHeight;
     var topBar = 72.0 * s;
@@ -1427,6 +1451,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
   Widget _tray(Axis axis, double boardCell) {
     return LayoutBuilder(
+      key: _trayKey,
       builder: (context, c) {
         final slots = GameState.traySize;
         final slotW = axis == Axis.horizontal ? c.maxWidth / slots : c.maxWidth;

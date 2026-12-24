@@ -1,6 +1,6 @@
 # Paused work (resume when the owner says so)
 
-Status on 2026-12-24: nothing paused. v2.8.0 (every block and move in the statistics, 90/10 tests: `docs/EXPERIMENTS.md`) is done; what is left needs the owner's accounts, see `docs/LAUNCH_STEPS.md`. History: on 2026-12-11, Bug review fixes are done and pushed (commit d2d5a2a).
+Status on 2026-12-24: nothing paused. v2.9.0 (sound only in the headphones, no statistics switch outside Europe, full terms and privacy policy: `docs/LEGAL.md`) is done; what is left needs the owner's accounts, see `docs/LAUNCH_STEPS.md`. History: on 2026-12-11, Bug review fixes are done and pushed (commit d2d5a2a).
 Still to do, in this order:
 
 1. **DONE (2026-12-20):** on real effect sizes from 22,086 Upworthy tests the

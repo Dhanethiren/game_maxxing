@@ -16,6 +16,7 @@ import 'services/player_profile.dart';
 import 'l10n/l10n.dart';
 import 'services/reward_offers.dart';
 import 'ui/art.dart';
+import 'ui/document_screen.dart';
 import 'ui/game_theme.dart';
 import 'ui/home_screen.dart';
 import 'ui/welcome_screen.dart';
@@ -44,6 +45,7 @@ void main() {
       FlutterError.presentError(details);
       _report(details.exception, details.stack);
     };
+    addFontLicences();
     // Draw something straight away. Everything that can fail loads after.
     runApp(const BloxApp());
   }, _report);
@@ -131,13 +133,13 @@ class _BloxAppState extends State<BloxApp> {
       // Music pauses when the app goes to the background.
       _lifecycle = AppLifecycleListener(
         onResume: () {
-          sound.updateMusic(appInForeground: true);
+          sound.updateMusic(inFront: true);
           profile.onReturn();
           stats.back();
           services.cloud.sync();
         },
         onPause: () {
-          sound.updateMusic(appInForeground: false);
+          sound.updateMusic(inFront: false);
           stats.leave();
           profile.onLeave();
           services.cloud.sync(always: true);

@@ -2,146 +2,253 @@
 
 _Last updated: [DATE]_
 
-This policy describes how **Blox!** ("the app"), published by **[YOUR NAME
-OR STUDIO]** ("we"), handles information. You don't need an account, and the app
-never asks for your name, email, contacts, photos or exact location.
+This Privacy Policy describes how **[YOUR NAME OR STUDIO]**, [YOUR COUNTRY]
+("we", "us" or "our"), handles information in connection with the mobile game
+**Blox!** (the "Game"). It forms part of our Terms and Conditions. For the
+purposes of data protection law, we are responsible for the processing described
+here, unless stated otherwise.
 
-Nothing described here is sent before you tap "Accept" when you first start the
-app. If you tap "Decline" there, nothing is sent.
+The Game can be used without creating an account with us. It does not ask for
+your name, postal address, email address, telephone number, contacts, photos or
+precise location. Its online services, and with them the processing by our
+service providers, start only after you have accepted the Terms and Conditions
+and this Privacy Policy.
 
-## What stays on your device
+## 1. Information that is processed
 
-* Your best score, level, coins, unlocked themes, daily streak, daily goals,
-  settings and your current unfinished game.
-* A count of games with and without internet, kept until it can be sent (only
-  while game statistics are on).
-* What the app has learned about how you like optional "watch an ad" offers to
-  be worded.
+Depending on how you use the Game and on the place where you live, the following
+categories of information may be processed:
 
-Uninstalling the app deletes this. If your phone makes backups to your own Google
-or Apple account, a copy can stay there, so that your progress can come back on a
-new phone.
+* **Information stored on your device.** The Game stores what it needs to
+  function, such as scores, levels, coins, themes, achievements, streaks,
+  unfinished games, settings and choices, the number of games played with and
+  without an internet connection, and preferences derived from your play, such
+  as a suitable difficulty and the presentation of optional offers.
+* **Play and progress.** Modes and levels played, blocks provided, moves and
+  their timing, scores, results and duration of games, games continued or ended,
+  rewards, coins, themes, goals and achievements, settings, the screens and
+  functions used, and when, how often and for how long the Game is used.
+* **Device and connection.** A random number that identifies the installation of
+  the Game, the make and model of the device, the versions of the operating
+  system and of the Game, language, time zone, the approximate location derived
+  from the internet address, such as the country, region or town, the type and
+  availability of the internet connection, and the technical performance of the
+  Game. The names of networks are not recorded.
+* **Errors.** If the Game fails, a technical report about the error and about
+  the state of the device and of the Game at that time.
+* **Advertising.** The offers and advertisements that were available, shown,
+  accepted or completed, how long they were open, and the income resulting from
+  them. The advertising network also processes the advertising identifier of the
+  device and similar identifiers of the device or the app, the internet address
+  and the approximate location derived from it, information about the device,
+  the app and its performance, and interactions with advertisements.
+* **Google Play Games.** If you are signed in to Google Play Games, or connect
+  it in the Game, your progress is stored in your own Google account so that you
+  can continue on another device. The Game reads the identifier of your Google
+  Play Games account in order to keep the progress of different accounts on the
+  same device apart. This identifier remains on the device. We have no access to
+  your account or to the progress stored in it.
+* **Age range.** Where the law requires app stores to provide apps with the age
+  range of a user, the Game requests it. It is stored on the device and is used
+  only to provide an experience that is suitable for the age range concerned. It
+  is not used for statistics.
+* **Messages.** If you contact us, your contact details and the content of your
+  message.
 
-## Saving your progress with Google Play Games
+## 2. How information is collected
 
-On Android the app can also save your progress in **your own Google account**, so
-that you can go on playing on another phone. This happens if you're signed in to
-Google Play Games or tap "Connect" in the app. Without it you can play just the
-same.
+Most of this information arises automatically when the Game is used. It is
+collected by the Game and by the following services, which are integrated into
+it and are provided by Google:
 
-* Saved are your coins, levels, stars, best score, themes, streaks, achievements,
-  unfinished games and how long you have played.
-* We can't open your account and don't get to see what is saved there.
-* The app reads the ID of your Google Play Games account to keep the progress of
-  two accounts on one phone apart. It keeps this ID on your phone and sends it to
-  nobody.
-* Google itself handles data to run Google Play Games, such as your player name,
-  how the service is used and technical reports:
-  <https://policies.google.com/privacy>.
+* Google Analytics for Firebase, which provides statistics on the use of the
+  Game,
+* Firebase Crashlytics, which provides error reports,
+* Firebase Remote Config, which provides settings and allows versions of the
+  Game to be compared,
+* Google AdMob, including Google's tools for privacy choices, which supplies and
+  measures advertisements,
+* Google Play Games services, which store progress, and Google Play, which
+  provides installations, updates, ratings and, where applicable, the age range.
 
-The progress stays in your account until you delete it. How to do that:
-<https://support.google.com/googleplay/answer/9130646>. While the app is still
-connected, it saves again the next time you play.
-
-## Game statistics and crash reports
-
-To see what to improve, the app can send simple facts about how it is played
-through **Google Analytics for Firebase**, and crash reports through **Firebase
-Crashlytics**:
-
-* games: mode, level, score, lines, length, how the game ended, whether it was
-  continued and how difficult it was, which blocks came, where you put them and
-  how long you thought about it,
-* ads: which offer was shown, whether you accepted it, whether the ad was
-  watched to the end, how long it was open, whether an ad could be loaded and
-  what Google paid us for it,
-* your connection: Wi-Fi, mobile data, other or none, and how many games you
-  played with and without internet. Never the name or address of a network,
-* how you use the app: pages opened, daily reward, streak, spins, goals, coins,
-  themes, sound, music and vibration on or off, when you accepted the terms,
-  whether your progress is saved online, when you leave the app and come back,
-* how smoothly the game runs,
-* technical facts Google adds by itself: a random number for this
-  installation, app version, phone model, system version, language, country or
-  region (from your IP address), when the app is opened and for how long,
-* after a crash: what went wrong and the state of the device.
-
-We use this only to improve the game: its blocks, its difficulty, its ads and its
-stability. We don't sell it, and it is not used to choose or personalise ads.
-
-**Small tests.** To find out what makes the game better, we sometimes give a small
-group of players a slightly different one: other blocks, another difficulty, or
-full-screen ads a little less or more often. Who is in the group is drawn at
-random, in some tests among players of one kind, such as new ones. We compare how
-both groups play and whether they come back. For this, **Firebase Remote Config**
-gets the random number of this installation, app version, system version, language,
-country, time zone and broad facts such as whether you have played 5 or 100 games.
-Without game statistics you are in no test and play the usual game.
-
-If you're in the EEA, the UK or Switzerland, nothing of this is sent until you say
-yes to a separate question, and you can play without saying yes. Everywhere, you
-can switch it off at any time in the app under Settings, Terms and privacy.
-Switching it off also resets the random number, so new data could not be linked
-to the old. Statistics are deleted after at most 14 months and crash reports
-after 90 days. Totals that point to no single installation may be kept longer.
-
-Google handles this data for us and may store it outside your country:
+On Apple devices, the App Store takes the place of Google Play. Information on
+how Google collects and processes information from apps that use its services is
+available at <https://policies.google.com/technologies/partner-sites>. Further
+information is available at <https://policies.google.com/privacy> and
 <https://firebase.google.com/support/privacy>.
 
-## Advertising
+## 3. Purposes
 
-The app shows ads through **Google AdMob**: optional rewarded ads that you
-choose to watch, and occasional full-screen ads between games. To serve and
-measure ads, Google may collect:
+We use the information for the following purposes:
 
-* your device's advertising ID,
-* approximate location from your IP address,
-* device and app information, and ad interactions.
+* to provide, operate, secure and maintain the Game and to save progress,
+* to analyse how the Game is used and to develop, test, balance and improve its
+  content, rules, difficulty, functions, rewards and advertising,
+* to display, limit and measure the advertisements that finance the Game,
+* to identify and correct errors and to prevent manipulation, misuse and fraud,
+* to answer messages and to provide support,
+* to comply with legal obligations and to establish, exercise or defend legal
+  claims.
 
-Google's use of this data is described at
-<https://policies.google.com/technologies/partner-sites>.
+To evaluate improvements, different versions of content, functions or
+advertising may be provided to groups of players selected at random, and the
+results of these groups may be compared. We may also analyse the course of games
+with other tools, in a form that contains neither the number of the installation
+nor any information about the device.
 
-If you're in the EEA, the UK or Switzerland, you'll be asked for consent before
-personalised ads are shown. You can change your choice at any time in the app
-under Settings, Terms and privacy. You can also reset or delete your advertising
-ID in your device settings. On iPhone and iPad, the app asks before ads may track
-you across other apps.
+Information about play and progress is not used to select personalised
+advertisements. We do not use the information to establish your identity, and we
+do not take decisions about you that have legal or similarly significant
+effects.
 
-## Who gets data, and how it is protected
+## 4. Legal grounds
 
-Only Google gets data from the app, as described above, and passes on what its
-advertising partners need to show an ad. We give it to nobody else, unless the law
-makes us. To study how the game is played we may use other tools too, but only with
-games that carry no ID and nothing about the phone, so that they point to nobody.
+In the European Economic Area, the United Kingdom and Switzerland, statistics,
+error reports and comparisons of versions are based on your consent, as are
+personalised advertisements. Providing the Game and saving progress are
+necessary for the performance of our agreement with you. Other processing, such
+as preventing misuse, supplying advertisements that are not personalised and
+defending legal claims, is based on our legitimate interest in operating a
+secure and free game, on legal obligations or, where the law requires it, on
+your consent.
 
-The Google services in the app send data encrypted. Only we and Google can open
-the statistics, and they carry no name or address. What is saved on your device
-can't be opened by other apps.
+In other places, we process the information on the basis of your acceptance of
+the Terms and Conditions and this Privacy Policy, for the performance of our
+agreement with you, for the legitimate purposes described in section 3, or on
+any other ground that the applicable law recognises.
 
-In the EEA, the UK and Switzerland, we rely on your consent for statistics and
-for personalised ads. Taking it back is as easy as giving it, and changes nothing
-about what was done before. For the rest we rely on our interest in offering a
-free game that works.
+## 5. Advertising and your choices
 
-## Your rights
+Advertisements are supplied by Google AdMob and its advertising partners.
+Depending on the place where you live, your choices and your age range, they may
+be personalised, that is, selected on the basis of interests derived from the
+use of different apps and websites, or not personalised, that is, selected on
+the basis of general information such as the approximate location and the
+content of the app.
 
-Depending on where you live, you can ask to see, correct or delete data about
-you, take back your consent, and complain to your data protection authority.
-Write to the address below. The statistics carry no name or address, so we may
-not be able to tell which ones are yours; switching them off in the app always
-works at once.
+* In the European Economic Area, the United Kingdom and Switzerland, you are
+  asked for your choice before personalised advertisements are shown. You can
+  change it at any time in the Game under Settings, Terms and privacy.
+* In those states of the United States whose laws provide for it, you can opt
+  out of the use of information for personalised advertising, which these laws
+  also call "sale", "sharing" or "targeted advertising", in the same place.
+* On Android devices, you can reset or delete the advertising identifier in the
+  settings of the device. On Apple devices, permission is requested before
+  advertisements may track you across the apps of other companies, and you can
+  change your answer in the settings of the device.
 
-## Children
+If you do not agree to personalised advertisements, you can continue to use the
+Game in full and without charge, with advertisements that are not personalised.
 
-The app is not directed at children under 13 and does not knowingly collect
-data from them. If you think that a child has given us data, write to us, and we
-delete it.
+## 6. Recipients
 
-## Changes
+* Google receives the information as the provider of the services listed in
+  section 2. For statistics, error reports and comparisons of versions, it
+  processes the information on our behalf. For advertising, Google Play and
+  Google Play Games, it also acts under its own responsibility.
+* Advertising partners receive the information that is needed to deliver and
+  measure an advertisement, to the extent permitted by your choices.
+* Providers of hosting, storage, analysis and communication services may process
+  information on our behalf and in accordance with our instructions.
+* Authorities, courts and advisers may receive information where the law
+  requires it, or where this is necessary to establish, exercise or defend legal
+  claims or to protect the rights and safety of players, third parties or us.
+* If the Game or our business is transferred to another company, the information
+  may be transferred with it and remains subject to this Privacy Policy.
 
-If this policy changes in a way that matters to you, the app shows it again and
-asks you to accept it before you play on.
+We do not sell your information for money.
 
-## Contact
+## 7. International transfers
 
-Questions: **[YOUR CONTACT EMAIL]**
+The information may be processed in countries other than the one in which you
+live, including the United States, whose data protection laws may differ from
+yours. Where the law requires it, transfers are protected by recognised
+safeguards, such as adequacy decisions or the standard contractual clauses
+approved by the European Commission.
+
+## 8. Retention
+
+* Information stored on your device remains there until you uninstall the Game
+  or clear its data. If your device creates backups in your own Google or Apple
+  account, a copy may be kept there.
+* Statistics that are linked to the number of an installation are deleted after
+  14 months at the latest, and error reports after 90 days. Summaries that do
+  not refer to an individual installation may be kept for longer.
+* Progress in Google Play Games remains in your Google account until you delete
+  it, as described at <https://support.google.com/googleplay/answer/9130646>.
+  While the Game is connected, it saves the progress again when you next play.
+* Messages are kept for as long as is necessary to deal with them and to comply
+  with legal obligations.
+* The retention of information that Google processes for advertising is
+  described at <https://policies.google.com/technologies/retention>.
+
+## 9. Your choices and rights
+
+### In the Game and on your device
+
+Both documents and, where available, your choices for advertising and statistics
+can be found in the Game under Settings, Terms and privacy. You can end all
+collection by the Game at any time by uninstalling it. If you install it again,
+it receives a new random number that is not connected with the previous one.
+
+### European Economic Area, United Kingdom and Switzerland
+
+Statistics, error reports and comparisons of versions start only if you agree to
+them in answer to a separate question. You can play without agreeing, and you
+can withdraw your consent at any time with the switch under Settings, Terms and
+privacy. The random number is then reset. Withdrawal does not affect processing
+that took place before it. You also have the right to access, rectify and erase
+information about you, to restrict or object to its processing, to receive it in
+a portable form, and to lodge a complaint with a data protection authority.
+
+### United States
+
+Depending on the state in which you live, you may have the right to know and
+access the personal information that is collected, to correct or delete it, to
+obtain a portable copy, to opt out of its sale or sharing and of targeted
+advertising as described in section 5, and not to be treated less favourably for
+exercising these rights. You may use an authorised agent. If we refuse a
+request, you may appeal by replying to our decision. We do not knowingly sell or
+share the personal information of persons under 16 years of age.
+
+### Other places
+
+The law of the place where you live, for example in Brazil or India, may give
+you similar rights, including rights to information, access, correction and
+deletion, to withdraw consent, to nominate another person to exercise your
+rights, and to complain to the competent authority.
+
+### Exercising your rights
+
+Please write to the address in section 13. We answer within the periods laid
+down by law. Because the information is not linked to your name, we may not be
+able to assign it to you without further details and may ask you for them.
+
+## 10. Children and young people
+
+The Game is not directed to children under 13 years of age, and we do not
+knowingly collect personal information from them. If the app store informs the
+Game that a player is younger than 13, statistics and error reports are switched
+off, and only advertisements for general audiences without personalisation are
+requested. If the app store informs the Game that a player is between 13 and 17
+years old, personalised advertisements are not requested. If you are a parent or
+guardian and believe that a child has provided us with information, please
+contact us so that we can delete it.
+
+## 11. Security
+
+Information is transmitted in encrypted form, and access to it is limited to
+persons and service providers who need it for the purposes described above.
+However, no method of transmission or storage is completely secure, and we
+cannot guarantee absolute security.
+
+## 12. Changes to this Privacy Policy
+
+We may amend this Privacy Policy, for example to reflect new functions, services
+or legal requirements. If an amendment is material, the Game presents the
+updated version for acceptance before you continue to play. Other amendments
+apply from the time when they are published with a new date.
+
+## 13. Contact
+
+**[YOUR NAME OR STUDIO]**, [YOUR COUNTRY], email: **[YOUR CONTACT EMAIL]**

@@ -4,8 +4,11 @@ import android.app.ActivityManager
 import android.app.AlertDialog
 import android.app.ApplicationExitInfo
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
+import android.view.WindowManager
 import android.widget.ScrollView
 import android.widget.TextView
 import io.flutter.embedding.android.FlutterActivity
@@ -16,17 +19,56 @@ import java.util.Date
 class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        CloudSave(this, flutterEngine.dartExecutor.binaryMessenger)
+        val messenger = flutterEngine.dartExecutor.binaryMessenger
+        CloudSave(this, messenger)
+        Phone(this, messenger)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // The volume buttons change the game's sound, also while it is silent.
+        volumeControlStream = AudioManager.STREAM_MUSIC
+        stayAwake()
+    }
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        stayAwake()
+    }
+
+    /**
+     * Thinking is part of the game. Many phones go dark after 15 or 30 seconds;
+     * here that waits until two minutes after the last touch.
+     */
+    private fun stayAwake() {
+        val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+        val view = window.decorView
+        view.removeCallbacks(letSleep)
+        if (window.attributes.flags and flag == 0) window.addFlags(flag)
+        view.postDelayed(letSleep, 2 * 60_000L)
+    }
+
+    private val letSleep = Runnable {
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         try {
-            collectCrashReport()?.let(::showCrashReport)
+            if (isTestVersion()) collectCrashReport()?.let(::showCrashReport)
         } catch (_: Throwable) {
             // Diagnostics must never stop the game from starting.
         }
     }
+
+    /**
+     * With Google's test ads in it, this is not the version from the store. Only
+     * testers get to see what went wrong; for everybody else Crashlytics does it.
+     */
+    private fun isTestVersion(): Boolean = packageManager
+        .getApplicationInfo(packageName, PackageManager.GET_META_DATA)
+        .metaData?.getString("com.google.android.gms.ads.APPLICATION_ID")
+        ?.startsWith("ca-app-pub-3940256099942544") ?: false
 
     /** Crash details from the previous run, or null if it ended normally. */
     private fun collectCrashReport(): String? {

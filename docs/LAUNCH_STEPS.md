@@ -21,9 +21,11 @@ tell Claude "build the release" (or follow step 8 yourself).
      (`com.google.android.gms.ads.APPLICATION_ID`);
    - the two ad unit IDs → `lib/ads/ad_service.dart`
      (`_releaseRewardedAndroid`, `_releaseInterstitialAndroid`).
-5. **Consent message** (required for players in Europe/UK): AdMob → Privacy
-   & messaging → European regulations → create and publish a message. The
-   game already shows it.
+5. **Privacy messages**: AdMob → Privacy & messaging. Create and publish two:
+   - **European regulations** (Europe, UK). The game already shows it.
+   - **US state regulations**, with "All current and future supported US states".
+     Then players there find *Ad choices* in the settings. A game studio paid
+     $1.4 million in 2025 because this was missing ([LEGAL.md](LEGAL.md)).
 6. **Never tap your own real ads.** Add your phone as a test device: AdMob →
    Settings → Test devices.
 
@@ -37,8 +39,9 @@ tell Claude "build the release" (or follow step 8 yourself).
    3. Before uploading, fill in `[YOUR NAME OR STUDIO]`, `[YOUR CONTACT
       EMAIL]`, `[YOUR COUNTRY]` and `[DATE]` in the three pages, and the same
       in `PRIVACY.md` and `TERMS.md` (or send them to Claude and say "fill in
-      my name"). Players see these texts inside the game. If you can, let a
-      lawyer read the terms once: they were written with care, but not by one.
+      my name"). Players see these texts inside the game. **Let a lawyer read
+      both once before the launch**: they were written with care, but not by one.
+      The questions to ask are at the end of [LEGAL.md](LEGAL.md).
    4. In `app-ads.txt`, replace the comment lines with the one line AdMob
       gives you (AdMob → Apps → app-ads.txt).
    5. In the repository: Settings → Pages → Deploy from branch → `main`.

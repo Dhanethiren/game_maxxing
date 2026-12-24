@@ -148,9 +148,6 @@ class L10nKo extends L10n {
   String get termsPrivacy => '약관 및 개인정보';
 
   @override
-  String get gameStats => '게임 통계';
-
-  @override
   String get privacyPolicy => '개인정보처리방침';
 
   @override

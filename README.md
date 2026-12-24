@@ -57,9 +57,10 @@ lib/
   game/                      rules: pieces, board, scoring, fair dealer, Journey levels
   ads/ad_service.dart        AdMob rewarded + interstitial ads, consent form (UMP)
   ads/ad_policy.dart         when an interstitial may appear
-  audio/sound_service.dart   sound effects and music
+  audio/sound_service.dart   sound effects and music; music_switch.dart decides when it plays
   services/                  player profile, progression (levels, streaks, missions), reward offers
   services/cloud_save.dart   progress in Google Play Games; saved_progress.dart joins two phones
+  services/phone.dart        small questions to Android (Phone.kt): other music, edges, age group
   ui/                        home, game, Journey map, spin wheel, themes, dialogs, effects
   l10n/                      translations: app_<language>.arb (11 languages) + helpers
 assets/art/                  logo, icons, theme landscapes, Journey map
@@ -75,6 +76,7 @@ docs/APP_STORE.md            App Store launch: what's prepared, ranking, your st
 docs/LAUNCH_STEPS.md         the simple list: real ads, website, signing, Play release
 docs/DATA.md                 what the game records, and how to read it
 docs/EXPERIMENTS.md          trying a change on 10% of the players first
+docs/LEGAL.md                what the terms protect against, and what a lawyer should check
 site/                        privacy, terms + app-ads.txt to host on GitHub Pages
 store/listings/              store text in 11 languages (tool/listings.py checks limits)
 store/screenshots_ios/       App Store screenshots: iPhone 6.9" and iPad 13"

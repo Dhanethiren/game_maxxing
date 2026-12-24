@@ -376,12 +376,6 @@ abstract class L10n {
   /// **'Terms and privacy'**
   String get termsPrivacy;
 
-  /// No description provided for @gameStats.
-  ///
-  /// In en, this message translates to:
-  /// **'Game statistics'**
-  String get gameStats;
-
   /// No description provided for @privacyPolicy.
   ///
   /// In en, this message translates to:

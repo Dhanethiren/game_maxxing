@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../game/dealer.dart';
 import '../game/rules.dart';
 import 'achievements.dart';
+import 'phone.dart';
 import 'progression.dart';
 
 /// Minimal key-value storage used by [PlayerProfile].
@@ -221,7 +222,7 @@ class PlayerProfile extends ChangeNotifier {
   // ------------------------------------------------------------------- terms
   /// Raise this when TERMS.md or PRIVACY.md change in a way that matters to
   /// players: everyone is then asked to accept again.
-  static const termsVersion = 3;
+  static const termsVersion = 4;
 
   /// Without this there is no game, no ad and no statistics.
   bool get termsAccepted => _int('terms') >= termsVersion;
@@ -231,13 +232,21 @@ class PlayerProfile extends ChangeNotifier {
   Future<void> acceptTerms() => _set('terms', termsVersion);
 
   // -------------------------------------------------------------- statistics
-  /// The player's own answer to sending game statistics; null = never gave one.
-  bool? get statsChoice => _store.get('statsChoice') as bool?;
-  Future<void> setStatsChoice(bool v) => _set('statsChoice', v);
+  /// The player's own answer to sending game statistics; null = was never
+  /// asked, because accepting the terms covers it (see GameStats.optional).
+  bool? get statsChoice => _store.get('statsAnswer') as bool?;
+  Future<void> setStatsChoice(bool v) => _set('statsAnswer', v);
 
   /// Whether this player must be asked first; null = not known yet.
   bool? get statsMustAsk => _store.get('statsMustAsk') as bool?;
   Future<void> setStatsMustAsk(bool v) => _store.set('statsMustAsk', v);
+
+  /// What the app store says about the player's age, where it has to
+  /// ([Phone.ageGroup]). Stays on this phone.
+  AgeGroup? get ageGroup => AgeGroup.values.asNameMap()[_str('ageGroup')];
+  Future<void> setAgeGroup(AgeGroup? group) => group == null
+      ? _store.remove('ageGroup')
+      : _store.set('ageGroup', group.name);
 
   /// Games with and without internet (see PlayLog). Null forgets them.
   String? get playLog => _str('playLog');

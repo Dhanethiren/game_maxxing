@@ -155,9 +155,6 @@ class L10nTr extends L10n {
   String get termsPrivacy => 'Koşullar ve gizlilik';
 
   @override
-  String get gameStats => 'Oyun istatistikleri';
-
-  @override
   String get privacyPolicy => 'Gizlilik politikası';
 
   @override

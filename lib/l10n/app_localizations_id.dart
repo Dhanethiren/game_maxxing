@@ -155,9 +155,6 @@ class L10nId extends L10n {
   String get termsPrivacy => 'Ketentuan dan privasi';
 
   @override
-  String get gameStats => 'Statistik game';
-
-  @override
   String get privacyPolicy => 'Kebijakan privasi';
 
   @override

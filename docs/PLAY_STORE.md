@@ -1,6 +1,6 @@
 # Google Play launch guide and policy audit
 
-The status below reflects the app at version 2.2.2, checked in December 2026. Run `python3 tool/preflight.py` before every upload. It checks the
+The status below reflects the app at version 2.9.0, checked in December 2026. Run `python3 tool/preflight.py` before every upload. It checks the
 blocking items automatically.
 
 ## 1. Status at a glance
@@ -18,7 +18,16 @@ blocking items automatically.
   special type. There are no sensitive or runtime permissions, so no
   permission declarations are needed.
 - **Google-certified consent (UMP)** for the EEA, UK and Switzerland, plus an
-  in-app *Privacy options* button when Google requires one.
+  in-app *Ad choices* button when Google requires one.
+- **Only ads that suit the game**: up to "PG", so nothing about gambling or
+  alcohol (`AdMobService.careFor`). Play wants ads that fit the rating of the
+  game: a ["Teen" ad in a game for "Everyone"](https://support.google.com/googleplay/android-developer/answer/9857753)
+  is its first example of a violation. "PG" is what AdMob allows
+  [in family games](https://support.google.com/admob/answer/10477886) too. The
+  limit in the code counts, not the one on the AdMob website.
+- **Age laws** (Texas, California, Brazil and others): the game asks Google Play
+  for the age group where the law wants it, and protects young players
+  ([LEGAL.md](LEGAL.md)).
 - **Ads follow AdMob placement rules**:
   - Every rewarded offer is opt-in and says *before* the ad plays that an ad
     will play and what you get.
@@ -66,6 +75,8 @@ blocking items automatically.
 | AdMob rewarded disclosure | ✅ (fixed now) | Every rewarded button names the ad and the reward, e.g. "Watch ad: ×2 coins", "Watch ad & spin" with "Prize is random: 10 to 200 coins". |
 | AdMob interstitial placement | ✅ | Never on app launch or exit, never on every tap, always preloaded. |
 | GDPR/UK consent (Google-certified CMP) | ✅ code / you | UMP is built in. **Create the GDPR message in AdMob → Privacy & messaging**, or no form shows. |
+| US state privacy laws | ✅ code / you | The way out of personalised ads must be in the app. **Create the US states message** in the same place, with [all current and future states](https://support.google.com/admob/answer/10860309): then *Ad choices* appears in the settings of players there. |
+| Age signals | ✅ code | Asked only where the law requires it, used only to protect, never stored outside the phone. It answers only in a game installed by Play, so try it in the closed test. |
 | Families policy | ✅ | Target audience is 13+. Nothing in the art (plain blocks, no characters) or the wording is aimed at children; keep it that way in ads and the listing. |
 | Simulated gambling / loot boxes | ✅ | The daily spin costs nothing (free or rewarded ad) and pays only in-game coins. If you ever **sell** spins or random items, you must show the odds before purchase. |
 | Misleading claims / health | ⚠️ | Say "relaxing" and "calming". **Don't** claim it "reduces stress or anxiety" or treats anything. Unproven health claims break the Misleading Claims policy. |
@@ -82,7 +93,8 @@ blocking items automatically.
    12-tester rule.
 2. **AdMob account**:
    - Add the app as "not yet published" and create both ad units.
-   - Set up the **GDPR** message, and optionally the **US states** message.
+   - Set up the **GDPR** message and the **US states** message. The privacy
+     policy promises both.
    - Put the IDs into the code (blocking #2).
 3. **Website + app-ads.txt**: publish the line AdMob gives you at
    `https://<your-domain>/app-ads.txt`. Add the same site as the *Website* in
@@ -133,9 +145,9 @@ blocking items automatically.
     Mobile Ads SDK and through Firebase (game statistics and crash reports,
     see [DATA.md](DATA.md)).
   - *Encrypted in transit?* **Yes**.
-  - *Way to request deletion?* No user accounts. Ad data is controlled by the
-    user's device ad settings; statistics can be switched off in the game under
-    Settings, Terms and privacy.
+  - *Way to request deletion?* **Yes**, by email: the privacy policy says how, and
+    statistics are deleted after 14 months by themselves. There are no user
+    accounts.
   - Data types, for the Ads SDK and Firebase together:
 
     | Category | Data type |
@@ -153,10 +165,10 @@ blocking items automatically.
     small group ([EXPERIMENTS.md](EXPERIMENTS.md)) add no new type: Firebase
     Remote Config uses the random number of the installation (**Device or other
     IDs**), for **Analytics**.
-  - For **App interactions**, **Crash logs** and **Diagnostics** also pick
-    *Collected*, and *Users can choose whether this data is collected* only
-    if the form lets you answer it for Firebase alone: the ads part is always
-    on, so the safe answer is "required".
+  - Is the data required, or can users choose? **Required**, for every type.
+    "Optional" is only allowed if [all users can choose](https://support.google.com/googleplay/android-developer/answer/10787469),
+    and only players in Europe and on iPhone have the switch.
+  - The **age group** stays on the phone, so it isn't "collected".
   - With Google Play Games, the saved progress goes into the player's own Google
     account. Google lists what its part collects under
     [data collection](https://developer.android.com/games/pgs/data-collection):

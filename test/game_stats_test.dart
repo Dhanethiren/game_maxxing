@@ -349,41 +349,41 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('the switch, one step behind the documents', (tester) async {
+  // Accepting the terms covers the statistics: no switch, and an answer from the
+  // time when there was one for everybody ('statsChoice') no longer counts.
+  testWidgets('outside Europe there is no switch', (tester) async {
     setScreen(tester, const Size(390, 844));
-    final (app, sink) = services(stored: {'tutorialDone': true});
+    final (app, sink) = services(
+      stored: {'tutorialDone': true, 'statsChoice': false},
+    );
     await app.stats.start(Future.value(false));
+    expect(app.stats.on, isTrue);
+    expect(sink.allowed, [true]);
     await tester.pumpWidget(BloxApp(services: app));
     await settle(tester);
     showSettings(tester.element(find.byType(HomeScreen)));
     await settle(tester);
     await tester.tap(find.text('Terms and privacy'));
     await settle(tester);
+    expect(find.text('Terms and conditions'), findsOneWidget);
     expect(find.byType(Switch), findsNothing);
-    await tester.tap(find.text('Game statistics'));
-    await settle(tester);
-    expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
-    await tester.tap(find.byType(Switch));
-    await settle(tester);
-    expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
-    expect(sink.allowed, [true, false]);
-    await tester.tap(find.text('Done').last);
-    await settle(tester);
-    await tester.runAsync(() async {
-      await tester.tap(find.text('Privacy policy'));
-      await Future<void>.delayed(const Duration(milliseconds: 200));
-    });
-    await settle(tester);
-    await tester.scrollUntilVisible(
-      find.text('Game statistics and crash reports'),
-      400,
-      scrollable: find.descendant(
-        of: find.byType(ListView),
-        matching: find.byType(Scrollable),
-      ),
-    );
-    expect(find.textContaining('**'), findsNothing);
+    expect(find.textContaining('tatistics'), findsNothing);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  test('a no given in Europe also counts on a journey elsewhere', () async {
+    final (stats, sink, p) = make(stored: {'statsMustAsk': true});
+    await stats.start(Future.value(true));
+    await stats.choose(false);
+    final (away, there, _) = make(
+      stored: {'statsMustAsk': true, 'statsAnswer': p.statsChoice!},
+    );
+    await away.start(Future.value(false));
+    expect(away.mustAsk, isFalse);
+    expect(away.on, isFalse);
+    expect(away.optional, isTrue, reason: 'and can still be changed');
+    expect(sink.events, isEmpty);
+    expect(there.events, isEmpty);
   });
 
   // Taking a yes back must be as easy as giving it.
@@ -395,14 +395,13 @@ void main() {
       debugDefaultTargetPlatformOverride = platform;
       setScreen(tester, const Size(390, 844));
       final (app, sink) = services(
-        stored: {'tutorialDone': true, 'statsChoice': true},
+        stored: {'tutorialDone': true, 'statsAnswer': true},
       );
       await app.stats.start(Future.value(europe));
       await tester.pumpWidget(BloxApp(services: app));
       await settle(tester);
       showPrivacy(tester.element(find.byType(HomeScreen)), adOptions: true);
       await settle(tester);
-      expect(find.text('Game statistics'), findsNothing);
       await tester.tap(find.byType(Switch));
       await settle(tester);
       expect(sink.allowed.last, isFalse);
@@ -438,7 +437,7 @@ void main() {
           ),
         ]) {
           final (app, _) = services(
-            stored: {'tutorialDone': true, 'statsChoice': true},
+            stored: {'tutorialDone': true, 'statsAnswer': true},
           );
           await app.stats.start(Future.value(name.endsWith('Europe')));
           await tester.pumpWidget(BloxApp(key: UniqueKey(), services: app));

@@ -1,6 +1,6 @@
 # Paused work (resume when the owner says so)
 
-Status on 2026-12-23: nothing paused. v2.2.1 (new name Blox!, plain soft blocks, 3- and 4-line clears as one big, smooth wave) is done; what is left needs the owner's accounts, see `docs/LAUNCH_STEPS.md`. History: on 2026-12-11, Bug review fixes are done and pushed (commit d2d5a2a).
+Status on 2026-12-23: nothing paused. v2.2.2 (new name Blox!, plain soft blocks, smooth big clears, sounds of 2.1 with even steps) is done; what is left needs the owner's accounts, see `docs/LAUNCH_STEPS.md`. History: on 2026-12-11, Bug review fixes are done and pushed (commit d2d5a2a).
 Still to do, in this order:
 
 1. **DONE (2026-12-20):** on real effect sizes from 22,086 Upworthy tests the

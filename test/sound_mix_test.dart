@@ -67,30 +67,12 @@ List<Note> clear(
     'clear_${combo.clamp(1, 8)}',
     SoundService.chimeVolume(lines, perfect: perfect),
   ),
-  if (SoundService.hasSweep(lines, perfect: perfect))
-    (Duration.zero, 'sweep', 1),
+  (Duration.zero, 'sweep', 1),
   if (SoundService.linesFile(lines) case final file? when !perfect)
     (Duration.zero, file, 1),
   if (perfect) (Duration.zero, 'perfect', 1),
   if (gem) (SoundService.gemDelay, 'coin', SoundService.gemVolume),
 ];
-
-/// What a small phone speaker gives of [x]: hardly anything below 300 Hz.
-Float32List phone(Float32List x) {
-  const rc = 1 / (2 * pi * 300), a = rc / (rc + 1 / rate);
-  final out = Float32List(x.length);
-  var low = 0.0, before = 0.0;
-  for (var i = 0; i < x.length; i++) {
-    low = a * (low + x[i] - before);
-    before = x[i];
-    out[i] = low;
-  }
-  return out;
-}
-
-double energy(Iterable<double> x) => x.fold(0, (sum, v) => sum + v * v);
-
-double decibels(double energy) => 10 * log(energy + 1e-12) / ln10;
 
 void main() {
   test('no combination of sounds ever crackles (stays under full volume)', () {
@@ -142,28 +124,11 @@ void main() {
     print('loudest mix: ${loudest.toStringAsFixed(2)} ($what)');
   });
 
-  test('3 and 4 lines are the jumps, 5 and 6 grow on in small steps', () {
-    // Over all combos: each chime sounds a little different with the rest.
-    final level = [
-      for (var lines = 1; lines <= 6; lines++)
-        decibels(
-          [
-                for (var combo = 1; combo <= 8; combo++)
-                  energy(phone(render(clear(lines, combo)))),
-              ].reduce((a, b) => a + b) /
-              (8 * rate),
-        ),
-    ];
-    // ignore: avoid_print
-    print(
-      'dB for 1-6 lines: ${level.map((l) => l.toStringAsFixed(1)).join(', ')}',
-    );
-    double step(int lines) => level[lines - 1] - level[lines - 2];
-    expect(step(2).abs(), lessThan(0.5), reason: '1 and 2 as before');
-    expect(step(3), greaterThan(1.8), reason: '3 lines are a jump');
-    expect(step(4), greaterThan(1), reason: '4 lines are one more');
-    for (final lines in [5, 6]) {
-      expect(step(lines), inInclusiveRange(0.4, 0.8), reason: '$lines lines');
+  test('every extra line is the same step louder, without a jump', () {
+    for (var lines = 3; lines <= 6; lines++) {
+      final step =
+          peak(load('lines_$lines')) / peak(load('lines_${lines - 1}'));
+      expect(20 * log(step) / ln10, closeTo(1.5, 0.01), reason: '$lines lines');
     }
   });
 
@@ -173,24 +138,6 @@ void main() {
         load('lines_$lines').length,
         greaterThan(load('lines_${lines - 1}').length),
       );
-    }
-  });
-
-  test('a big clear is one flowing swell, never a second hit', () {
-    // Version 2.2.0 went down by 4 to 5 dB and then struck again, which felt
-    // like a jolt.
-    for (var lines = 3; lines <= 6; lines++) {
-      final wave = phone(render(clear(lines, 1)));
-      final levels = [
-        for (var ms = 0; ms < 1600; ms += 10)
-          decibels(energy(wave.skip(ms * rate ~/ 1000).take(rate * 3 ~/ 100))),
-      ];
-      final deepest = [
-        for (final (i, level) in levels.indexed)
-          min(levels.take(i + 1).reduce(max), levels.skip(i).reduce(max)) -
-              level,
-      ].reduce(max);
-      expect(deepest, lessThan(3), reason: '$lines lines');
     }
   });
 }

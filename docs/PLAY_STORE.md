@@ -1,6 +1,6 @@
 # Google Play launch guide and policy audit
 
-The status below reflects the app at version 2.2.1, checked in December 2026. Run `python3 tool/preflight.py` before every upload. It checks the
+The status below reflects the app at version 2.2.2, checked in December 2026. Run `python3 tool/preflight.py` before every upload. It checks the
 blocking items automatically.
 
 ## 1. Status at a glance

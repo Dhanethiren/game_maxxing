@@ -236,7 +236,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       bool full(Cell Function(int) at) =>
           List.generate(n, at).every(e.clearedColors.containsKey);
       // Three lines or more are the big moments: one long wave of light, in
-      // step with the run of bells. Nothing is struck, shaken or felt twice.
+      // step with the sound. The board never shakes, and there is one buzz.
       final wave = SoundService.isBig(e.lines, perfect: e.perfect);
       final clear = Clearing(
         {...e.clearedColors},
@@ -443,7 +443,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     if (e.combo > 1) context.l10n.comboSub(e.combo),
   ];
 
-  /// Bigger words for bigger clears, with the same steps as the sound.
+  /// Bigger words for bigger clears.
   static double _praiseSize(PlaceEvent e) => switch (e) {
     PlaceEvent(perfect: true) => 46,
     PlaceEvent(lines: 1) => 26,

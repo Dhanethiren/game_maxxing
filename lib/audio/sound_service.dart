@@ -44,7 +44,7 @@ abstract class SoundService {
   void clear({required int lines, required int combo, bool perfect = false});
 
   /// Three or more lines at once, or an emptied board: the big moments. They
-  /// go in one long wave of light and sound.
+  /// go in one long wave of light.
   static bool isBig(int lines, {bool perfect = false}) => lines >= 3 || perfect;
 
   /// When a clear has had its moment; the wave of a big one takes exactly this
@@ -63,15 +63,10 @@ abstract class SoundService {
   /// sounds keep their headroom (test/sound_mix_test.dart mixes every combination
   /// of lines, combo and landing sound) and the bigger sound leads.
   static double chimeVolume(int lines, {bool perfect = false}) {
-    if (perfect) return 0.6;
-    if (lines >= 5) return 0.2;
-    if (lines >= 3) return 0.25;
-    return lines == 2 ? 0.85 : 1.0;
+    if (perfect || lines >= 5) return 0.6;
+    if (lines == 4) return 0.7;
+    return lines >= 2 ? 0.85 : 1.0;
   }
-
-  /// The whoosh of a clear. The sounds for three lines or more bring their own.
-  static bool hasSweep(int lines, {bool perfect = false}) =>
-      lines < 3 || perfect;
 
   /// The multi-line sound for [lines] cleared at once, or null for one line.
   static String? linesFile(int lines) =>
@@ -182,7 +177,7 @@ class AudioplayersSoundService extends SoundService {
       'clear_${combo.clamp(1, 8)}',
       SoundService.chimeVolume(lines, perfect: perfect),
     );
-    if (SoundService.hasSweep(lines, perfect: perfect)) _play('sweep');
+    _play('sweep');
     final multi = SoundService.linesFile(lines);
     if (multi != null && !perfect) _play(multi);
   }

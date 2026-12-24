@@ -21,64 +21,19 @@
   'use strict';
   const { lowpass, warm, reverb, finish, bell, sequence, silence, gauss, rngFor } = core;
 
-  /** A warm, round low tone that opens softly: weight without a knock. */
+  /**
+   * A soft, low "bloom": the weight under big clears. The 2nd and 3rd
+   * harmonics keep it audible on phone speakers, which can't play deep bass.
+   */
   function bloom(f, dur, sr) {
     const n = Math.round(dur * sr);
     const y = new Float32Array(n);
     let ph = 0;
     for (let i = 0; i < n; i++) {
       const t = i / sr;
-      ph += (2 * Math.PI * f) / sr;
-      const open = Math.min(1, t / 0.03);
-      const env = open * open * (3 - 2 * open) * Math.exp(-t / (dur * 0.3)) * Math.min(1, (dur - t) / (dur * 0.2));
-      y[i] = env * (Math.sin(ph) + 0.6 * Math.sin(2 * ph) + 0.3 * Math.sin(3 * ph) + 0.12 * Math.sin(4 * ph));
-    }
-    return y;
-  }
-
-  /**
-   * Evens out the peaks of a dense sound so all of it can be louder. Looks a
-   * few milliseconds ahead and turns the level down smoothly: no crackle.
-   */
-  function limit(x, ceiling, release, sr) {
-    const look = Math.round(0.005 * sr);
-    const n = x.length;
-    const need = new Float32Array(n + look).fill(1);
-    for (let i = 0; i < n; i++) need[i] = Math.min(1, ceiling / Math.max(1e-9, Math.abs(x[i])));
-    const down = 1 - Math.exp(-1 / (0.0012 * sr));
-    const up = 1 - Math.exp(-1 / (release * sr));
-    const queue = new Int32Array(n + look); // rising gains; the front is the lowest ahead
-    const y = new Float32Array(n);
-    let head = 0;
-    let tail = 0;
-    let g = 1;
-    for (let i = 0; i < n + look; i++) {
-      while (tail > head && need[queue[tail - 1]] >= need[i]) tail--;
-      queue[tail++] = i;
-      if (queue[head] < i - look) head++;
-      if (i < look) continue;
-      const low = need[queue[head]];
-      g += (low - g) * (low < g ? down : up);
-      y[i - look] = x[i - look] * g;
-    }
-    return y;
-  }
-
-  /**
-   * Makes `x` carry `db` of energy with no peak above `ceiling`. Energy is
-   * heard the way a phone speaker plays it: without the deep notes, and being
-   * longer counts as much as being louder.
-   */
-  function master(x, db, ceiling, sr) {
-    let y = x;
-    let gain = 1;
-    // The limiter takes some of it away again, so close in on the target.
-    for (let turn = 0; turn < 5; turn++) {
-      const heard = core.highpass(y, 300, sr);
-      let sum = 1e-12;
-      for (let i = 0; i < heard.length; i++) sum += heard[i] * heard[i];
-      gain *= Math.pow(10, db / 20) / Math.sqrt(sum / sr);
-      y = limit(x.map(function (v) { return v * gain; }), ceiling, 0.08, sr);
+      ph += (2 * Math.PI * f * (1 + 0.12 * Math.exp(-t / 0.04))) / sr;
+      const env = Math.min(1, t / 0.01) * Math.exp(-t / (dur * 0.3));
+      y[i] = env * (Math.sin(ph) + 0.5 * Math.sin(2 * ph) + 0.22 * Math.sin(3 * ph));
     }
     return y;
   }
@@ -291,110 +246,131 @@
       key: 'lines',
       name: 'Multi-line clear',
       group: 'Clears',
-      when: 'On top of the chime when one block clears 2 or more lines at once. 3 and 4 lines are the big moments players reach most, so they are far richer than 2: one flowing wave that climbs into a wide chord. From 4 on, every extra line adds the same step (6 is the most one block can clear). A perfect clear plays its own sound instead.',
+      when: 'On top of the chime when one block clears 2 or more lines at once. Every extra line plays a bigger sound: 2, 3, 4, 5 and 6 lines (6 is the most one block can clear). A perfect clear plays its own sound instead.',
       files: ['lines_2', 'lines_3', 'lines_4', 'lines_5', 'lines_6'],
       chipLabels: ['2 lines', '3 lines', '4 lines', '5 lines', '6 lines'],
       chipGroupLabel: 'Lines cleared at once',
       params: {
         accentNote: [10, 7, 13, 1, 'note', 'Accent note'],
-        strikeGap: [85, 40, 200, 1, 'ms', 'Strike spacing (2 lines)'],
-        flow: [27, 15, 60, 1, 'ms', 'Flow speed (3+ lines)'],
+        strikeGap: [85, 40, 200, 1, 'ms', 'Strike spacing (2–3 lines)'],
+        runSpeed: [30, 15, 70, 1, 'ms', 'Run speed (4+ lines)'],
         brightness: [1.25, 0.4, 2.2, 0.05, '×', 'Brightness'],
-        warmth: [0.6, 0, 1, 0.05, '', 'Warm low tone (3+ lines)'],
-        pad: [0.5, 0, 1, 0.05, '', 'Soft chord underneath (3+ lines)'],
+        impact: [0.5, 0, 1, 0.05, '', 'Low impact (3+ lines)'],
         chordRing: [1.8, 0.6, 4, 0.05, 's', 'Chord length'],
         shimmer: [0.6, 0, 1, 0.05, '', 'Sparkle'],
-        air: [0.4, 0, 1, 0.05, '', 'Breath of air (3+ lines)'],
-        big: [-13.75, -22, -9, 0.25, 'dB', 'Loudness of 3 lines'],
-        jump: [1.5, 0, 4, 0.25, 'dB', '4 lines louder than 3'],
-        growth: [0.6, 0, 2, 0.1, 'dB', 'Louder per line after 4'],
+        swell: [0.5, 0, 1, 0.05, '', 'Swell (5+ lines)'],
+        growth: [1.5, 0, 4, 0.25, 'dB', 'Louder per extra line'],
         reverb: [0.32, 0, 0.7, 0.01, '', 'Echo'],
-        volume: [0.411, 0.1, 0.9, 0.001, '', 'Loudness of 2 lines'],
+        volume: [0.82, 0.1, 0.9, 0.01, '', 'Loudness (6 lines)'],
         gameVolume: [0.85, 0, 1, 0.05, '', 'In-game volume'],
       },
+      // Each tier keeps everything from the one below and adds a layer:
       //   2 lines: two bright strikes and a sparkle
-      //   3 lines: one flowing wave, like a hand running over a harp. A warm
-      //            low tone opens, an even run of bells climbs out of it, and
-      //            its notes stay and become a wide chord. Nothing is struck
-      //            twice, so it is strong without a jolt
-      //   4-6:     the same wave, each a step further: it climbs higher, the
-      //            chord is wider and longer, with more sparkle
+      //   3 lines: three climbing strikes, a low bloom and a held chord
+      //   4 lines: a run up the scale into a wider chord, a deeper impact
+      //   5 lines: a longer run, a soft pad and an air swell into the chord
+      //   6 lines: a three-octave run, a minor-to-major lift, the biggest chord
       render(p, g, x) {
         const sr = x.sr;
         const tier = x.index + 2; // lines cleared at once
+        const big = tier - 2; // 0..4
         const b = p.brightness * g.brightness;
         const a = p.accentNote; // C6 by default
-        const room = function (events, wet, tail) {
-          let end = 0;
-          events.forEach(function (e) { end = Math.max(end, e[0] + e[1].length / sr); });
-          return reverb(sequence(events, end + 0.05, sr), { sr, wet: wet, size: g.room, tail: tail });
-        };
-
-        if (tier === 2) {
-          const gap = p.strikeGap / 1000;
-          const ev = [];
-          [[0, 2], [3, 5]].forEach(function (pr, k) {
-            ev.push([k * gap, bell(x.hz(a + pr[0]), k ? 1.2 : 0.8, b, sr), 0.55]);
-            ev.push([k * gap, bell(x.hz(a + pr[1]), k ? 1.3 : 0.9, b, sr), 0.5]);
-          });
-          for (let k = 0; k < 7 && p.shimmer > 0; k++) {
-            const d = a + 2 + (k % 5) + Math.floor(k / 5) * 2;
-            ev.push([gap + 0.04 + k * 0.0321, bell(x.hz(d), 0.7, b * 1.15, sr), p.shimmer * 0.42]);
-          }
-          return finish(room(ev, p.reverb, 1.6), p.volume, sr);
-        }
-
-        const extra = tier - 3; // 0..3
-        const ring = p.chordRing * (1 + 0.12 * extra);
-        // A bell with a soft start that fades out completely.
-        const note = function (d, dur, bright) {
-          return core.fadeOut(core.attack(bell(x.hz(a + d), dur, bright, sr), 0.009, sr), dur * 0.3, sr);
-        };
+        const gap = p.strikeGap / 1000;
+        const step = p.runSpeed / 1000;
+        // From 3 lines a low bloom lands on the clear itself, so the bells can
+        // wait a moment and let the combo chime's first note speak.
+        const t0 = tier >= 3 ? 0.05 : 0;
         const ev = [];
+        const add = function (at, sig, gain) {
+          ev.push([at, sig, gain]);
+        };
 
-        // 1. The run: up the scale from the same low note, a little further
-        //    with every line. It starts briskly, swells, and opens out towards
-        //    the top. C, E and G ring on, the notes between only pass by. From
-        //    4 lines on a second voice follows an octave above, from 5 lines on
-        //    a third one below.
-        const steps = 12 + [0, 1, 3, 5][extra];
-        const time = (steps * p.flow) / 1000;
-        const voices = [[0, 1, 0.8]].concat([[5, 0.3, 0.8], [-5, 0.3 + 0.1 * extra, 0.6]].slice(0, extra));
-        voices.forEach(function (v) {
-          for (let k = Math.max(0, -v[0]); k <= steps; k++) {
-            const stays = [0, 2, 3].includes(k % 5);
-            const at = time * Math.pow(k / steps, 1.15) + Math.abs(v[0]) * 0.0015;
-            const swell = 0.5 + 0.5 * Math.sin((Math.PI / 2) * Math.min(1, k / (steps * 0.6)));
-            const gain = (stays ? 0.4 : 0.26) * swell * (1 - (0.25 * k) / steps) * v[1];
-            ev.push([at, note(k - 10 + v[0], stays ? ring : 0.55, b * v[2]), gain]);
+        // 1. The rise: strikes for 2-3 lines, a run up the scale for 4+.
+        let land;
+        if (tier <= 3) {
+          const pairs = tier === 2 ? [[0, 2], [3, 5]] : [[0, 2], [2, 4], [3, 5]];
+          pairs.forEach(function (pr, k) {
+            const at = t0 + k * gap;
+            const last = k === pairs.length - 1;
+            add(at, bell(x.hz(a + pr[0]), last ? 1.2 : 0.8, b, sr), 0.55);
+            add(at, bell(x.hz(a + pr[1]), last ? 1.3 : 0.9, b, sr), 0.5);
+            if (tier === 3) add(at, bell(x.hz(a + pr[0] - 5), 0.9, 0.6, sr), 0.28);
+          });
+          land = t0 + (pairs.length - 1) * gap;
+        } else {
+          const notes = [10, 13, 16][tier - 4];
+          const from = tier === 4 ? a - 5 : a - 10;
+          for (let k = 0; k < notes; k++) {
+            add(t0 + k * step, bell(x.hz(from + k), 0.55, b, sr), 0.36 + (0.22 * k) / notes);
           }
-        });
-
-        // 2. Weight: a warm low chord that opens from the first moment.
-        [[-10, 0.6], [-15, 0.35], [-7, 0.35]].forEach(function (w, k) {
-          ev.push([0.018 * k, bloom(x.hz(a + w[0]), 0.9 + 0.12 * extra, sr), p.warmth * w[1]]);
-        });
-
-        // 3. Fullness: a soft chord that swells under the run and lets go.
-        const padDur = ring * 0.95;
-        [-8, -7, -5, -3].forEach(function (d) {
-          const y = core.padNote(x.hz(a + d), padDur, sr, { attack: time * 0.8, release: padDur - time * 0.8 });
-          ev.push([0, y, p.pad * (0.27 + 0.05 * extra)]);
-        });
-        if (p.air > 0) ev.push([0, airSwell(time * 0.8, time + 0.6, sr, 90 + tier), p.air * 0.3]);
-
-        // 4. Sparkle that floats up out of the chord.
-        const count = 7 + 3 * extra;
-        for (let k = 0; k < count && p.shimmer > 0; k++) {
-          const d = 5 + (k % 5) - (Math.floor(k / 5) % 2);
-          ev.push([time * 0.85 + k * 0.066, note(d, 0.8, b), p.shimmer * 0.2 * (1 - (0.65 * k) / count)]);
+          land = t0 + notes * step + 0.02;
         }
 
-        const loud = p.big + (extra ? p.jump + p.growth * (extra - 1) : 0);
-        const y = master(room(ev, p.reverb, 1.7 + 0.15 * extra), loud, 0.86, sr);
-        let peak = 0;
-        for (let i = 0; i < y.length; i++) peak = Math.max(peak, Math.abs(y[i]));
-        return finish(y, peak, sr);
+        // 2. Weight: a low bloom at the moment of the clear (3+ lines).
+        if (tier >= 3 && p.impact > 0) {
+          add(0, bloom(x.hz(a - 15), 0.5 + 0.12 * big, sr), p.impact * (0.4 + 0.12 * big));
+          if (tier >= 4) {
+            add(0, bloom(x.hz(a - 12), 0.45 + 0.1 * big, sr), p.impact * 0.25 * big);
+            add(0, core.noiseHit({ dur: 0.12, decay: 0.03, tone: 900, seed: 70 + tier, sr: sr }), p.impact * 0.12 * big);
+          }
+        }
+
+        // 3. The landing chord (3+ lines), wider and longer with every line.
+        if (tier === 6) {
+          // A brief minor-flavoured step first, so the final chord lifts.
+          [-1, 0, 2, 4].forEach(function (d) {
+            add(land, bell(x.hz(a + d), 0.5, b, sr), 0.24);
+          });
+          land += 0.2;
+        }
+        const chord = {
+          3: [0, 2, 3, 4],
+          4: [-5, 0, 2, 3, 4, 5],
+          5: [-10, -5, -2, 0, 2, 3, 4, 5],
+          6: [-10, -5, -2, 0, 1, 2, 3, 5, 7],
+        }[tier];
+        if (chord) {
+          const ring = p.chordRing * (0.75 + 0.15 * (tier - 3));
+          const gain = 0.62 / Math.sqrt(chord.length);
+          chord.forEach(function (d) {
+            add(land, bell(x.hz(a + d), ring, d >= 5 ? b * 1.2 : b, sr), gain);
+          });
+          if (tier >= 5) add(land, bloom(x.hz(a - 15), 0.6, sr), p.impact * 0.3);
+        }
+
+        // 4. Swell: an air sweep rising into the chord and a soft pad under
+        //    it (5+ lines).
+        if (tier >= 5 && p.swell > 0) {
+          add(0, airSwell(land, land + 0.6, sr, 90 + tier), p.swell * 0.35);
+          const padDur = p.chordRing * 1.4;
+          [-10, -7, -5, -3].forEach(function (d) {
+            const pad = core.padNote(x.hz(a + d), padDur, sr, { attack: 0.15, release: padDur * 0.7 });
+            add(land - 0.05, pad, p.swell * 0.2);
+          });
+        }
+
+        // 5. Sparkle: climbing for 2-3 lines, a falling cascade for 4+.
+        if (p.shimmer > 0) {
+          const count = [7, 9, 11, 13, 16][big];
+          const sg = step * 1.07;
+          const start = land + (tier <= 3 ? 0.04 : 0.08);
+          for (let k = 0; k < count; k++) {
+            const d = tier <= 3
+              ? a + 2 + (k % 5) + Math.floor(k / 5) * 2
+              : a + 7 - (k % 5) - (Math.floor(k / 5) % 2);
+            add(start + k * sg, bell(x.hz(d), 0.7, b * 1.15, sr), p.shimmer * 0.42);
+          }
+        }
+
+        // Mix, room and level: every extra line is `growth` dB louder.
+        let end = 0;
+        ev.forEach(function (e) {
+          end = Math.max(end, e[0] + e[1].length / sr);
+        });
+        let y = sequence(ev, end + 0.05, sr);
+        y = reverb(y, { sr, wet: Math.min(0.8, p.reverb + 0.03 * big), size: g.room, tail: 1.6 + 0.3 * big });
+        return finish(y, p.volume * Math.pow(10, (-p.growth * (6 - tier)) / 20), sr);
       },
     },
     {
@@ -650,11 +626,10 @@
     },
   ];
 
-  // One clear the way the game plays it (lib/audio/sound_service.dart): from
-  // three lines up the chime steps back, and the big sound brings its own air.
+  // One clear the way the game plays it (lib/audio/sound_service.dart): the
+  // chime steps back a little as the multi-line sound grows.
   function clearing(t, lines, combo) {
-    const events = [[t, 'place', lines % 3], [t, 'clear', combo, [1, 0.85, 0.25, 0.25, 0.2, 0.2][lines - 1]]];
-    if (lines < 3) events.push([t, 'sweep']);
+    const events = [[t, 'place', lines % 3], [t, 'clear', combo, [1, 0.85, 0.85, 0.7, 0.6, 0.6][lines - 1]], [t, 'sweep']];
     if (lines > 1) events.push([t, 'lines', lines - 2]);
     return events;
   }
@@ -693,12 +668,12 @@
       },
       {
         name: 'Clear 1 → 6 lines at once',
-        desc: '3 and 4 are the big steps, then small even ones',
+        desc: 'Every extra line is one even step bigger',
         events: [0, 1500, 3300, 6000, 9200, 12700].reduce((ev, t, k) => ev.concat(clearing(t, k + 1, 0)), []),
       },
       { name: 'Two lines at once', desc: 'Chime, whoosh and the 2-line sound', events: clearing(0, 2, 0) },
-      { name: 'Three lines at once', desc: 'One flowing wave into a chord', events: clearing(0, 3, 0) },
-      { name: 'Four lines at once', desc: 'The same wave, higher and wider', events: clearing(0, 4, 0) },
+      { name: 'Three lines at once', desc: 'Three climbing strikes and a held chord', events: clearing(0, 3, 0) },
+      { name: 'Four lines at once', desc: 'A run up the scale into a wider chord', events: clearing(0, 4, 0) },
       { name: 'Four lines on a ×4 combo', desc: 'A big clear in the middle of a combo', events: clearing(0, 4, 3) },
       { name: 'Three lines and a gem', desc: 'The gem rings right after the clear', events: clearing(0, 3, 0).concat([[240, 'coin', 0, 0.55]]) },
       { name: 'Perfect clear', desc: 'The whole board empties', events: [[0, 'place', 1], [0, 'clear', 2, 0.6], [0, 'sweep'], [0, 'perfect']] },

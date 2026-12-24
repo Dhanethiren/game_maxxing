@@ -556,34 +556,34 @@ class RoundIconButton extends StatelessWidget {
     super.key,
     required this.icon,
     required this.onPressed,
-    required this.tooltip,
+    required this.label,
   });
 
   final IconData icon;
   final VoidCallback? onPressed;
-  final String tooltip;
+
+  /// What screen readers say.
+  final String label;
 
   @override
   Widget build(BuildContext context) {
     final theme = AppScope.of(context).theme;
     final s = uiScale(context);
-    return Tooltip(
-      message: tooltip,
-      excludeFromSemantics: true,
-      child: PressCap(
-        label: tooltip,
-        onPressed: onPressed,
-        face: theme.card,
-        edge: theme.cardEdge,
-        radius: 16 * s,
-        lip: 3.5 * s,
-        child: SizedBox.square(
-          dimension: 46 * s,
-          child: Icon(
-            icon,
-            size: 26 * s,
-            color: readableOn(theme.accent, theme.card),
-          ),
+    // No Tooltip around it: that takes over every press longer than half a
+    // second, and then the button does nothing. Screen readers get the label.
+    return PressCap(
+      label: label,
+      onPressed: onPressed,
+      face: theme.card,
+      edge: theme.cardEdge,
+      radius: 16 * s,
+      lip: 3.5 * s,
+      child: SizedBox.square(
+        dimension: 46 * s,
+        child: Icon(
+          icon,
+          size: 26 * s,
+          color: readableOn(theme.accent, theme.card),
         ),
       ),
     );

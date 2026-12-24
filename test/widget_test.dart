@@ -48,8 +48,8 @@ final adButton = find.byWidgetPredicate(
   (w) => w is SoftButton && w.kind == ButtonKind.reward,
 );
 
-Finder iconButton(String tooltip) =>
-    find.byWidgetPredicate((w) => w is RoundIconButton && w.tooltip == tooltip);
+Finder iconButton(String label) =>
+    find.byWidgetPredicate((w) => w is RoundIconButton && w.label == label);
 
 void playUntilLost(GameState game, Random rnd) {
   while (!game.isGameOver) {

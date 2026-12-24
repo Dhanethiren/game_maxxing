@@ -1225,7 +1225,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
         children: [
           RoundIconButton(
             icon: Icons.pause_rounded,
-            tooltip: context.l10n.pause,
+            label: context.l10n.pause,
             onPressed: _pause,
           ),
           SizedBox(width: 8 * s),

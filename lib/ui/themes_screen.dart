@@ -56,7 +56,7 @@ class ThemesScreen extends StatelessWidget {
                         children: [
                           RoundIconButton(
                             icon: Icons.arrow_back_rounded,
-                            tooltip: context.l10n.back,
+                            label: context.l10n.back,
                             onPressed: () => Navigator.of(context).pop(),
                           ),
                           Expanded(

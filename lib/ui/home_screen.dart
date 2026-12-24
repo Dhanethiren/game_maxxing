@@ -183,7 +183,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   const Spacer(),
                   RoundIconButton(
                     icon: Icons.settings_rounded,
-                    tooltip: context.l10n.settings,
+                    label: context.l10n.settings,
                     onPressed: () => showSettings(context),
                   ),
                 ],

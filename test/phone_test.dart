@@ -11,7 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import 'game_stats_test.dart' show services;
 import 'lifecycle_test.dart' show settle;
 import 'welcome_test.dart' show CountingAds;
-import 'widget_test.dart' show gameApp, setScreen;
+import 'widget_test.dart' show gameApp, iconButton, setScreen;
 
 /// Answers like Phone.kt does.
 class FakePhone {
@@ -195,6 +195,34 @@ void main() {
     Phone.freeEdges(second);
     await tester.pump();
     expect(phone.edges.last, (0, 0));
+  });
+
+  // Many people press a button longer than half a second.
+  testWidgets('every button also works when it is held', (tester) async {
+    setScreen(tester, const Size(390, 844));
+    Future<void> hold(Finder button) async {
+      final finger = await tester.startGesture(tester.getCenter(button));
+      await tester.pump(const Duration(seconds: 1));
+      await finger.up();
+      await settle(tester);
+    }
+
+    final (app, _) = services(stored: {'tutorialDone': true});
+    await tester.pumpWidget(BloxApp(services: app));
+    await settle(tester);
+    await hold(iconButton('Settings'));
+    expect(find.text('Done'), findsOneWidget);
+    await hold(find.text('Done'));
+    expect(find.text('Done'), findsNothing);
+    await hold(find.text('Themes'));
+    await hold(iconButton('Back'));
+    expect(find.byType(HomeScreen), findsOneWidget);
+    await hold(find.text('Classic'));
+    await hold(iconButton('Pause'));
+    expect(find.text('Paused'), findsOneWidget);
+    await hold(find.text('Resume'));
+    expect(find.text('Paused'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('a phone without answers starts as always', (tester) async {

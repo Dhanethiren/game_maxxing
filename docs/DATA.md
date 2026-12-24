@@ -167,6 +167,13 @@ once more, then `game_start` comes with `test=usual`. Two blocks placed and
 *Restart* gave `game_blocks` with `b01=aszpAdf..`, exactly what was on the board.
 Without internet the tests stay off and the game plays as usual.
 
+Version 2.9.0 was checked as a new installation. With an Indian time zone: nothing
+before *Accept*, then `first_open`, `session_start`, `game_start`,
+`terms_accepted` (`version=4`), `first_move` and `pause`, without another question
+and without a switch in the settings. With a time zone that could be in Europe and
+no answer from Google, nothing is counted until the player has been asked.
+Android's own backup held the game's progress and none of Google's numbers.
+
 ## The questions it answers
 
 | Question | Look at |

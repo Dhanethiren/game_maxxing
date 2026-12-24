@@ -172,7 +172,7 @@ class _JourneyScreenState extends State<JourneyScreen>
                           children: [
                             RoundIconButton(
                               icon: Icons.arrow_back_rounded,
-                              tooltip: l.back,
+                              label: l.back,
                               onPressed: () => Navigator.of(context).pop(),
                             ),
                             Expanded(

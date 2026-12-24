@@ -33,6 +33,12 @@ value of game items; a limit on what can be claimed) and
 * **Calm, complete, true.** They name kinds of information and purposes, not
   every single event; the full list is in [DATA.md](DATA.md). Nothing may be left
   out, denied or put where nobody looks: that is what the others paid for.
+* **A plain page**, like those of [King](https://www.king.com/termsAndConditions),
+  [Supercell](https://supercell.com/en/terms-of-service/) and
+  [Playrix](https://playrix.com/terms/index.html): white, the phone's own font in
+  its normal size, numbered paragraphs, no pictures or colours of the game. None
+  of the three uses small print. Only the window with *Accept* looks like the
+  game, as theirs do.
 * **They must match the game.** `test/documents_test.dart` checks that every
   service in the app is named and that a few key facts stay in. New data or a new
   service: change the documents, the pages in `site/`, the Data safety form and

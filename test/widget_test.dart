@@ -170,6 +170,7 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     expect(find.text('Watch ad & continue'), findsOneWidget);
 
+    await tester.pump(const Duration(milliseconds: 600));
     await tester.tap(find.text('Watch ad & continue'));
     await tester.pumpAndSettle();
     expect(game.isGameOver, isFalse);
@@ -342,6 +343,7 @@ void main() {
     await tester.pump();
     // The "calm" wording waits 0.9 s longer before the revive offer appears.
     await tester.pump(const Duration(seconds: 3));
+    await tester.pump(const Duration(milliseconds: 600));
     await tester.tap(find.text('No thanks'));
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 3));

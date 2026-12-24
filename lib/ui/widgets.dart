@@ -749,12 +749,30 @@ class CoinChip extends StatelessWidget {
   }
 }
 
+/// For a window that opens by itself: it takes no touches for its first half
+/// second. A finger that is still playing must not press a button that appears
+/// under it, least of all one that starts an ad.
+class SettlesFirst extends StatelessWidget {
+  const SettlesFirst({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0, end: 1),
+    duration: const Duration(milliseconds: 500),
+    builder: (_, t, child) => AbsorbPointer(absorbing: t < 1, child: child),
+    child: child,
+  );
+}
+
 /// Shows [builder]'s pop-up over a soft veil. It rises a little as it fades in
-/// and settles without a wobble. [name] is what the statistics call it.
+/// and settles without a wobble. [name] is what the statistics call it. One the
+/// player hasn't asked for opens [byItself] and lets their finger finish first.
 Future<T?> showSoftDialog<T>(
   BuildContext context,
   WidgetBuilder builder, {
   bool dismissible = true,
+  bool byItself = false,
   required String name,
 }) => showGeneralDialog<T>(
   context: context,
@@ -763,7 +781,8 @@ Future<T?> showSoftDialog<T>(
   barrierLabel: context.l10n.close,
   barrierColor: AppScope.read(context).theme.scrim,
   transitionDuration: const Duration(milliseconds: 280),
-  pageBuilder: (context, _, _) => builder(context),
+  pageBuilder: (context, _, _) =>
+      byItself ? SettlesFirst(child: builder(context)) : builder(context),
   transitionBuilder: (context, anim, _, child) {
     final t = CurvedAnimation(
       parent: anim,

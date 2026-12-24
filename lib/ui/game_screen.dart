@@ -1620,153 +1620,157 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       OfferVariant.calm => l.doubleCoinsCalm,
       _ => l.doubleCoinsQuick,
     };
-    return Container(
+    return ColoredBox(
       color: theme.scrim,
-      child: PopupRoom(
-        child: TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0.85, end: 1),
-          duration: const Duration(milliseconds: 380),
-          curve: Curves.easeOutBack,
-          builder: (context, v, child) =>
-              Transform.scale(scale: v, child: child),
-          child: PopCard(
-            title: _journey && _levelWon
-                ? l.levelComplete(game.level!.number)
-                : l.noMoreMoves,
-            picture: _newBest ? GameIcon.trophy : null,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (_journey)
-                  ..._levelResultHeader(s)
-                else ...[
-                  Text(
-                    _newBest ? l.newBest : l.wellPlayed,
-                    style: TextStyle(
-                      fontSize: 15 * s,
-                      fontWeight: _newBest ? FontWeight.w800 : FontWeight.w500,
-                      color: _newBest
-                          ? readableOn(theme.accent, theme.card)
-                          : theme.textSoft,
+      child: SettlesFirst(
+        child: PopupRoom(
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0.85, end: 1),
+            duration: const Duration(milliseconds: 380),
+            curve: Curves.easeOutBack,
+            builder: (context, v, child) =>
+                Transform.scale(scale: v, child: child),
+            child: PopCard(
+              title: _journey && _levelWon
+                  ? l.levelComplete(game.level!.number)
+                  : l.noMoreMoves,
+              picture: _newBest ? GameIcon.trophy : null,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_journey)
+                    ..._levelResultHeader(s)
+                  else ...[
+                    Text(
+                      _newBest ? l.newBest : l.wellPlayed,
+                      style: TextStyle(
+                        fontSize: 15 * s,
+                        fontWeight: _newBest
+                            ? FontWeight.w800
+                            : FontWeight.w500,
+                        color: _newBest
+                            ? readableOn(theme.accent, theme.card)
+                            : theme.textSoft,
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 6 * s),
-                  CountUp(
-                    game.score,
-                    from: 0,
-                    time: const Duration(milliseconds: 900),
-                    style: TextStyle(
-                      fontSize: 64 * s,
-                      height: 1.1,
-                      fontWeight: FontWeight.w700,
-                      color: readableOn(theme.accent, theme.card),
+                    SizedBox(height: 6 * s),
+                    CountUp(
+                      game.score,
+                      from: 0,
+                      time: const Duration(milliseconds: 900),
+                      style: TextStyle(
+                        fontSize: 64 * s,
+                        height: 1.1,
+                        fontWeight: FontWeight.w700,
+                        color: readableOn(theme.accent, theme.card),
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 8 * s),
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: 6 * s,
-                    runSpacing: 6 * s,
-                    children: [
-                      for (final fact in [
-                        if (!_newBest) l.summaryBest(app.profile.bestScore),
-                        l.summaryLines(game.linesClearedTotal),
-                        if (game.maxCombo >= 2) l.summaryCombo(game.maxCombo),
-                      ])
-                        TintBox(
-                          child: Text(
-                            fact,
-                            style: TextStyle(
-                              fontSize: 14 * s,
-                              fontWeight: FontWeight.w500,
-                              color: theme.text,
+                    SizedBox(height: 8 * s),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: 6 * s,
+                      runSpacing: 6 * s,
+                      children: [
+                        for (final fact in [
+                          if (!_newBest) l.summaryBest(app.profile.bestScore),
+                          l.summaryLines(game.linesClearedTotal),
+                          if (game.maxCombo >= 2) l.summaryCombo(game.maxCombo),
+                        ])
+                          TintBox(
+                            child: Text(
+                              fact,
+                              style: TextStyle(
+                                fontSize: 14 * s,
+                                fontWeight: FontWeight.w500,
+                                color: theme.text,
+                              ),
                             ),
                           ),
-                        ),
-                    ],
-                  ),
-                ],
-                SizedBox(height: 14 * s),
-                if (!_journey || _levelWon)
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      GameIconView(GameIcon.coin, size: 32 * s),
-                      SizedBox(width: 6 * s),
-                      Text(
-                        '+${_coinsDoubled ? _coinsEarned * 2 : _coinsEarned}',
-                        style: TextStyle(
-                          fontSize: 22 * s,
-                          fontWeight: FontWeight.w800,
-                          color: theme.text,
-                        ),
-                      ),
-                    ],
-                  ),
-                if (_levelsReached.isNotEmpty) ...[
-                  SizedBox(height: 6 * s),
-                  Text(
-                    l.levelUpLine(
-                      _levelsReached.last,
-                      _levelsReached
-                          .map(Progression.levelUpReward)
-                          .reduce((a, b) => a + b),
+                      ],
                     ),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 15 * s,
-                      fontWeight: FontWeight.w700,
-                      color: readableOn(theme.accent, theme.card),
-                    ),
-                  ),
-                ],
-                SizedBox(height: 18 * s),
-                // The ad may arrive while the panel is open.
-                if (_doubleDecision != null)
-                  ListenableBuilder(
-                    listenable: app.offers.ads.changes,
-                    builder: (context, _) {
-                      if (_doubleAnswered || !app.offers.ads.isReady) {
-                        return const SizedBox.shrink();
-                      }
-                      _doubleShown = true;
-                      return Padding(
-                        padding: EdgeInsets.only(bottom: 12 * s),
-                        child: SizedBox(
-                          width: double.infinity,
-                          child: SoftButton(
-                            label: doubleLabel,
-                            kind: ButtonKind.reward,
-                            large: true,
-                            onPressed: _doubleCoins,
+                  ],
+                  SizedBox(height: 14 * s),
+                  if (!_journey || _levelWon)
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        GameIconView(GameIcon.coin, size: 32 * s),
+                        SizedBox(width: 6 * s),
+                        Text(
+                          '+${_coinsDoubled ? _coinsEarned * 2 : _coinsEarned}',
+                          style: TextStyle(
+                            fontSize: 22 * s,
+                            fontWeight: FontWeight.w800,
+                            color: theme.text,
                           ),
                         ),
-                      );
-                    },
+                      ],
+                    ),
+                  if (_levelsReached.isNotEmpty) ...[
+                    SizedBox(height: 6 * s),
+                    Text(
+                      l.levelUpLine(
+                        _levelsReached.last,
+                        _levelsReached
+                            .map(Progression.levelUpReward)
+                            .reduce((a, b) => a + b),
+                      ),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 15 * s,
+                        fontWeight: FontWeight.w700,
+                        color: readableOn(theme.accent, theme.card),
+                      ),
+                    ),
+                  ],
+                  SizedBox(height: 18 * s),
+                  // The ad may arrive while the panel is open.
+                  if (_doubleDecision != null)
+                    ListenableBuilder(
+                      listenable: app.offers.ads.changes,
+                      builder: (context, _) {
+                        if (_doubleAnswered || !app.offers.ads.isReady) {
+                          return const SizedBox.shrink();
+                        }
+                        _doubleShown = true;
+                        return Padding(
+                          padding: EdgeInsets.only(bottom: 12 * s),
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: SoftButton(
+                              label: doubleLabel,
+                              kind: ButtonKind.reward,
+                              large: true,
+                              onPressed: _doubleCoins,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  SizedBox(
+                    width: double.infinity,
+                    child: _journey && _levelWon
+                        ? SoftButton(
+                            label: l.nextLevel,
+                            icon: Icons.arrow_forward_rounded,
+                            large: true,
+                            onPressed: _nextLevel,
+                          )
+                        : SoftButton(
+                            label: l.tryAgain,
+                            icon: Icons.replay_rounded,
+                            large: true,
+                            onPressed: _playAgain,
+                          ),
                   ),
-                SizedBox(
-                  width: double.infinity,
-                  child: _journey && _levelWon
-                      ? SoftButton(
-                          label: l.nextLevel,
-                          icon: Icons.arrow_forward_rounded,
-                          large: true,
-                          onPressed: _nextLevel,
-                        )
-                      : SoftButton(
-                          label: l.tryAgain,
-                          icon: Icons.replay_rounded,
-                          large: true,
-                          onPressed: _playAgain,
-                        ),
-                ),
-                SizedBox(height: 4 * s),
-                QuietButton(
-                  label: _journey ? l.map : l.home,
-                  icon: _journey ? Icons.map_rounded : Icons.home_rounded,
-                  onPressed: _goHome,
-                ),
-              ],
+                  SizedBox(height: 4 * s),
+                  QuietButton(
+                    label: _journey ? l.map : l.home,
+                    icon: _journey ? Icons.map_rounded : Icons.home_rounded,
+                    onPressed: _goHome,
+                  ),
+                ],
+              ),
             ),
           ),
         ),

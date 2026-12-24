@@ -46,6 +46,7 @@ Future<bool> showReviveOffer(
     context,
     name: 'revive_offer',
     dismissible: false,
+    byItself: true,
     (context) => DialogFrame(
       title: title,
       picture: GameIcon.heart,
@@ -76,6 +77,7 @@ Future<bool> showFreeRevive(BuildContext context) async {
     context,
     name: 'free_revive',
     dismissible: false,
+    byItself: true,
     (context) => DialogFrame(
       title: l.reviveFreeTitle,
       picture: GameIcon.heart,
@@ -362,8 +364,13 @@ class _CloudRow extends StatelessWidget {
 }
 
 /// Offers to save the progress in the player's Google account.
-Future<void> showSaveProgress(BuildContext context) =>
-    showSoftDialog<void>(context, name: 'save_progress', (_) => const _Save());
+Future<void> showSaveProgress(BuildContext context, {bool byItself = false}) =>
+    showSoftDialog<void>(
+      context,
+      name: 'save_progress',
+      byItself: byItself,
+      (_) => const _Save(),
+    );
 
 class _Save extends StatefulWidget {
   const _Save();
@@ -427,6 +434,7 @@ class _SaveState extends State<_Save> {
 Future<void> showWelcomeBack(BuildContext context) => showSoftDialog<void>(
   context,
   name: 'welcome_back',
+  byItself: true,
   (context) => DialogFrame(
     title: context.l10n.welcomeBack,
     picture: GameIcon.trophy,
@@ -509,29 +517,32 @@ class _StatsSwitch extends StatelessWidget {
 /// answers are equally easy, and closing it is a no: nobody is asked twice.
 Future<void> showStatsQuestion(BuildContext context) async {
   final app = AppScope.read(context);
-  final yes = await showSoftDialog<bool>(context, name: 'stats_question', (
+  final yes = await showSoftDialog<bool>(
     context,
-  ) {
-    final l = context.l10n;
-    final s = uiScale(context);
-    return DialogFrame(
-      title: l.statsTitle,
-      children: [
-        bodyText(context, '${l.statsInfo} ${l.statsChange}'),
-        SizedBox(height: 20 * s),
-        SoftButton(
-          label: l.statsYes,
-          onPressed: () => Navigator.pop(context, true),
-        ),
-        SizedBox(height: 10 * s),
-        SoftButton(
-          label: l.noThanks,
-          kind: ButtonKind.secondary,
-          onPressed: () => Navigator.pop(context, false),
-        ),
-      ],
-    );
-  });
+    name: 'stats_question',
+    byItself: true,
+    (context) {
+      final l = context.l10n;
+      final s = uiScale(context);
+      return DialogFrame(
+        title: l.statsTitle,
+        children: [
+          bodyText(context, '${l.statsInfo} ${l.statsChange}'),
+          SizedBox(height: 20 * s),
+          SoftButton(
+            label: l.statsYes,
+            onPressed: () => Navigator.pop(context, true),
+          ),
+          SizedBox(height: 10 * s),
+          SoftButton(
+            label: l.noThanks,
+            kind: ButtonKind.secondary,
+            onPressed: () => Navigator.pop(context, false),
+          ),
+        ],
+      );
+    },
+  );
   await app.stats.choose(yes ?? false);
 }
 
@@ -539,7 +550,10 @@ Future<void> showStatsQuestion(BuildContext context) async {
 
 /// Shows the 7-day login streak and lets the player claim today's coins,
 /// optionally doubled with a rewarded ad. Returns the coins claimed.
-Future<int> showDailyReward(BuildContext context) async {
+Future<int> showDailyReward(
+  BuildContext context, {
+  bool byItself = false,
+}) async {
   final app = AppScope.read(context);
   final day = app.profile.claimableDailyDay();
   if (day == null) {
@@ -581,6 +595,7 @@ Future<int> showDailyReward(BuildContext context) async {
     context,
     name: 'daily',
     dismissible: false,
+    byItself: byItself,
     (context) {
       final s = uiScale(context);
       return DialogFrame(

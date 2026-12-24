@@ -72,7 +72,7 @@ blocking items automatically.
 | Data safety form | Form to fill | Suggested answers in section 4. |
 | Advertising ID declaration | Form to fill | Answer **Yes**, for **Advertising or marketing**, **Analytics** and **Fraud prevention, security and compliance**. |
 | Ads policy: disruptive ads | ✅ | Interstitials are capped (first 3 games ad-free, 1 every 3 games, 3 minutes apart, 4 in the first half hour, then at most one more per 10 minutes) and only shown after the score screen, the placement Google's own [Better Ads Experiences page](https://support.google.com/googleplay/android-developer/answer/12271244) gives as an example of a natural break. |
-| AdMob rewarded disclosure | ✅ (fixed now) | Every rewarded button names the ad and the reward, e.g. "Watch ad: ×2 coins", "Watch ad & spin" with "Prize is random: 10 to 200 coins". |
+| AdMob rewarded disclosure | ✅ (fixed now) | Every rewarded button names the ad and the reward, e.g. "Watch ad: ×2 coins", "Watch ad & spin" with "Prize is random: 10 to 200 coins". A window that opens by itself takes no touches for its first half second, so nobody starts an ad by accident. |
 | AdMob interstitial placement | ✅ | Never on app launch or exit, never on every tap, always preloaded. |
 | GDPR/UK consent (Google-certified CMP) | ✅ code / you | UMP is built in. **Create the GDPR message in AdMob → Privacy & messaging**, or no form shows. |
 | US state privacy laws | ✅ code / you | The way out of personalised ads must be in the app. **Create the US states message** in the same place, with [all current and future states](https://support.google.com/admob/answer/10860309): then *Ad choices* appears in the settings of players there. |

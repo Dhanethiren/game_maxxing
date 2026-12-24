@@ -144,12 +144,11 @@ said no.
 Nothing there? Then check:
 
 - the project: Project settings → Your apps must list `com.gamemaxxing.blocks`,
-- Google Analytics itself: if the Analytics page offers to *enable* it, it is off
-  for this project. It is switched on there, or under
-  [Project settings → Integrations](https://support.google.com/analytics/answer/9289234).
-  Afterwards download `google-services.json` again and build the game with it,
 - the phone: an ad blocker, a private DNS, a VPN or a data saver can stop it,
 - in Europe: Settings → Terms and privacy in the game, where the switch is.
+
+Google Analytics itself is on for this project: on 24 December 2026 Google's
+own server answered with the settings of this very game, set up that morning.
 
 To watch one phone live in *DebugView* (needs a computer and a cable):
 

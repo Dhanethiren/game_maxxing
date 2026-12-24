@@ -21,6 +21,18 @@ import 'ui/game_theme.dart';
 import 'ui/home_screen.dart';
 import 'ui/welcome_screen.dart';
 
+/// The phone's clock and battery sign in [colour], straight on the game's own
+/// background. Flutter's ready-made styles would also paint the phone's bar at
+/// the bottom black; that one stays as it is.
+SystemUiOverlayStyle _signs(Brightness colour) => SystemUiOverlayStyle(
+  statusBarColor: Colors.transparent,
+  statusBarIconBrightness: colour,
+  // iPhones ask for the background instead.
+  statusBarBrightness: colour == Brightness.dark
+      ? Brightness.light
+      : Brightness.dark,
+);
+
 /// Errors nobody caught. Test builds show them on screen so a problem can be
 /// screenshotted; store builds only log them (players never see a stack trace,
 /// except when the app can't start at all).
@@ -209,20 +221,25 @@ class _BloxAppState extends State<BloxApp> {
               ),
             ],
             theme: theme.toThemeData(),
-            builder: (context, child) => MediaQuery.withClampedTextScaling(
-              // Large system fonts are respected, but capped so the board and
-              // buttons still fit on small phones.
-              maxScaleFactor: 1.25,
-              child: Stack(
-                children: [
-                  ?child,
-                  const Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: _ErrorBanner(),
-                  ),
-                ],
+            // The clock and the battery sign stay readable on every screen,
+            // also after the white pages of the terms (DocumentScreen).
+            builder: (context, child) => AnnotatedRegion(
+              value: _signs(theme.dark ? Brightness.light : Brightness.dark),
+              child: MediaQuery.withClampedTextScaling(
+                // Large system fonts are respected, but capped so the board
+                // and buttons still fit on small phones.
+                maxScaleFactor: 1.25,
+                child: Stack(
+                  children: [
+                    ?child,
+                    const Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: _ErrorBanner(),
+                    ),
+                  ],
+                ),
               ),
             ),
             home: const _Start(),

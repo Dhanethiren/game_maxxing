@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:blox/ads/ad_service.dart';
 import 'package:blox/game/game_state.dart';
 import 'package:blox/main.dart';
 import 'package:blox/services/reward_offers.dart';
@@ -103,6 +104,7 @@ void main() {
       playUntilLost(game, Random(7));
       await tester.pump();
       await tester.pump(const Duration(seconds: 3));
+      await tester.pump(const Duration(milliseconds: 600));
       if (find.text('No thanks').evaluate().isNotEmpty) {
         await tester.tap(find.text('No thanks'));
       }
@@ -177,5 +179,54 @@ void main() {
       Locale('ru'),
     ];
     expect(GameFont.family, 'Fredoka');
+  });
+
+  // The buttons appear where the blocks lie. A finger that is still playing at
+  // that moment must not start an ad or leave the result.
+  testWidgets('a window that opens by itself takes no early touch', (
+    tester,
+  ) async {
+    setScreen(tester, const Size(390, 844));
+    final services = makeServices(
+      stored: {'tutorialDone': true, 'bestScore': 1, 'gamesPlayed': 4},
+    );
+    final ads = services.offers.ads as SimulatedAdService;
+    final game = GameState(random: Random(3));
+    await tester.pumpWidget(gameApp(services, game));
+    await tester.pump();
+    playUntilLost(game, Random(7));
+
+    /// Until [button] is there, touching [meanwhile] all the time.
+    Future<void> waitFor(Finder button, {Finder? meanwhile}) async {
+      for (var i = 0; i < 400 && button.evaluate().isEmpty; i++) {
+        if (meanwhile != null) await tester.tap(meanwhile, warnIfMissed: false);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(button, findsOneWidget);
+    }
+
+    Future<void> touchEarly(Finder button) async {
+      for (var t = 0; t < 400; t += 40) {
+        await tester.tap(button, warnIfMissed: false);
+        await tester.pump(const Duration(milliseconds: 40));
+      }
+    }
+
+    final watch = find.text('Watch ad & continue');
+    await waitFor(watch);
+    await touchEarly(watch);
+    expect(ads.rewardedShown, 0);
+    expect(watch, findsOneWidget);
+
+    // A moment later the buttons work.
+    final home = find.text('Home');
+    await waitFor(home, meanwhile: find.text('No thanks'));
+    await touchEarly(home);
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(home, findsOneWidget);
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(home, findsNothing);
+    expect(game.score, 0);
   });
 }

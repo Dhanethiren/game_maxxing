@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,8 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import '../app/app_scope.dart';
 import '../app/screen_watcher.dart';
 import '../l10n/l10n.dart';
-import 'game_theme.dart';
-import 'widgets.dart';
 
 Future<void> showTerms(BuildContext context) =>
     _show(context, 'terms', 'TERMS.md', context.l10n.termsOfUse, true);
@@ -40,7 +36,9 @@ void addFontLicences() => LicenseRegistry.addLicense(() async* {
 });
 
 /// The terms or the privacy policy inside the game, so that they can be read
-/// offline.
+/// offline. As plain as the pages of other studios (King, Supercell, Playrix):
+/// white, dark text in the phone's own font, bold numbered headings, and nothing
+/// of the game's look. The text keeps a normal size: tiny print helps nobody.
 class DocumentScreen extends StatefulWidget {
   const DocumentScreen({
     super.key,
@@ -60,12 +58,49 @@ class DocumentScreen extends StatefulWidget {
 }
 
 class _DocumentScreenState extends State<DocumentScreen> {
+  static const _ink = Color(0xFF222222);
+  static const _link = Color(0xFF1A5FB4);
+
+  /// Without a font of its own: that means the phone's.
+  static final _plain = ThemeData(
+    colorScheme: const ColorScheme.light(
+      primary: _link,
+      surface: Colors.white,
+      onSurface: _ink,
+    ),
+    scaffoldBackgroundColor: Colors.white,
+    appBarTheme: const AppBarTheme(
+      backgroundColor: Colors.white,
+      foregroundColor: _ink,
+      surfaceTintColor: Colors.transparent,
+      scrolledUnderElevation: 0,
+      centerTitle: false,
+      titleSpacing: 0,
+      shape: Border(bottom: BorderSide(color: Color(0xFFDDDDDD))),
+    ),
+  );
+
+  static const _body = TextStyle(fontSize: 14, height: 1.5, color: _ink);
+  static const _heading = TextStyle(
+    fontSize: 16,
+    height: 1.4,
+    color: _ink,
+    fontWeight: FontWeight.w700,
+  );
+
+  final _scroll = ScrollController();
   List<String> _blocks = const [];
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_blocks.isEmpty) _load();
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -83,50 +118,49 @@ class _DocumentScreenState extends State<DocumentScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = AppScope.of(context).theme;
-    final s = uiScale(context);
-    return Scaffold(
-      body: ThemedBackground(
-        child: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: 640 * s),
-              child: Padding(
-                padding: EdgeInsets.all(12 * s),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        RoundIconButton(
-                          icon: Icons.arrow_back_rounded,
-                          label: context.l10n.back,
-                          onPressed: () => Navigator.of(context).pop(),
-                        ),
-                        SizedBox(width: 8 * s),
-                        Expanded(child: Center(child: TitlePill(widget.title))),
-                      ],
-                    ),
-                    SizedBox(height: 12 * s),
-                    Expanded(
-                      child: Panel(
-                        child: ListView(
-                          padding: EdgeInsets.all(8 * s),
-                          children: [
-                            for (final block in _blocks) _text(block, theme),
-                            if (_blocks.isNotEmpty && widget.licences)
-                              QuietButton(
-                                label: MaterialLocalizations.of(context)
-                                    .licensesPageTitle,
-                                onPressed: () => showLicensePage(
-                                  context: context,
-                                  applicationName: context.l10n.appTitle,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
+    return Theme(
+      data: _plain,
+      child: Builder(
+        builder: (context) => Scaffold(
+          appBar: AppBar(
+            // No tooltip: it would swallow every press longer than half a
+            // second (see RoundIconButton).
+            leading: IconButton(
+              icon: Icon(
+                Icons.arrow_back,
+                semanticLabel: this.context.l10n.back,
+              ),
+              onPressed: () {
+                AppScope.read(context).tap();
+                Navigator.of(context).pop();
+              },
+            ),
+            title: Text(
+              widget.title,
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w500,
+                color: _ink,
+              ),
+            ),
+          ),
+          body: SafeArea(
+            top: false,
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: Scrollbar(
+                  controller: _scroll,
+                  child: ListView(
+                    controller: _scroll,
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+                    children: [
+                      for (final block in _blocks) _text(block),
+                      if (_blocks.isNotEmpty && widget.licences)
+                        _licences(context),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -136,25 +170,62 @@ class _DocumentScreenState extends State<DocumentScreen> {
     );
   }
 
-  Widget _text(String block, GameTheme theme) {
-    // These are long: a little smaller than elsewhere, but never tiny.
-    final s = max(1.0, uiScale(context));
-    final heading = block.startsWith('#');
-    return Padding(
-      padding: EdgeInsets.only(top: (heading ? 10 : 0) * s, bottom: 8 * s),
-      child: Text(
-        block
-            .replaceFirst(RegExp(r'^#+ '), '')
-            .replaceFirst(RegExp(r'^\* '), '\u2022 ')
-            .replaceAll(RegExp(r'\s*\n\s*'), ' ')
-            .trim(),
-        style: TextStyle(
-          fontSize: (block.startsWith('## ') ? 17 : 14) * s,
-          fontWeight: heading ? FontWeight.w600 : FontWeight.w400,
-          color: heading ? theme.text : theme.textSoft,
-          height: 1.4,
+  Widget _text(String block) {
+    final text = block
+        .replaceFirst(RegExp(r'^(#+|\*) '), '')
+        .replaceAll(RegExp(r'\s*\n\s*'), ' ')
+        .trim();
+    if (block.startsWith('#')) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 12, bottom: 8),
+        child: Text(
+          text,
+          style: block.startsWith('## ')
+              ? _heading
+              : _heading.copyWith(fontSize: 14),
         ),
-      ),
+      );
+    }
+    if (block.startsWith('* ')) {
+      return Padding(
+        padding: const EdgeInsets.only(left: 8, bottom: 6),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(width: 14, child: Text('\u2022', style: _body)),
+            Expanded(child: Text(text, style: _body)),
+          ],
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Text(text, style: _body),
     );
   }
+
+  /// A link like on any web page.
+  Widget _licences(BuildContext context) => Align(
+    alignment: Alignment.centerLeft,
+    child: Semantics(
+      link: true,
+      child: InkWell(
+        onTap: () => showLicensePage(
+          context: context,
+          applicationName: this.context.l10n.appTitle,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          child: Text(
+            MaterialLocalizations.of(context).licensesPageTitle,
+            style: _body.copyWith(
+              color: _link,
+              decoration: TextDecoration.underline,
+              decorationColor: _link,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }

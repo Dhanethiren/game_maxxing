@@ -57,7 +57,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (app.profile.gamesPlayed > 0 &&
         app.profile.claimableDailyDay() != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) showDailyReward(context);
+        if (mounted) showDailyReward(context, byItself: true);
       });
     }
   }
@@ -78,7 +78,7 @@ class _HomeScreenState extends State<HomeScreen> {
           await showStatsQuestion(context);
         } else {
           app.cloud.reminded();
-          await showSaveProgress(context);
+          await showSaveProgress(context, byItself: true);
         }
       }
       _asking = false;

@@ -172,6 +172,7 @@ void main() {
       expect(find.text(l.noMoreMoves), findsOneWidget);
       await tester.pump(const Duration(seconds: 3));
       expect(find.text(l.watchAdContinue), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 600));
       await tester.tap(find.text(l.noThanks));
       await tester.pumpAndSettle();
       expect(find.text(l.tryAgain), findsOneWidget);

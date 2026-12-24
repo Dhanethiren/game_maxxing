@@ -5,7 +5,10 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 
+import '../ads/ad_service.dart';
 import '../game/game_state.dart';
+import 'connection.dart';
+import 'play_log.dart';
 import 'player_profile.dart';
 
 /// Where statistics go. The game only talks to [GameStats].
@@ -19,6 +22,9 @@ abstract class StatsSink {
 
   Future<void> send(String name, Map<String, Object> facts);
   Future<void> crash(Object error, StackTrace? stack);
+
+  /// Puts this installation into broad groups (at most 25 names).
+  Future<void> describe(String group, String value);
 
   static StatsSink create() {
     final mobile =
@@ -39,6 +45,8 @@ class NoStats implements StatsSink {
   Future<void> send(String name, Map<String, Object> facts) async {}
   @override
   Future<void> crash(Object error, StackTrace? stack) async {}
+  @override
+  Future<void> describe(String group, String value) async {}
 }
 
 /// Google Analytics for Firebase and Crashlytics. Both are switched off in the
@@ -81,6 +89,10 @@ class _FirebaseSink implements StatsSink {
   @override
   Future<void> crash(Object error, StackTrace? stack) =>
       FirebaseCrashlytics.instance.recordError(error, stack);
+
+  @override
+  Future<void> describe(String group, String value) =>
+      FirebaseAnalytics.instance.setUserProperty(name: group, value: value);
 }
 
 /// Simple facts about how the game is played, so that difficulty and ads can
@@ -92,10 +104,22 @@ class _FirebaseSink implements StatsSink {
 /// * A problem here must never be felt in the game: every call returns at once
 ///   and swallows its own errors.
 class GameStats {
-  GameStats(this.profile, {StatsSink? sink}) : _sink = sink ?? const NoStats();
+  GameStats(
+    this.profile, {
+    StatsSink? sink,
+    Connection? connection,
+    DateTime Function()? now,
+  }) : _sink = sink ?? const NoStats(),
+       _connection = connection ?? Connection(),
+       _now = now ?? DateTime.now {
+    _lastNet = _connection.value;
+    _connection.addListener(_onConnection);
+  }
 
   final PlayerProfile profile;
   final StatsSink _sink;
+  final Connection _connection;
+  final DateTime Function() _now;
 
   bool _open = false;
 
@@ -104,7 +128,7 @@ class GameStats {
 
   /// What happened before it was known.
   final _early = <(String, Map<String, Object>)>[];
-  static const _maxEarly = 60;
+  static const _maxEarly = 150;
 
   /// There is somewhere to send to, so the player has something to decide.
   bool get available => _open;
@@ -126,6 +150,7 @@ class GameStats {
     try {
       _open = await _sink.open();
       if (!_open) return _early.clear();
+      unawaited(_connection.watch());
       // An earlier answer counts at once; Google's may take a while.
       if (profile.statsChoice != null || profile.statsMustAsk != null) {
         await _apply();
@@ -161,10 +186,15 @@ class GameStats {
     if (waiting) return;
     final early = [..._early];
     _early.clear();
-    if (!yes) return;
+    if (!yes) {
+      _described.clear();
+      return profile.savePlayLog(null);
+    }
+    _describe();
     for (final (name, facts) in early) {
       await _sink.send(name, facts);
     }
+    _report();
   }
 
   /// A careful guess for when Google can't say: anywhere near Europe counts,
@@ -196,6 +226,156 @@ class GameStats {
     unawaited(_sink.crash(error, stack).catchError((_) {}));
   }
 
+  // ------------------------------------------------------- online or offline
+  String get _net => _connection.value?.name ?? 'unknown';
+
+  /// What the connection was during this game.
+  final _during = <bool>{};
+
+  /// True or false for a whole game, null if it changed on the way.
+  bool? get _onlineAllGame =>
+      _during.length > 1 ? null : _during.firstOrNull ?? true;
+
+  Net? _lastNet;
+
+  void _onConnection() {
+    final now = _connection.value, before = _lastNet;
+    if (now == before || now == null) return;
+    _lastNet = now;
+    if (_playing) _during.add(now != Net.none);
+    // Leaving or finding the internet while the game is open. Changes of
+    // network (Wi-Fi to mobile) don't matter.
+    if (before != null && (before == Net.none) != (now == Net.none)) {
+      _log('net_change', {
+        'online': now == Net.none ? 0 : 1,
+        'where': _where,
+        ..._lastAdFacts,
+      });
+    }
+    _report();
+  }
+
+  /// Sends the summary of earlier days once the phone is online.
+  void _report() {
+    if (!on || _connection.online != true) return;
+    final log = PlayLog.load(profile.playLog), today = _today;
+    if (!log.due(today)) return;
+    _log('play_report', {
+      ...log.report(today),
+      'habit': log.habit,
+      'coins': profile.coins,
+      'best': profile.bestScore,
+      'player_level': profile.level,
+      'journey_level': profile.journeyLevel,
+      'streak': profile.dailyStreak,
+    });
+    log.sent();
+    unawaited(profile.savePlayLog(log.save()));
+  }
+
+  /// Days are counted on the player's own calendar.
+  int get _today {
+    final t = _now();
+    return DateTime.utc(t.year, t.month, t.day).millisecondsSinceEpoch ~/
+        Duration.millisecondsPerDay;
+  }
+
+  // ------------------------------------------------------------------ groups
+  final _described = <String, String>{};
+
+  static String _bucket(int n) => n == 0
+      ? '0'
+      : n < 5
+      ? '1-4'
+      : n < 20
+      ? '5-19'
+      : n < 100
+      ? '20-99'
+      : '100+';
+
+  /// Broad groups, to compare players with each other in the reports.
+  void _describe() {
+    if (!on) return;
+    final p = profile;
+    final groups = {
+      'net_habit': PlayLog.load(p.playLog).habit,
+      'games_played': _bucket(p.gamesPlayed),
+      'ads_watched': _bucket(p.adsWatched),
+      'player_skill': p.gamesPlayed < 3
+          ? 'new'
+          : p.skill < 0.33
+          ? 'low'
+          : (p.skill < 0.75 ? 'middle' : 'high'),
+      'test_group': '${p.testGroup}',
+      'theme': p.selectedTheme,
+      'sound': p.soundOn ? 'on' : 'off',
+      'music': p.musicOn ? 'on' : 'off',
+      'vibration': p.hapticsOn ? 'on' : 'off',
+    };
+    for (final MapEntry(:key, :value) in groups.entries) {
+      if (_described[key] == value) continue;
+      _described[key] = value;
+      unawaited(
+        _sink
+            .describe(key, value)
+            .catchError((Object e) => debugPrint('Statistics: $e')),
+      );
+    }
+  }
+
+  // ---------------------------------------------------------------- the visit
+  String _screen = 'home';
+  bool _playing = false;
+
+  /// The screen in front, or `result` while a finished game shows its result.
+  String get _where => _screen == 'game' && !_playing ? 'result' : _screen;
+
+  /// [name] is in front, freshly [opened] or because something closed.
+  void screen(String name, {required bool opened}) {
+    _screen = name;
+    if (opened && name != 'game') _log('screen', {'name': name});
+  }
+
+  DateTime? _leftAt;
+
+  /// The app went to the background. An ad on top doesn't count.
+  void leave() {
+    if (_adOpenedAt != null) return;
+    _leftAt = _now();
+    _log('app_left', {
+      'where': _where,
+      'visit_s': _now().difference(profile.sessionStart).inSeconds,
+      'visit_games': profile.gamesThisSession,
+      'net': _net,
+      ..._lastAdFacts,
+    });
+    _describe();
+  }
+
+  void back() {
+    final left = _leftAt;
+    if (left == null) return;
+    _leftAt = null;
+    _log('app_back', {
+      'where': _where,
+      'away_s': _now().difference(left).inSeconds,
+      'net': _net,
+    });
+    _report();
+  }
+
+  // -------------------------------------------------------------- smoothness
+  int _frames = 0, _slow = 0;
+
+  /// Frames drawn, each with the time its slower half took.
+  void frames(Iterable<Duration> times) {
+    if (!_playing || _screen != 'game') return;
+    for (final t in times) {
+      _frames++;
+      if (t.inMicroseconds > 16700) _slow++;
+    }
+  }
+
   // ----------------------------------------------------------------- the game
   DateTime? _endedAt;
   String _adSince = 'none';
@@ -208,6 +388,10 @@ class GameStats {
   /// A game begins, or a saved one goes on ([saved]).
   void gameStart(GameState g, {required bool saved}) {
     final ended = _endedAt;
+    _playing = true;
+    _during.clear();
+    if (_connection.online case final online?) _during.add(online);
+    _frames = _slow = 0;
     _log('game_start', {
       ..._about(g),
       'saved': saved ? 1 : 0,
@@ -215,8 +399,12 @@ class GameStats {
       'skill': (100 * g.skill).round(),
       'group': profile.testGroup,
       // Did the player go on, and did an ad come in between?
-      if (ended != null) 'pause_s': DateTime.now().difference(ended).inSeconds,
+      if (ended != null) 'pause_s': _now().difference(ended).inSeconds,
       'ad_before': _adSince,
+      'net': _net,
+      'visit_games': profile.gamesThisSession,
+      'games': profile.gamesPlayed,
+      'day': _now().difference(profile.firstOpenAt).inDays,
     });
     _endedAt = null;
     _adSince = 'none';
@@ -225,6 +413,7 @@ class GameStats {
   /// A game is over: [how] is `lost`, `won` (Journey) or `given_up`.
   void gameEnd(GameState g, String how, {int stars = 0}) {
     final best = g.bestBefore ?? 0;
+    final online = _onlineAllGame;
     _log('game_end', {
       ..._about(g),
       'how': how,
@@ -239,6 +428,14 @@ class GameStats {
       'revived': g.revivesUsed,
       'help': g.assist,
       'group': profile.testGroup,
+      'online': switch (online) {
+        true => 'yes',
+        false => 'no',
+        null => 'partly',
+      },
+      // Drops where the piece did not fit, and choppy pictures.
+      'misses': g.misses,
+      if (_frames > 60) 'slow_pct': (100 * _slow / _frames).round(),
       if (g.level == null) ...{
         'skill': (100 * g.skill).round(),
         'challenge': (100 * g.challenge).round(),
@@ -250,9 +447,20 @@ class GameStats {
         'stars': stars,
       },
     });
-    _endedAt = DateTime.now();
+    _endedAt = _now();
     _adSince = 'none';
+    _playing = false;
+    if (on) {
+      final log = PlayLog.load(profile.playLog)
+        ..add(online: online, seconds: g.played.inSeconds, day: _today);
+      unawaited(profile.savePlayLog(log.save()));
+    }
+    _describe();
   }
+
+  /// The very first block was placed, [after] the game began.
+  void firstMove(Duration after) =>
+      _log('first_move', {'seconds': after.inSeconds});
 
   // --------------------------------------------------------------------- ads
   /// The player answered an offer. [pct] is how far the game had come (100 =
@@ -278,18 +486,91 @@ class GameStats {
   void freeRevive({required bool yes}) =>
       _log('free_revive', {'yes': yes ? 1 : 0});
 
-  void rewardAd(String place, {required bool finished}) {
-    _adSince = 'reward';
-    _log('reward_ad', {'place': place, 'finished': finished ? 1 : 0});
+  String _adPlace = '';
+  DateTime? _adOpenedAt, _adClosedAt;
+
+  /// How long ago the last ad was and what it was, if there was one.
+  Map<String, Object> get _lastAdFacts => {
+    if (_adClosedAt case final at?) ...{
+      'last_ad': _lastAd,
+      'ad_ago_s': _now().difference(at).inSeconds,
+    },
+  };
+  String _lastAd = 'none';
+
+  /// An ad is about to open at [place].
+  void adOpens(String place) {
+    _adPlace = place;
+    _adOpenedAt = _now();
   }
 
-  void fullAd() {
-    _adSince = 'full';
-    _log('full_ad', {'games': profile.gamesPlayed});
+  int _adClosed(String kind) {
+    final opened = _adOpenedAt, now = _now();
+    _adOpenedAt = null;
+    _adClosedAt = now;
+    _adSince = _lastAd = kind;
+    return opened == null ? 0 : now.difference(opened).inSeconds;
+  }
+
+  void rewardAd(String place, {required bool finished}) => _log('reward_ad', {
+    'place': place,
+    'finished': finished ? 1 : 0,
+    'seconds': _adClosed('reward'),
+    'net': _net,
+  });
+
+  void fullAd() => _log('full_ad', {
+    'seconds': _adClosed('full'),
+    'games': profile.gamesPlayed,
+  });
+
+  final _loads = <AdKind, String>{};
+
+  /// What the ad network reports.
+  void adNews(AdNews news) {
+    switch (news) {
+      case AdLoad(:final kind, :final result, :final seconds):
+        // Retries repeat themselves: only a change is news. `network` while
+        // the phone is online usually means a blocked or very poor connection.
+        final now = '$result ${_connection.online}';
+        if (_loads[kind] == now) return;
+        _loads[kind] = now;
+        _log('ad_load', {
+          'kind': kind.name,
+          'result': result,
+          'net': _net,
+          'seconds': seconds,
+        });
+      case AdValue():
+        _log('ad_value', {
+          'kind': news.kind.name,
+          'place': _adPlace,
+          'value': news.value,
+          'currency': news.currency,
+          'precision': news.precision,
+        });
+    }
   }
 
   // -------------------------------------------------------------------- rest
   void dailyReward(int day) => _log('daily_reward', {'day': day});
   void spin({required bool extra}) => _log('spin', {'extra': extra ? 1 : 0});
-  void themeBought(String id) => _log('theme_bought', {'theme': id});
+  void themeBought(String id) =>
+      _log('theme_bought', {'theme': id, 'coins_left': profile.coins});
+  void themeUsed(String id) {
+    _log('theme_used', {'theme': id});
+    _describe();
+  }
+
+  /// Sound, music or vibration was switched.
+  void setting(String name, {required bool on}) {
+    _log('setting', {'name': name, 'on': on ? 1 : 0});
+    _describe();
+  }
+
+  void goalDone(String goal) => _log('goal_done', {'goal': goal});
+  void achievement(String id) => _log('achievement', {'id': id});
+  void levelUp(int level) => _log('player_level_up', {'reached': level});
+  void ratingAsked() => _log('rating_asked', {'games': profile.gamesPlayed});
+  void storeOpened() => _log('store_opened', {'games': profile.gamesPlayed});
 }

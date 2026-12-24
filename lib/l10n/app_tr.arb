@@ -38,7 +38,7 @@
   "privacy": "Gizlilik",
   "privacyPolicy": "Gizlilik politikası",
   "statsTitle": "Blox!'u geliştirmeye yardım eder misin?",
-  "statsInfo": "Oynanan oyunlar, puanlar, izlenen reklamlar ve çökmeler neyi geliştireceğimizi gösterir. Rastgele bir numara, telefon modelin ve ülkenle Google Firebase'e gönderilir, asla adınla değil.",
+  "statsInfo": "Oynayışın, izlediğin reklamlar, çevrimiçi durumun ve çökmeler neyi geliştireceğimizi gösterir. Rastgele bir numara, telefon modeli ve ülkeyle Google Firebase'e gider, asla adınla değil.",
   "statsChange": "Bunu istediğin zaman ayarlardan değiştirebilirsin.",
   "statsYes": "Evet, yardım ederim",
   "statsSwitch": "Oyun istatistiklerini paylaş",

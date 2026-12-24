@@ -142,7 +142,7 @@ class L10nEs extends L10n {
 
   @override
   String get statsInfo =>
-      'Las partidas, los puntos, los anuncios vistos y los fallos nos muestran qué mejorar. Se envían a Google Firebase con un número aleatorio, el modelo de tu teléfono y tu país, nunca con tu nombre.';
+      'Cómo juegas, qué anuncios ves, si tienes conexión y los fallos nos muestran qué mejorar. Se envía a Google Firebase con un número aleatorio, el modelo de tu teléfono y tu país, nunca con tu nombre.';
 
   @override
   String get statsChange => 'Puedes cambiarlo cuando quieras en los ajustes.';

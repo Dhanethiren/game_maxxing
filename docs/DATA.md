@@ -26,28 +26,74 @@ too (`GameStats.start`) and get advice about players under 18.
 
 | Event | When | Facts |
 |---|---|---|
-| `game_start` | a game begins or a saved one goes on | `mode` (classic, journey), `level`, `saved`, `help` (0 to 2), `skill` (0 new to 100 strong), `group` (0 or 1, see below), `pause_s` (seconds since the last game ended), `ad_before` (none, reward, full) |
-| `game_end` | lost, won (Journey) or given up | `mode`, `level`, `how` (lost, won, given_up), `score`, `moves`, `seconds` (playing time), `lines`, `best_combo`, `most_lines` (most lines with one block), `big_clears` (3 or more lines), `perfect`, `revived`, `help`, `group`; Classic: `skill`, `challenge` (how hard the last hands were, 0 to 100), `best_before`, `pct_of_best`, `new_best`; Journey: `pct_of_goal`, `stars` |
+| `game_start` | a game begins or a saved one goes on | `mode` (classic, journey), `level`, `saved`, `help` (0 to 2), `skill` (0 new to 100 strong), `group` (0 or 1, see below), `pause_s` (seconds since the last game ended), `ad_before` (none, reward, full), `net` (wifi, mobile, other, none), `visit_games` (games in this visit), `games` (since the installation), `day` (days since the first start) |
+| `game_end` | lost, won (Journey) or given up | `mode`, `level`, `how` (lost, won, given_up), `score`, `moves`, `seconds` (playing time), `lines`, `best_combo`, `most_lines` (most lines with one block), `big_clears` (3 or more lines), `perfect`, `revived`, `help`, `group`, `online` (yes, no, partly), `misses` (drops where the piece didn't fit), `slow_pct` (share of choppy pictures); Classic: `skill`, `challenge` (how hard the last hands were, 0 to 100), `best_before`, `pct_of_best`, `new_best`; Journey: `pct_of_goal`, `stars` |
 | `offer_answer` | the player answers a "watch an ad" offer | `place` (revive, doubleCoins, dailyBonus), `style` (wording), `yes`, `pct` (how close to the best score or the goal) |
 | `offer_missed` | the revive offer could not be made | `place`, `why` (`no_ad`: none loaded; `rested`: they usually say no) |
 | `free_revive` | the present after a losing streak was offered | `yes` |
-| `reward_ad` | a rewarded ad was opened | `place` (also spin, freeCoins), `finished` |
-| `full_ad` | a full-screen ad was shown | `games` (games played so far) |
+| `reward_ad` | a rewarded ad was opened | `place` (also spin, freeCoins), `finished`, `seconds`, `net` |
+| `full_ad` | a full-screen ad was shown | `seconds` (until closed), `games` |
+| `ad_load` | the result of loading an ad changed | `kind` (reward, full), `result` (ok, no_fill, network, other), `net`, `seconds` |
+| `ad_value` | Google says what a shown ad was worth | `kind`, `place`, `value`, `currency`, `precision` |
+| `play_report` | first time online on a later day | `games_online`, `games_offline`, `games_partly`, `min_online`, `min_offline`, `days`, `days_offline`, `days_ago`, `habit`, `coins`, `best`, `player_level`, `journey_level`, `streak` |
+| `net_change` | internet lost or found while the game is open | `online`, `where`, `last_ad`, `ad_ago_s` |
+| `app_left` | the player leaves the app | `where` (home, game, result, name of a pop-up), `visit_s`, `visit_games`, `net`, `last_ad`, `ad_ago_s` |
+| `app_back` | the player comes back | `where`, `away_s`, `net` |
+| `screen` | a page or pop-up opens | `name` |
+| `first_move` | the first block ever placed | `seconds` |
 | `daily_reward` | claimed | `day` (1 to 7) |
 | `spin` | wheel used | `extra` (1 = by ad) |
-| `theme_bought` | theme unlocked with coins | `theme` |
+| `theme_bought`, `theme_used` | theme unlocked, chosen | `theme`, `coins_left` |
+| `setting` | sound, music or vibration switched | `name`, `on` |
+| `goal_done`, `achievement`, `player_level_up` | reached | `goal`, `id`, `reached` |
+| `rating_asked`, `store_opened` | Google's rating window requested, store page opened | `games` |
 
 `yes`, `finished`, `saved`, `extra`, `new_best`: 1 = yes, 0 = no.
 
+**Groups** (user properties) to compare players in any report: `net_habit`
+(new, online, mixed, offline), `games_played`, `ads_watched`, `player_skill`,
+`test_group`, `theme`, `sound`, `music`, `vibration`. All broad steps, no exact
+numbers.
+
 Google adds by itself: a random number per installation, first open, sessions
 and their length, app version, phone model, system version, language and country.
+
+## Playing offline
+
+Google ignores events that arrive more than
+[72 hours late](https://developers.google.com/analytics/devguides/collection/protocol/ga4/use-cases).
+Someone who stays offline for a week would be missing. So the game counts on the
+phone and sends one `play_report` the next time it is online.
+
+What the numbers can and can't say:
+- **How many play offline:** exact, for everyone who is online now and then.
+- **Why:** never certain. A plane, a full data plan and "no ads, please" look
+  the same. The best sign is `net_change` with `online` = 0 a few seconds after
+  an ad (`ad_ago_s` small), more often than without an ad before it.
+- **Blocked ads:** `ad_load` with `result` = network while `net` is wifi or
+  mobile. It can also be a very poor connection.
+- **Never online again:** can't be seen by anyone.
+- **People who said no** are not counted, so shares are among those who share.
+
+Don't punish offline players (no locked modes, no nagging): they still rate the
+game and tell friends. Make being online worth it instead.
+
+## What we leave out on purpose
+
+These would break a rule, the promise in the privacy policy or players' trust:
+name, email, contacts, exact location, advertising ID in the statistics, other
+installed apps, network names, accessibility settings, anything typed, screen
+recordings, every single move, and anything from people who said no.
 
 ## One-time setup in the console
 
 1. Numbers in reports: Analytics → Admin → **Custom definitions** → Create
    custom dimension (scope: Event) for `mode`, `how`, `place`, `style`, `why`,
-   `ad_before`, `yes`, `finished`, `level`, `group`. As custom **metrics**: `score`,
-   `seconds`, `pct_of_best`, `pct`, `skill`, `challenge`. They count only from the day you add them.
+   `ad_before`, `yes`, `finished`, `level`, `group`, `net`, `online`, `where`,
+   `last_ad`, `result`, `kind`, `name`. The groups above: as **user** scope. As custom **metrics**: `score`,
+   `seconds`, `pct_of_best`, `pct`, `skill`, `challenge`, `value`, `games_online`, `games_offline`,
+   `ad_ago_s`, `slow_pct`. The free limits are 50 dimensions, 50 metrics and 25
+   groups. They count only from the day you add them.
 2. Analytics → Admin → **Data retention** → 14 months. The privacy policy
    promises no more than that.
 3. Don't switch on **Google signals** or link Google Ads audiences: the privacy
@@ -67,6 +113,11 @@ adb shell setprop debug.firebase.analytics.app com.gamemaxxing.blocks
 
 | Question | Look at |
 |---|---|
+| How many play offline? | Users by `net_habit`; `games_offline` against `games_online` in `play_report` |
+| Do they go offline because of ads? | `net_change` with `online` = 0: how many within 30 seconds of an ad (`ad_ago_s`) |
+| Do ads make people leave? | `app_left`: `where` and small `ad_ago_s`, by `last_ad` |
+| Which place earns most? | `ad_value`: sum of `value` by `place` |
+| Is the game choppy on some phones? | `slow_pct` by phone model |
 | Do people come back? | Retention report: day 1, day 7 |
 | Is it too hard or too easy? | `game_end`: `seconds` and `pct_of_best`; Journey: share of `how` = won per `level` |
 | Which offer works? | `offer_answer`: share of `yes` per `place` and `style` |

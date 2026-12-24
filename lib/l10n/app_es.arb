@@ -38,7 +38,7 @@
   "privacy": "Privacidad",
   "privacyPolicy": "Política de privacidad",
   "statsTitle": "¿Ayudas a mejorar Blox!?",
-  "statsInfo": "Las partidas, los puntos, los anuncios vistos y los fallos nos muestran qué mejorar. Se envían a Google Firebase con un número aleatorio, el modelo de tu teléfono y tu país, nunca con tu nombre.",
+  "statsInfo": "Cómo juegas, qué anuncios ves, si tienes conexión y los fallos nos muestran qué mejorar. Se envía a Google Firebase con un número aleatorio, el modelo de tu teléfono y tu país, nunca con tu nombre.",
   "statsChange": "Puedes cambiarlo cuando quieras en los ajustes.",
   "statsYes": "Sí, ayudo",
   "statsSwitch": "Compartir estadísticas",

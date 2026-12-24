@@ -8,6 +8,7 @@ import 'package:blox/audio/sound_service.dart';
 import 'package:blox/game/game_state.dart';
 import 'package:blox/l10n/l10n.dart';
 import 'package:blox/main.dart';
+import 'package:blox/services/connection.dart';
 import 'package:blox/services/game_stats.dart';
 import 'package:blox/services/pacing.dart';
 import 'package:blox/services/player_profile.dart';
@@ -34,6 +35,12 @@ class FakeSink implements StatsSink {
   /// Everything keeps to Google's limits, or it would be dropped silently.
   void expectValid() {
     expect(events, isNotEmpty);
+    expect({for (final (n, _) in events) n}.length, lessThan(100));
+    expect(groups.length, lessThanOrEqualTo(25));
+    for (final MapEntry(:key, :value) in groups.entries) {
+      expect(key.length, lessThanOrEqualTo(24));
+      expect(value.length, lessThanOrEqualTo(36));
+    }
     for (final (name, facts) in events) {
       expect(name.length, lessThanOrEqualTo(40));
       expect(facts.length, lessThanOrEqualTo(25), reason: name);
@@ -65,21 +72,31 @@ class FakeSink implements StatsSink {
 
   @override
   Future<void> crash(Object error, StackTrace? stack) async => crashes++;
+
+  final groups = <String, String>{};
+  @override
+  Future<void> describe(String group, String value) async {
+    if (broken) throw StateError('no Google services');
+    groups[group] = value;
+  }
 }
 
 (GameStats, FakeSink, PlayerProfile) make({
   Map<String, Object>? stored,
   FakeSink? sink,
+  Connection? connection,
+  DateTime Function()? now,
 }) {
   final p = PlayerProfile(MemoryStore(stored)), s = sink ?? FakeSink();
-  return (GameStats(p, sink: s), s, p);
+  return (GameStats(p, sink: s, connection: connection, now: now), s, p);
 }
 
 (AppServices, FakeSink) services({
   Map<String, Object>? stored,
   SimulatedAdService? ads,
+  Connection? connection,
 }) {
-  final (stats, sink, profile) = make(stored: stored);
+  final (stats, sink, profile) = make(stored: stored, connection: connection);
   return (
     AppServices(
       profile: profile,
@@ -244,7 +261,8 @@ void main() {
     expect(yes['place'], 'revive');
     expect(yes['yes'], 1);
     expect(yes['pct'], isA<int>());
-    expect(sink.of('reward_ad').single, {'place': 'revive', 'finished': 1});
+    expect(sink.of('reward_ad').single, containsPair('place', 'revive'));
+    expect(sink.of('reward_ad').single, containsPair('finished', 1));
 
     if (!game.isGameOver) playUntilLost(game, Random(8));
     await tester.pump();
@@ -335,6 +353,8 @@ void main() {
       await tester.tap(find.text('Privacy policy'));
       await Future<void>.delayed(const Duration(milliseconds: 200));
     });
+    await settle(tester);
+    await tester.drag(find.byType(ListView), const Offset(0, -500));
     await settle(tester);
     expect(find.text('Game statistics and crash reports'), findsOneWidget);
     expect(find.textContaining('**'), findsNothing);

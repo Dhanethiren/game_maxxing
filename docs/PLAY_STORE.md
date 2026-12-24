@@ -144,6 +144,8 @@ blocking items automatically.
 
     Purposes: **Advertising or marketing**, **Analytics**, and **Fraud
     prevention, security and compliance**.
+  - Whether the phone is online and how smoothly the game runs count as
+    **Diagnostics**.
   - For **App interactions**, **Crash logs** and **Diagnostics** also pick
     *Collected*, and *Users can choose whether this data is collected* only
     if the form lets you answer it for Firebase alone: the ads part is always

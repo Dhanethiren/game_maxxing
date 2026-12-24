@@ -163,8 +163,12 @@ class PlayerProfile extends ChangeNotifier {
     }
   }
 
+  /// Rewarded ads watched since the installation.
+  int get adsWatched => _int('adsWatched');
+
   Future<void> onAdWatched() async {
     adsWatchedThisSession++;
+    await _store.set('adsWatched', adsWatched + 1);
     await _set('lastAdAt', DateTime.now().millisecondsSinceEpoch);
   }
 
@@ -217,6 +221,11 @@ class PlayerProfile extends ChangeNotifier {
   /// Whether this player must be asked first; null = not known yet.
   bool? get statsMustAsk => _store.get('statsMustAsk') as bool?;
   Future<void> setStatsMustAsk(bool v) => _store.set('statsMustAsk', v);
+
+  /// Games with and without internet (see PlayLog). Null forgets them.
+  String? get playLog => _str('playLog');
+  Future<void> savePlayLog(String? log) =>
+      log == null ? _store.remove('playLog') : _store.set('playLog', log);
 
   // ------------------------------------------------------------------ themes
   String get selectedTheme => _str('theme') ?? 'dawn';

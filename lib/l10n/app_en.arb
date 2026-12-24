@@ -47,7 +47,7 @@
   "privacy": "Privacy",
   "privacyPolicy": "Privacy policy",
   "statsTitle": "Help make Blox! better?",
-  "statsInfo": "Games played, scores, ads watched and crashes show us what to improve. They are sent to Google Firebase with a random number, your phone model and country, never with your name.",
+  "statsInfo": "How you play, which ads you watch, whether you're online and crashes show us what to improve. This goes to Google Firebase with a random number, your phone model and country, never with your name.",
   "statsChange": "You can change this any time in the settings.",
   "statsYes": "Yes, I'll help",
   "statsSwitch": "Share game statistics",

@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_scope.dart';
+import '../app/screen_watcher.dart';
 import '../game/game_state.dart';
 import '../l10n/l10n.dart';
 import 'art.dart';
@@ -92,6 +93,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!mounted) return;
     await Navigator.of(context).push(
       PageRouteBuilder<void>(
+        settings: const ScreenName('game'),
         transitionDuration: const Duration(milliseconds: 350),
         pageBuilder: (_, _, _) => GameScreen(resume: resume),
         transitionsBuilder: (_, anim, _, child) =>
@@ -100,9 +102,9 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _open(Widget screen) =>
-      Navigator.of(context)
-          .push(MaterialPageRoute<void>(builder: (_) => screen));
+  void _open(String name, Widget screen) => Navigator.of(context).push(
+    MaterialPageRoute<void>(settings: ScreenName(name), builder: (_) => screen),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -210,7 +212,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 picture: GameIcon.map,
                 kind: ButtonKind.secondary,
                 large: true,
-                onPressed: () => _open(const JourneyScreen()),
+                onPressed: () => _open('journey', const JourneyScreen()),
               ),
             ),
             SizedBox(
@@ -255,7 +257,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     icon: GameIcon.palette,
                     label: context.l10n.themes,
                     badge: false,
-                    onTap: () => _open(const ThemesScreen()),
+                    onTap: () => _open('themes', const ThemesScreen()),
                   ),
                 ),
               ],

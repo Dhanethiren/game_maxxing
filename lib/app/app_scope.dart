@@ -43,6 +43,7 @@ class AppServices {
     );
     if (!ask) return;
     await profile.markReviewPrompted();
+    stats.ratingAsked();
     await review.requestReview();
   }
 

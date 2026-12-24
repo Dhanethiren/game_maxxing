@@ -138,6 +138,9 @@ class GameState extends ChangeNotifier {
   int mostLines = 0;
   int bigClears = 0;
 
+  /// Pieces let go over the board where they did not fit.
+  int misses = 0;
+
   /// Time spent playing. A long pause between two moves counts as
   /// [longestThought], so a phone put aside doesn't.
   Duration played = Duration.zero;
@@ -201,6 +204,7 @@ class GameState extends ChangeNotifier {
     perfectClears = 0;
     mostLines = 0;
     bigClears = 0;
+    misses = 0;
     played = Duration.zero;
     _lastMove = DateTime.now();
     revivesUsed = 0;
@@ -329,6 +333,7 @@ class GameState extends ChangeNotifier {
     'perfect': perfectClears,
     'most': mostLines,
     'hands': hands,
+    'misses': misses,
     'big': bigClears,
     'ms': played.inMilliseconds,
     'revives': revivesUsed,
@@ -386,6 +391,7 @@ class GameState extends ChangeNotifier {
         ..mostLines = json['most'] as int? ?? 0
         ..hands = json['hands'] as int? ?? (json['moves'] as int) ~/ 3 + 1
         ..bigClears = json['big'] as int? ?? 0
+        ..misses = json['misses'] as int? ?? 0
         ..played = Duration(milliseconds: json['ms'] as int? ?? 0)
         ..revivesUsed = json['revives'] as int
         .._movesSinceClear = json['sinceClear'] as int;

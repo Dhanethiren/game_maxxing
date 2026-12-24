@@ -52,6 +52,7 @@ class RewardOffers {
   }) : _pacer = pacer ?? Pacer(),
        stats = stats ?? GameStats(profile) {
     _pacer.load(profile.pacing);
+    ads.onNews = this.stats.adNews;
     profile.forgetLegacyOfferData();
   }
 
@@ -164,6 +165,7 @@ class RewardOffers {
   /// Shows a rewarded ad for something at [place]. Returns true if the reward
   /// should be granted.
   Future<bool> watchAd(String place) async {
+    stats.adOpens(place);
     final earned = await ads.showRewarded();
     stats.rewardAd(place, finished: earned);
     if (earned) await profile.onAdWatched();
@@ -184,6 +186,7 @@ class RewardOffers {
       now: DateTime.now(),
     );
     if (!allowed || !ads.interstitialReady) return false;
+    stats.adOpens('between_games');
     await ads.showInterstitial();
     stats.fullAd();
     await profile.onInterstitialShown();

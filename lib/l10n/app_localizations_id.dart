@@ -136,7 +136,7 @@ class L10nId extends L10n {
 
   @override
   String get statsInfo =>
-      'Permainan, skor, iklan yang ditonton, dan error menunjukkan apa yang perlu diperbaiki. Data dikirim ke Google Firebase dengan nomor acak, model ponsel, dan negaramu, tidak pernah dengan namamu.';
+      'Cara bermain, iklan yang ditonton, status online, dan error menunjukkan apa yang perlu diperbaiki. Data dikirim ke Google Firebase dengan nomor acak, model ponsel, dan negara, tanpa namamu.';
 
   @override
   String get statsChange => 'Kamu bisa mengubahnya kapan saja di setelan.';

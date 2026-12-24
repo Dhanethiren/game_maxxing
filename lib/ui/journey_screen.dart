@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_scope.dart';
+import '../app/screen_watcher.dart';
 import '../game/level.dart';
 import '../l10n/l10n.dart';
 import 'game_screen.dart';
@@ -91,6 +92,7 @@ class _JourneyScreenState extends State<JourneyScreen>
   Future<void> _open(int number) async {
     await Navigator.of(context).push(
       PageRouteBuilder<void>(
+        settings: const ScreenName('game'),
         transitionDuration: const Duration(milliseconds: 300),
         pageBuilder: (_, _, _) => GameScreen(level: LevelSpec.generate(number)),
         transitionsBuilder: (_, anim, _, child) =>
@@ -260,7 +262,9 @@ class _StreakPill extends StatelessWidget {
 /// Pop-up with the goal of a level. True when the player wants to play it.
 Future<bool> showLevelIntro(BuildContext context, int number) async {
   final level = LevelSpec.generate(number);
-  final play = await showSoftDialog<bool>(context, (context) {
+  final play = await showSoftDialog<bool>(context, name: 'level_intro', (
+    context,
+  ) {
     final app = AppScope.of(context);
     final s = uiScale(context);
     final l = context.l10n;

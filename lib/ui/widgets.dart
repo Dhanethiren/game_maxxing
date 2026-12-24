@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_scope.dart';
+import '../app/screen_watcher.dart';
 import '../l10n/l10n.dart';
 import 'art.dart';
 import 'game_theme.dart';
@@ -728,13 +729,15 @@ class CoinChip extends StatelessWidget {
 }
 
 /// Shows [builder]'s pop-up over a soft veil. It rises a little as it fades in
-/// and settles without a wobble.
+/// and settles without a wobble. [name] is what the statistics call it.
 Future<T?> showSoftDialog<T>(
   BuildContext context,
   WidgetBuilder builder, {
   bool dismissible = true,
+  required String name,
 }) => showGeneralDialog<T>(
   context: context,
+  routeSettings: ScreenName(name),
   barrierDismissible: dismissible,
   barrierLabel: context.l10n.close,
   barrierColor: AppScope.read(context).theme.scrim,

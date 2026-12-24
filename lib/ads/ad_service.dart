@@ -34,10 +34,44 @@ class AdIds {
       : (_ios ? _testInterstitialIos : _testInterstitialAndroid);
 }
 
+enum AdKind { reward, full }
+
+/// Something worth knowing about an ad, for the statistics.
+sealed class AdNews {
+  const AdNews(this.kind);
+  final AdKind kind;
+}
+
+/// Loading ended: [result] is `ok`, `no_fill` (nobody wanted to show one),
+/// `network` (Google not reached) or `other`.
+class AdLoad extends AdNews {
+  const AdLoad(super.kind, this.result, this.seconds);
+  final String result;
+  final int seconds;
+
+  /// AdMob's error codes differ between Android and iPhone.
+  static String reason(int code, {required bool ios}) => code == 2
+      ? 'network'
+      : code == (ios ? 1 : 3)
+      ? 'no_fill'
+      : 'other';
+}
+
+/// What Google says one shown ad was worth to us.
+class AdValue extends AdNews {
+  const AdValue(super.kind, this.value, this.currency, this.precision);
+  final double value;
+  final String currency;
+  final String precision;
+}
+
 /// Shows ads. The game only talks to this interface, so the ad network can be
 /// swapped and tests can use [SimulatedAdService].
 abstract class AdService {
   Future<void> init();
+
+  /// Hears about loading and value of ads.
+  set onNews(void Function(AdNews news)? listener);
 
   /// True when a rewarded ad is loaded and can be shown immediately.
   bool get isReady;
@@ -145,6 +179,24 @@ class AdMobService implements AdService {
   bool _started = false;
 
   @override
+  void Function(AdNews news)? onNews;
+
+  void _loaded(AdKind kind, _Cache<AdWithoutView> cache, String result) =>
+      onNews?.call(
+        AdLoad(
+          kind,
+          result,
+          DateTime.now().difference(cache.lastAttempt!).inSeconds,
+        ),
+      );
+
+  String _why(LoadAdError e) =>
+      AdLoad.reason(e.code, ios: defaultTargetPlatform == TargetPlatform.iOS);
+
+  void _paid(AdKind kind, double micros, PrecisionType p, String currency) =>
+      onNews?.call(AdValue(kind, micros / 1e6, currency, p.name));
+
+  @override
   Listenable get changes => _changes;
 
   /// Some ad networks report the reward just after the ad closes.
@@ -220,9 +272,15 @@ class AdMobService implements AdService {
       rewardedAdLoadCallback: RewardedAdLoadCallback(
         onAdLoaded: (ad) {
           _rewarded.onLoaded(ad);
+          ad.onPaidEvent = (_, micros, precision, currency) =>
+              _paid(AdKind.reward, micros, precision, currency);
+          _loaded(AdKind.reward, _rewarded, 'ok');
           _changes.fire();
         },
-        onAdFailedToLoad: (_) => _rewarded.onFailed(_loadRewarded),
+        onAdFailedToLoad: (e) {
+          _loaded(AdKind.reward, _rewarded, _why(e));
+          _rewarded.onFailed(_loadRewarded);
+        },
       ),
     );
   }
@@ -236,8 +294,16 @@ class AdMobService implements AdService {
       adUnitId: AdIds.interstitial,
       request: const AdRequest(),
       adLoadCallback: InterstitialAdLoadCallback(
-        onAdLoaded: _interstitial.onLoaded,
-        onAdFailedToLoad: (_) => _interstitial.onFailed(_loadInterstitial),
+        onAdLoaded: (ad) {
+          _interstitial.onLoaded(ad);
+          ad.onPaidEvent = (_, micros, precision, currency) =>
+              _paid(AdKind.full, micros, precision, currency);
+          _loaded(AdKind.full, _interstitial, 'ok');
+        },
+        onAdFailedToLoad: (e) {
+          _loaded(AdKind.full, _interstitial, _why(e));
+          _interstitial.onFailed(_loadInterstitial);
+        },
       ),
     );
   }
@@ -350,6 +416,9 @@ class SimulatedAdService implements AdService {
 
   /// Whether the player watches to the end.
   bool earns = true;
+
+  @override
+  void Function(AdNews news)? onNews;
 
   /// What [consentRegion] answers.
   bool? region = false;

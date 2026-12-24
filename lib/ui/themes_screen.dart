@@ -205,7 +205,10 @@ class _ThemeCard extends StatelessWidget {
                           : owned
                           ? SoftButton(
                               label: context.l10n.use,
-                              onPressed: () => p.selectTheme(t.id),
+                              onPressed: () {
+                                p.selectTheme(t.id);
+                                app.stats.themeUsed(t.id);
+                              },
                             )
                           : SoftButton(
                               label: '${t.price}',

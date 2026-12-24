@@ -136,7 +136,7 @@ class L10nTr extends L10n {
 
   @override
   String get statsInfo =>
-      'Oynanan oyunlar, puanlar, izlenen reklamlar ve çökmeler neyi geliştireceğimizi gösterir. Rastgele bir numara, telefon modelin ve ülkenle Google Firebase\'e gönderilir, asla adınla değil.';
+      'Oynayışın, izlediğin reklamlar, çevrimiçi durumun ve çökmeler neyi geliştireceğimizi gösterir. Rastgele bir numara, telefon modeli ve ülkeyle Google Firebase\'e gider, asla adınla değil.';
 
   @override
   String get statsChange =>

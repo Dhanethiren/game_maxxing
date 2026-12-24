@@ -126,6 +126,7 @@ void main() {
       await settle(tester);
       showSoftDialog<void>(
         tester.element(find.byType(HomeScreen)),
+        name: 'x',
         (_) => DialogFrame(
           title: 'x',
           children: [

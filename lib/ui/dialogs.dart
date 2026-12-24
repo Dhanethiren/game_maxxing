@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_scope.dart';
+import '../app/screen_watcher.dart';
 import '../l10n/l10n.dart';
 import '../audio/sound_service.dart';
 import '../services/reward_offers.dart';
@@ -54,6 +55,7 @@ Future<bool> showReviveOffer(
   };
   final result = await showSoftDialog<bool>(
     context,
+    name: 'revive_offer',
     dismissible: false,
     (context) => DialogFrame(
       title: title,
@@ -83,6 +85,7 @@ Future<bool> showFreeRevive(BuildContext context) async {
   final l = context.l10n;
   final result = await showSoftDialog<bool>(
     context,
+    name: 'free_revive',
     dismissible: false,
     (context) => DialogFrame(
       title: l.reviveFreeTitle,
@@ -111,7 +114,9 @@ Future<bool> showFreeRevive(BuildContext context) async {
 enum PauseChoice { resume, restart, home }
 
 Future<PauseChoice> showPauseMenu(BuildContext context) async {
-  final choice = await showSoftDialog<PauseChoice>(context, (context) {
+  final choice = await showSoftDialog<PauseChoice>(context, name: 'pause', (
+    context,
+  ) {
     final s = uiScale(context);
     return DialogFrame(
       title: context.l10n.paused,
@@ -162,6 +167,7 @@ Future<bool> confirmDiscard(
 }) async {
   final yes = await showSoftDialog<bool>(
     context,
+    name: 'confirm_restart',
     (context) => DialogFrame(
       title: title,
       children: [
@@ -200,21 +206,30 @@ class _SettingsToggles extends StatelessWidget {
           off: Icons.volume_off_rounded,
           label: context.l10n.sound,
           value: p.soundOn,
-          set: p.setSoundOn,
+          set: (v) {
+            p.setSoundOn(v);
+            app.stats.setting('sound', on: v);
+          },
         ),
         _Toggle(
           on: Icons.music_note_rounded,
           off: Icons.music_off_rounded,
           label: context.l10n.music,
           value: p.musicOn,
-          set: p.setMusicOn,
+          set: (v) {
+            p.setMusicOn(v);
+            app.stats.setting('music', on: v);
+          },
         ),
         _Toggle(
           on: Icons.vibration_rounded,
           off: Icons.mobile_off_rounded,
           label: context.l10n.vibrate,
           value: p.hapticsOn,
-          set: p.setHapticsOn,
+          set: (v) {
+            p.setHapticsOn(v);
+            app.stats.setting('vibration', on: v);
+          },
         ),
       ],
     );
@@ -297,7 +312,7 @@ Future<void> showSettings(BuildContext context) async {
     (_) => false,
   );
   if (!context.mounted) return;
-  await showSoftDialog<void>(context, (context) {
+  await showSoftDialog<void>(context, name: 'settings', (context) {
     final s = uiScale(context);
     return DialogFrame(
       title: context.l10n.settings,
@@ -313,7 +328,10 @@ Future<void> showSettings(BuildContext context) async {
           QuietButton(
             label: context.l10n.rateGame,
             icon: Icons.star_rounded,
-            onPressed: app.review.openStoreListing,
+            onPressed: () {
+              app.stats.storeOpened();
+              app.review.openStoreListing();
+            },
           ),
         SizedBox(height: 10 * s),
         SoftButton(
@@ -330,7 +348,7 @@ Future<void> showSettings(BuildContext context) async {
 /// What the game sends, the switch to turn it off, Google's ad choices where
 /// they apply, and the whole policy.
 Future<void> showPrivacy(BuildContext context, {required bool adOptions}) =>
-    showSoftDialog<void>(context, (context) {
+    showSoftDialog<void>(context, name: 'privacy', (context) {
       final app = AppScope.of(context);
       final theme = app.theme;
       final s = uiScale(context);
@@ -376,7 +394,10 @@ Future<void> showPrivacy(BuildContext context, {required bool adOptions}) =>
           QuietButton(
             label: l.privacyPolicy,
             onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const PolicyScreen()),
+              MaterialPageRoute<void>(
+                settings: const ScreenName('policy'),
+                builder: (_) => const PolicyScreen(),
+              ),
             ),
           ),
           SizedBox(height: 10 * s),
@@ -389,7 +410,9 @@ Future<void> showPrivacy(BuildContext context, {required bool adOptions}) =>
 /// answers are equally easy, and closing it is a no: nobody is asked twice.
 Future<void> showStatsQuestion(BuildContext context) async {
   final app = AppScope.read(context);
-  final yes = await showSoftDialog<bool>(context, (context) {
+  final yes = await showSoftDialog<bool>(context, name: 'stats_question', (
+    context,
+  ) {
     final l = context.l10n;
     final s = uiScale(context);
     return DialogFrame(
@@ -424,6 +447,7 @@ Future<int> showDailyReward(BuildContext context) async {
     // Already claimed today: show the streak instead.
     await showSoftDialog<void>(
       context,
+      name: 'daily',
       (context) => DialogFrame(
         title: context.l10n.dayStreak(app.profile.dailyStreak),
         picture: GameIcon.gift,
@@ -454,71 +478,79 @@ Future<int> showDailyReward(BuildContext context) async {
   var answered = false;
   var busy = false;
 
-  final claimed = await showSoftDialog<int>(context, dismissible: false, (
+  final claimed = await showSoftDialog<int>(
     context,
-  ) {
-    final s = uiScale(context);
-    return DialogFrame(
-      title: l.dailyReward,
-      picture: GameIcon.gift,
-      children: [
-        _body(context, l.dailyRewardHint),
-        SizedBox(height: 16 * s),
-        Wrap(
-          alignment: WrapAlignment.center,
-          spacing: 6 * s,
-          runSpacing: 6 * s,
-          children: [for (var d = 1; d <= 7; d++) _DayTile(day: d, today: day)],
-        ),
-        SizedBox(height: 20 * s),
-        // This pop-up often opens right after the app does, before the first
-        // ad has arrived: the button lights up as soon as there is one.
-        ListenableBuilder(
-          listenable: app.offers.ads.changes,
-          builder: (context, _) {
-            final ready = app.offers.ads.isReady;
-            offered |= ready;
-            return SizedBox(
-              width: double.infinity,
-              child: SoftButton(
-                label: adLabel,
-                kind: ButtonKind.reward,
-                large: true,
-                onPressed: !ready && !busy
-                    ? null
-                    : () async {
-                        // One tap only: a quick double tap must not claim the
-                        // plain reward while the ad for the doubled one plays.
-                        if (busy) return;
-                        busy = true;
-                        answered = true;
-                        await app.offers.recordAnswer(decision, accepted: true);
-                        final earned = await app.offers.watchAd(
-                          decision.placement.name,
-                        );
-                        final coins = await app.profile.claimDaily(
-                          multiplier: earned ? 2 : 1,
-                        );
-                        if (context.mounted) Navigator.pop(context, coins);
-                      },
-              ),
-            );
-          },
-        ),
-        SizedBox(height: 11 * s),
-        SoftButton(
-          label: l.claimCoins(base),
-          kind: ButtonKind.secondary,
-          onPressed: () async {
-            if (busy) return;
-            busy = true;
-            final coins = await app.profile.claimDaily();
-            if (context.mounted) Navigator.pop(context, coins);
-          },
-        ),
-      ],
-    );
-  });
+    name: 'daily',
+    dismissible: false,
+    (context) {
+      final s = uiScale(context);
+      return DialogFrame(
+        title: l.dailyReward,
+        picture: GameIcon.gift,
+        children: [
+          _body(context, l.dailyRewardHint),
+          SizedBox(height: 16 * s),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 6 * s,
+            runSpacing: 6 * s,
+            children: [
+              for (var d = 1; d <= 7; d++) _DayTile(day: d, today: day),
+            ],
+          ),
+          SizedBox(height: 20 * s),
+          // This pop-up often opens right after the app does, before the first
+          // ad has arrived: the button lights up as soon as there is one.
+          ListenableBuilder(
+            listenable: app.offers.ads.changes,
+            builder: (context, _) {
+              final ready = app.offers.ads.isReady;
+              offered |= ready;
+              return SizedBox(
+                width: double.infinity,
+                child: SoftButton(
+                  label: adLabel,
+                  kind: ButtonKind.reward,
+                  large: true,
+                  onPressed: !ready && !busy
+                      ? null
+                      : () async {
+                          // One tap only: a quick double tap must not claim the
+                          // plain reward while the ad for the doubled one plays.
+                          if (busy) return;
+                          busy = true;
+                          answered = true;
+                          await app.offers.recordAnswer(
+                            decision,
+                            accepted: true,
+                          );
+                          final earned = await app.offers.watchAd(
+                            decision.placement.name,
+                          );
+                          final coins = await app.profile.claimDaily(
+                            multiplier: earned ? 2 : 1,
+                          );
+                          if (context.mounted) Navigator.pop(context, coins);
+                        },
+                ),
+              );
+            },
+          ),
+          SizedBox(height: 11 * s),
+          SoftButton(
+            label: l.claimCoins(base),
+            kind: ButtonKind.secondary,
+            onPressed: () async {
+              if (busy) return;
+              busy = true;
+              final coins = await app.profile.claimDaily();
+              if (context.mounted) Navigator.pop(context, coins);
+            },
+          ),
+        ],
+      );
+    },
+  );
   // Only an offer that could be taken teaches the wording anything.
   if (offered && !answered) {
     await app.offers.recordAnswer(decision, accepted: false);
@@ -594,7 +626,7 @@ class _DayTile extends StatelessWidget {
 Future<void> showGoals(BuildContext context) {
   final app = AppScope.read(context);
   final missions = app.profile.missions().missions;
-  return showSoftDialog<void>(context, (context) {
+  return showSoftDialog<void>(context, name: 'goals', (context) {
     final s = uiScale(context);
     return DialogFrame(
       title: context.l10n.todaysGoals,
@@ -683,7 +715,7 @@ class _MissionRow extends StatelessWidget {
 Future<void> showAchievements(BuildContext context) {
   final app = AppScope.read(context);
   final have = app.profile.unlockedAchievements;
-  return showSoftDialog<void>(context, (context) {
+  return showSoftDialog<void>(context, name: 'achievements', (context) {
     final theme = AppScope.of(context).theme;
     final s = uiScale(context);
     return DialogFrame(

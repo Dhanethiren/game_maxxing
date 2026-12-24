@@ -10,6 +10,8 @@ never asks for your name, email, contacts, photos or exact location.
 
 * Your best score, level, coins, unlocked themes, daily streak, daily goals,
   settings and your current unfinished game.
+* A count of games with and without internet, kept until it can be sent (only
+  while game statistics are on).
 * What the app has learned about how you like optional "watch an ad" offers to
   be worded.
 
@@ -24,9 +26,14 @@ Crashlytics**:
 * games: mode, level, score, moves, lines, length, how the game ended, whether
   it was continued, how difficult it was and which version of a game test (drawn
   at random) you have,
-* optional ads: which offer was shown, whether you accepted it and whether the
-  ad was watched to the end; full-screen ads shown,
-* daily reward, spins and themes unlocked,
+* ads: which offer was shown, whether you accepted it, whether the ad was
+  watched to the end, how long it was open, whether an ad could be loaded and
+  what Google paid us for it,
+* your connection: Wi-Fi, mobile data, other or none, and how many games you
+  played with and without internet. Never the name or address of a network,
+* how you use the app: pages opened, daily reward, spins, goals, themes, sound,
+  music and vibration on or off, when you leave the app and come back,
+* how smoothly the game runs,
 * technical facts Google adds by itself: a random number for this
   installation, app version, phone model, system version, language, country or
   region (from your IP address), when the app is opened and for how long,

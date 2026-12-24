@@ -1,12 +1,15 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'ads/ad_service.dart';
 import 'app/app_scope.dart';
 import 'audio/sound_service.dart';
+import 'app/screen_watcher.dart';
+import 'services/connection.dart';
 import 'services/game_stats.dart';
 import 'services/player_profile.dart';
 import 'l10n/l10n.dart';
@@ -58,6 +61,7 @@ class _BloxAppState extends State<BloxApp> {
   AppServices? _services;
   String? _bootError;
   AppLifecycleListener? _lifecycle;
+  ScreenWatcher? _watcher;
 
   @override
   void initState() {
@@ -106,7 +110,11 @@ class _BloxAppState extends State<BloxApp> {
     try {
       final sound = SoundService.create();
       await profile.joinTest();
-      final stats = _stats = GameStats(profile, sink: StatsSink.create());
+      final stats = _stats = GameStats(
+        profile,
+        sink: StatsSink.create(),
+        connection: Connection.create(),
+      );
       final services = AppServices(
         profile: profile,
         offers: RewardOffers(
@@ -123,11 +131,21 @@ class _BloxAppState extends State<BloxApp> {
         onResume: () {
           sound.updateMusic(appInForeground: true);
           profile.onReturn();
+          stats.back();
         },
         onPause: () {
           sound.updateMusic(appInForeground: false);
+          stats.leave();
           profile.onLeave();
         },
+      );
+      SchedulerBinding.instance.addTimingsCallback(
+        (times) => stats.frames([
+          for (final t in times)
+            t.buildDuration > t.rasterDuration
+                ? t.buildDuration
+                : t.rasterDuration,
+        ]),
       );
       unawaited(sound.init());
       // Ads (and the consent form) start after the first frame is on screen.
@@ -184,6 +202,7 @@ class _BloxAppState extends State<BloxApp> {
             localizationsDelegates: appLocalizationsDelegates,
             supportedLocales: L10n.supportedLocales,
             debugShowCheckedModeBanner: false,
+            navigatorObservers: [_watcher ??= ScreenWatcher(services.stats)],
             theme: theme.toThemeData(),
             builder: (context, child) => MediaQuery.withClampedTextScaling(
               // Large system fonts are respected, but capped so the board and

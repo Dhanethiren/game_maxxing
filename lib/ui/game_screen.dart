@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_scope.dart';
+import '../app/screen_watcher.dart';
 import '../audio/sound_service.dart';
 import '../game/board.dart';
 import '../game/game_state.dart';
@@ -290,7 +291,10 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
     _trackAchievements(e);
 
-    if (!app.profile.tutorialDone) app.profile.setTutorialDone();
+    if (!app.profile.tutorialDone) {
+      app.profile.setTutorialDone();
+      app.stats.firstMove(game.played);
+    }
     _save();
     if (!_journey) _trackBest(e);
   }
@@ -468,6 +472,9 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   }
 
   void _announceAchievements(List<Achievement> fresh) {
+    for (final a in fresh) {
+      app.stats.achievement(a.id);
+    }
     if (!mounted) return;
     for (final a in fresh) {
       _toast(
@@ -481,6 +488,9 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   }
 
   void _announceMissions(List<Mission> done) {
+    for (final m in done) {
+      app.stats.goalDone(m.type.name);
+    }
     if (!mounted) return;
     for (final m in done) {
       _toast(
@@ -697,6 +707,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       game.place(index, row, col);
     } else if (overBoard) {
       app.sound.play(Sfx.invalid);
+      game.misses++;
     }
   }
 
@@ -913,6 +924,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   Future<void> _endOfGameBookkeeping() async {
     final p = app.profile;
     _levelsReached = await p.addXp(game.score);
+    if (_levelsReached.isNotEmpty) app.stats.levelUp(_levelsReached.last);
     final missions = p.missions();
     final done = missions.onGameEnd(game.score);
     await p.commitMissions(done);
@@ -932,6 +944,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     final next = LevelSpec.generate(game.level!.number + 1);
     Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
+        settings: const ScreenName('game'),
         transitionDuration: const Duration(milliseconds: 300),
         pageBuilder: (_, _, _) => GameScreen(level: next),
         transitionsBuilder: (_, anim, _, child) =>

@@ -13,7 +13,7 @@ import 'widgets.dart';
 /// Daily prize wheel: one free spin a day, plus one extra spin for watching
 /// an ad. Prizes and odds are in [Progression.spinPrizes] / [spinWeights].
 Future<void> showDailySpin(BuildContext context) =>
-    showSoftDialog<void>(context, (_) => const _SpinDialog());
+    showSoftDialog<void>(context, name: 'spin', (_) => const _SpinDialog());
 
 /// Wheel angle (radians, clockwise) that puts the middle of [segment] under
 /// the pointer at the top, after [turns] full rotations.

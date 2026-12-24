@@ -143,7 +143,7 @@ class L10nFr extends L10n {
 
   @override
   String get statsInfo =>
-      'Les parties, les scores, les pubs vues et les plantages nous montrent quoi améliorer. Ils vont à Google Firebase avec un numéro aléatoire, le modèle du téléphone et le pays, jamais avec ton nom.';
+      'Ta façon de jouer, les pubs vues, l\'état en ligne et les plantages nous montrent quoi améliorer. Cela va à Google Firebase avec un numéro aléatoire, le modèle du téléphone et le pays, jamais ton nom.';
 
   @override
   String get statsChange =>

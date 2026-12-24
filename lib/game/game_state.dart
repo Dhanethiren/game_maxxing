@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 
 import 'board.dart';
+import 'dealer.dart';
 import 'level.dart';
 import 'piece.dart';
 
@@ -59,9 +60,8 @@ class PlaceEvent {
 /// All game rules and scoring. UI-free so it can be unit tested.
 class GameState extends ChangeNotifier {
   GameState({Random? random, this.boardSize = 8, this.level})
-    : _random = random ?? Random(),
+    : _dealer = Dealer(random),
       board = Board(size: boardSize) {
-    _generator = PieceGenerator(_random);
     _loadLevelBoard();
     _dealTray();
   }
@@ -106,6 +106,9 @@ class GameState extends ChangeNotifier {
   /// How many times a player may revive within one game.
   static const int maxRevivesPerGame = 1;
 
+  /// One more revive in this very good game (see RewardOffers.secondRevive).
+  bool extraRevive = false;
+
   /// A combo survives this many placements without a clear, so players can
   /// set up the next line without losing their streak.
   static const int comboGraceMoves = 3;
@@ -116,9 +119,8 @@ class GameState extends ChangeNotifier {
   /// thrown away by Restart or New game.
   static const int worthKeepingMoves = 5;
 
-  final Random _random;
+  final Dealer _dealer;
   final int boardSize;
-  late final PieceGenerator _generator;
 
   final Board board;
 
@@ -150,6 +152,24 @@ class GameState extends ChangeNotifier {
   /// chooses a hand to make the player lose, at any level.
   int assist = 0;
 
+  /// 0 (new) to 1 (strong): how well this player usually does in Classic (see
+  /// PlayerProfile.skill). Better players meet harder pieces sooner.
+  double skill = 0;
+
+  /// Hands dealt so far.
+  int hands = 0;
+
+  /// How demanding the next hand is, 0 to 1. Journey stays even: there the
+  /// levels themselves get harder.
+  double get challenge => level != null
+      ? Dealer.even
+      : Dealer.challenge(
+          score: score,
+          hands: hands,
+          skill: skill,
+          assist: assist,
+        );
+
   /// The player's best score when this game began (Classic). The stored best
   /// follows the score live, so this is what "new best" is measured against.
   /// Null until the game screen sets it.
@@ -159,7 +179,8 @@ class GameState extends ChangeNotifier {
 
   PlaceEvent? lastEvent;
 
-  bool get canRevive => isGameOver && revivesUsed < maxRevivesPerGame;
+  bool get canRevive =>
+      isGameOver && revivesUsed < maxRevivesPerGame + (extraRevive ? 1 : 0);
 
   /// Placements left to clear a line before the combo runs out (0 = none).
   int get comboMovesLeft => combo > 0 ? comboGraceMoves - _movesSinceClear : 0;
@@ -176,12 +197,14 @@ class GameState extends ChangeNotifier {
     maxCombo = 0;
     linesClearedTotal = 0;
     movesMade = 0;
+    hands = 0;
     perfectClears = 0;
     mostLines = 0;
     bigClears = 0;
     played = Duration.zero;
     _lastMove = DateTime.now();
     revivesUsed = 0;
+    extraRevive = false;
     bestBefore = null;
     isGameOver = false;
     _movesSinceClear = 0;
@@ -276,39 +299,10 @@ class GameState extends ChangeNotifier {
     return cleared;
   }
 
-  /// Deals 3 new pieces. The dealer is *fair, never cruel*: it never
-  /// deliberately deals an unplayable hand (a known trick for selling revive
-  /// ads, which we refuse to use), and when the board gets crowded it leans
-  /// towards smaller and line-completing pieces so the game stays relaxing.
+  /// Deals 3 new pieces (see [Dealer]: fair, never cruel).
   void _dealTray() {
-    final fill = board.fillRatio;
-    final crowded = fill > 0.55 - 0.08 * assist;
-    for (var attempt = 0; attempt < 30; attempt++) {
-      for (var i = 0; i < traySize; i++) {
-        final maxSize = attempt >= 20 ? 3 : (crowded && i == 0 ? 4 : 99);
-        tray[i] = _generator.next(maxSize: maxSize);
-      }
-      // Sometimes swap one piece for one that can finish a line right now.
-      final helpChance = (crowded ? 0.6 : 0.3) + 0.15 * assist;
-      if (fill > 0.25 && _random.nextDouble() < helpChance) {
-        final helpful = _findHelpfulPiece();
-        if (helpful != null) tray[_random.nextInt(traySize)] = helpful;
-      }
-      if (tray.any((p) => board.fitsAnywhere(p!))) return;
-    }
-    tray[0] = const Piece([Cell(0, 0)], 0);
-  }
-
-  Piece? _findHelpfulPiece() {
-    for (var i = 0; i < 10; i++) {
-      final candidate = _generator.next();
-      for (var r = 0; r <= boardSize - candidate.rows; r++) {
-        for (var c = 0; c <= boardSize - candidate.cols; c++) {
-          if (board.linesIfPlaced(candidate, r, c) > 0) return candidate;
-        }
-      }
-    }
-    return null;
+    hands++;
+    tray.setAll(0, _dealer.hand(board, challenge));
   }
 
   void _checkGameOver() {
@@ -334,6 +328,7 @@ class GameState extends ChangeNotifier {
     'moves': movesMade,
     'perfect': perfectClears,
     'most': mostLines,
+    'hands': hands,
     'big': bigClears,
     'ms': played.inMilliseconds,
     'revives': revivesUsed,
@@ -389,6 +384,7 @@ class GameState extends ChangeNotifier {
         ..movesMade = json['moves'] as int
         ..perfectClears = json['perfect'] as int
         ..mostLines = json['most'] as int? ?? 0
+        ..hands = json['hands'] as int? ?? (json['moves'] as int) ~/ 3 + 1
         ..bigClears = json['big'] as int? ?? 0
         ..played = Duration(milliseconds: json['ms'] as int? ?? 0)
         ..revivesUsed = json['revives'] as int

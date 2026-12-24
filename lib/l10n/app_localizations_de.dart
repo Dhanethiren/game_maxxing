@@ -47,9 +47,25 @@ class L10nDe extends L10n {
   String get reviveCloseTitle => 'So knapp!';
 
   @override
-  String reviveCloseBody(int percent, int best) {
-    return 'Du hast $percent % deines Rekords ($best) erreicht. Sieh dir eine kurze Werbung an, um diese Runde fortzusetzen.';
+  String reviveCloseBody(int points, int best) {
+    String _temp0 = intl.Intl.pluralLogic(
+      points,
+      locale: localeName,
+      other: '$points Punkte',
+      one: '1 Punkt',
+    );
+    return 'Noch $_temp0 bis zu deinem Rekord ($best). Sieh dir eine kurze Werbung an, um diese Runde fortzusetzen.';
   }
+
+  @override
+  String get reviveFreeTitle => 'Geht auf uns';
+
+  @override
+  String get reviveFreeBody =>
+      'Eine zweite Chance geschenkt, ohne Werbung: Wir schaffen Platz und du spielst weiter.';
+
+  @override
+  String get reviveFreeButton => 'Weiterspielen';
 
   @override
   String reviveLevelBody(int percent) {

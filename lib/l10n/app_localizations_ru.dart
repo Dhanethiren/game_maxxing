@@ -47,9 +47,19 @@ class L10nRu extends L10n {
   String get reviveCloseTitle => 'Почти получилось!';
 
   @override
-  String reviveCloseBody(int percent, int best) {
-    return 'Вы набрали $percent% от своего рекорда ($best). Посмотрите короткую рекламу, чтобы продолжить эту игру.';
+  String reviveCloseBody(int points, int best) {
+    return 'До вашего рекорда ($best) осталось очков: $points. Посмотрите короткую рекламу, чтобы продолжить эту игру.';
   }
+
+  @override
+  String get reviveFreeTitle => 'Это подарок';
+
+  @override
+  String get reviveFreeBody =>
+      'Бесплатный второй шанс без рекламы: мы освободим место, и игра продолжится.';
+
+  @override
+  String get reviveFreeButton => 'Играть дальше';
 
   @override
   String reviveLevelBody(int percent) {

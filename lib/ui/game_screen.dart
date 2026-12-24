@@ -144,7 +144,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
         (widget.level != null ? _savedLevel() ?? _newLevel() : null) ??
         (widget.resume ? GameState.fromJson(app.profile.savedGame) : null) ??
         GameState();
-    if (!_journey && widget.game == null) game.assist = app.profile.assistLevel;
+    if (!_journey && widget.game == null) _setLevel();
     if (!_journey) game.bestBefore ??= app.profile.bestScore;
     _lastEventId = game.lastEvent?.id ?? 0;
     game.addListener(_onGameChanged);
@@ -159,6 +159,11 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       WidgetsBinding.instance.addPostFrameCallback((_) => _handleGameOver());
     }
   }
+
+  /// Classic: the difficulty follows how this player usually does, never ads.
+  void _setLevel() => game
+    ..assist = app.profile.assistLevel
+    ..skill = app.profile.skill;
 
   GameState _newLevel() => GameState(level: widget.level);
 
@@ -745,6 +750,21 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
   /// Offers one more chance for an ad. True if the game goes on.
   Future<bool> _offerRevive() async {
+    game.extraRevive = app.offers.secondRevive(game);
+    // A losing streak: this one is a present, no ad.
+    if (!_journey &&
+        game.canRevive &&
+        game.revivesUsed == 0 &&
+        game.movesMade >= GameState.worthKeepingMoves &&
+        app.profile.freeReviveDue()) {
+      await app.profile.useFreeRevive();
+      if (!mounted) return false;
+      setState(() => _asking = true);
+      final yes = await showFreeRevive(context);
+      app.stats.freeRevive(yes: yes);
+      if (yes && mounted) _revive();
+      return yes && mounted;
+    }
     if (game.canRevive && !app.offers.ads.isReady) {
       app.stats.offerMissed(OfferPlacement.revive.name, 'no_ad');
     }
@@ -820,9 +840,9 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     }
     final best = game.bestBefore ?? p.bestScore;
     _newBest = game.score > best;
+    await p.recordClassicResult(game.score);
     await p.submitScore(game.score);
     await p.clearSavedGame();
-    await p.recordClassicResult(game.score, best: best);
     _coinsEarned = Progression.coinsForGame(game.score, game.linesClearedTotal);
     await p.addCoins(_coinsEarned);
     await _endOfGameBookkeeping();
@@ -982,7 +1002,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       _doubleDecision = null;
     });
     app.profile.onGameStarted();
-    if (!_journey) game.assist = app.profile.assistLevel;
+    if (!_journey) _setLevel();
     game.newGame();
     if (!_journey) game.bestBefore = app.profile.bestScore;
     app.stats.gameStart(game, saved: false);

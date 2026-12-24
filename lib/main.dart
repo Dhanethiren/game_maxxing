@@ -105,6 +105,7 @@ class _BloxAppState extends State<BloxApp> {
 
     try {
       final sound = SoundService.create();
+      await profile.joinTest();
       final stats = _stats = GameStats(profile, sink: StatsSink.create());
       final services = AppServices(
         profile: profile,

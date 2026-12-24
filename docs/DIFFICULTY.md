@@ -1,6 +1,7 @@
 # Difficulty and ads: what block games do, and what fits Blox!
 
-Research notes, December 2026. Nothing in here is built yet.
+Research notes, December 2026. Sections 1 to 4 are what others do; section 5 is
+what Blox! does since version 2.4.0.
 
 **How sure is it?** Each finding is marked:
 - **Shown**: visible in code or said by the studio itself
@@ -90,37 +91,61 @@ None of them tests impossible hands.
   trained on 5,000 players "noise".
 - **Audience:** 13 and up, so also minors.
 
-## 5. Plan for Blox! (proposal)
+## 5. What Blox! does (since 2.4.0)
 
 The line: **difficulty follows how you play. Ads follow what you like.** The two
 never talk to each other, and no hand is ever impossible on purpose.
 
-### Difficulty (Classic)
-1. **Easy start:** the first few hands are kinder than today.
-2. **Slow rise** with the score: fewer tiny blocks, less help, up to a limit.
-3. **Waves:** a harder stretch, then an easier one.
-4. **Own level:** strong players rise faster, new players slower. Measured by
-   their usual score.
-5. **Fairer hands:** today one of three pieces must fit. Better: whenever
-   possible, all three can be placed in some order.
-6. **Help stays** after two poor games.
+### Difficulty in Classic (`lib/game/dealer.dart`)
+1. **Easy start:** the first hands have more small pieces than before.
+2. **Slow rise** with the score: bigger pieces, less help, up to a limit.
+3. **Waves:** about five harder hands, then about four easier ones.
+4. **Own level:** strong players rise faster and further than new ones. The
+   level comes from the usual score (the last few games count most), so one
+   lucky game changes little.
+5. **Fair hands:** all three pieces can be placed in some order. If no such
+   hand is found after a long search, at least one piece fits.
+6. **Help** after two poor games in a row. "Poor" is now under half of the
+   *usual* score. It was half of the *best* score, which turned most games
+   after a lucky one into "poor" ones.
 
-Why this also helps ads: games end sooner and at a natural point, with a score
-worth saving. That is when a revive has real value. Today a good player can go
-on for very long and never meets the offer.
+Journey keeps its even mix, because there the levels get harder. It also gets
+the fair hands.
 
-### Ads (small additions to what we have)
-1. **Best window for the revive offer:** near or past the best score, or after a
-   long game. Say what is at stake ("only 120 points to your best").
-2. **Free revive** now and then for a player with a losing streak.
-3. **Second revive** in very good games, as a test.
-4. Judge each test by **two** numbers: revives accepted, and new games started
-   within 15 minutes.
+### Revives
+1. **Always offered** near or past the best score and after 5 minutes of play.
+   Near the best it says how many points are missing.
+2. **Free revive**, no ad: after three poor games in a row, once a day.
+3. **Test: a second revive** in a game that beat the best score. Half of the
+   players get it (`group` = 1), drawn at random.
 
-### Before release
-- Simulate thousands of games with weak, average and strong players: length of
-  a game, share that ends near the best, share of hands that could be finished.
-- After launch, tune with real numbers. Day-7 retention must not fall.
+### Simulated players
+Games per player: 450 weak, 300 average, 70 strong (`test/difficulty_test.dart`,
+more games with `--dart-define=GAMES=5`). Moves are short / middle / long games
+(10th, 50th and 90th percentile).
+
+| Player | Moves before | Moves now | Hands that could be finished |
+|---|---|---|---|
+| Weak (often careless) | 17 / 35 / 82 | 23 / 56 / 113 | 100% |
+| Average | 34 / 113 / 293 | 65 / 110 / 179 | 100% |
+| Strong | 134 / 626 / over 1500 | 89 / 179 / 329 | 100% |
+| Nearly perfect | still going after 1500 | 206 / 500 / 971 | 100% |
+
+"Before" and the last row are smaller samples (11 to 300 games).
+
+Journey with 60 games per level: about the same up to level 10. The average
+player wins level 55 in 47% of tries (28% before).
+
+What the simulation can't show: how it *feels*, and whether people stay longer.
+One thing did not get better: once a player has a lucky best score, few games
+come near it (for the average player about 1 in 18, before 1 in 8), because
+very long games are rarer now.
+
+### After launch
+- Judge the second revive by **two** numbers: revives accepted, and new games
+  started within 15 minutes (`docs/DATA.md`). Keep it only if both hold.
+- Tune the numbers at the top of `Dealer` with real games. Day-7 retention must
+  not fall.
 
 [ayo]: https://ayoships.com/breakdowns/block-blast
 [acid]: https://acidalchamy.com/blog/block-blast-ad-harvest-fact-check

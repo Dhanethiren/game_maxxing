@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../game/dealer.dart';
 import 'achievements.dart';
 import 'progression.dart';
 
@@ -306,7 +307,16 @@ class PlayerProfile extends ChangeNotifier {
   }
 
   // ------------------------------------------------------ gentle assistance
-  /// Classic games in a row that ended well under the player's best.
+  /// The score this player's Classic games usually end with: a running
+  /// average in which the last few games count most. Until there is one, half
+  /// the best score.
+  int get usualScore => _int('usualScore', bestScore ~/ 2);
+
+  /// 0 (new) to 1 (strong), see [Dealer.challenge].
+  double get skill => Dealer.skillFor(usualScore);
+
+  /// Classic games in a row that ended well under the player's usual score.
+  /// (Not the best: after one lucky game nearly every game is far below it.)
   int get poorGames => _int('poorGames');
 
   /// 0-2: how much the dealer should help in the next Classic game. A run of
@@ -315,11 +325,31 @@ class PlayerProfile extends ChangeNotifier {
   /// more engagement in Electronic Arts games, Xue et al., WWW 2017).
   int get assistLevel => min(poorGames ~/ 2, 2);
 
-  /// [best] is the best score before this game (default: the stored one).
-  Future<void> recordClassicResult(int score, {int? best}) async {
-    best ??= bestScore;
-    final poor = best >= 200 && score < best * 0.5;
+  /// Call before the best score is updated.
+  Future<void> recordClassicResult(int score) async {
+    final usual = max(usualScore, 150);
+    final poor = usual >= 200 && score < usual * 0.5;
     await _set('poorGames', poor ? poorGames + 1 : 0);
+    await _set('usualScore', (usual * 0.8 + score * 0.2).round());
+  }
+
+  /// A revive without an ad: after three poor games in a row, once a day.
+  bool freeReviveDue([DateTime? now]) =>
+      poorGames >= 3 &&
+      _store.get('freeReviveDay') != Progression.dayKey(now ?? DateTime.now());
+
+  Future<void> useFreeRevive([DateTime? now]) =>
+      _set('freeReviveDay', Progression.dayKey(now ?? DateTime.now()));
+
+  // ------------------------------------------------------------------- tests
+  /// Which half of the players this one belongs to while a change is tried
+  /// out: 0 plays as always, 1 gets the change. Drawn once, at random.
+  int get testGroup => _int('testGroup');
+
+  Future<void> joinTest([Random? random]) async {
+    if (_store.get('testGroup') == null) {
+      await _store.set('testGroup', (random ?? Random()).nextInt(2));
+    }
   }
 
   // ----------------------------------------------------------- daily spin

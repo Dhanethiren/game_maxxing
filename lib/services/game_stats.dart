@@ -212,6 +212,8 @@ class GameStats {
       ..._about(g),
       'saved': saved ? 1 : 0,
       'help': g.assist,
+      'skill': (100 * g.skill).round(),
+      'group': profile.testGroup,
       // Did the player go on, and did an ad come in between?
       if (ended != null) 'pause_s': DateTime.now().difference(ended).inSeconds,
       'ad_before': _adSince,
@@ -236,7 +238,10 @@ class GameStats {
       'perfect': g.perfectClears,
       'revived': g.revivesUsed,
       'help': g.assist,
+      'group': profile.testGroup,
       if (g.level == null) ...{
+        'skill': (100 * g.skill).round(),
+        'challenge': (100 * g.challenge).round(),
         'best_before': best,
         'pct_of_best': best > 0 ? (100 * g.score / best).round() : 0,
         'new_best': g.score > best ? 1 : 0,
@@ -268,6 +273,10 @@ class GameStats {
   /// no so often that it was left out (`rested`).
   void offerMissed(String place, String why) =>
       _log('offer_missed', {'place': place, 'why': why});
+
+  /// The present after a losing streak: a revive without an ad.
+  void freeRevive({required bool yes}) =>
+      _log('free_revive', {'yes': yes ? 1 : 0});
 
   void rewardAd(String place, {required bool finished}) {
     _adSince = 'reward';

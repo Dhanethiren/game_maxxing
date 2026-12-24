@@ -344,14 +344,22 @@ void main() {
   for (final MapEntry(key: lang) in {
     for (final l in L10n.supportedLocales) l.languageCode: l,
   }.entries) {
-    testWidgets('question and privacy page fit small screens in $lang', (
-      tester,
-    ) async {
+    testWidgets('new pop-ups fit small screens in $lang', (tester) async {
       useLocale(tester, Locale(lang));
       for (final window in const [Size(320, 568), Size(844, 390)]) {
         setScreen(tester, window);
         for (final (name, open) in [
           ('question', showStatsQuestion),
+          ('free revive', showFreeRevive),
+          (
+            'near the best',
+            (BuildContext c) => showReviveOffer(
+              c,
+              variant: OfferVariant.progress,
+              score: 98765,
+              bestScore: 123456,
+            ),
+          ),
           ('privacy', (BuildContext c) => showPrivacy(c, adOptions: true)),
         ]) {
           final (app, _) = services(stored: {'tutorialDone': true});

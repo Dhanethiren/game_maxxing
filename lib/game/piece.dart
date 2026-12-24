@@ -55,8 +55,8 @@ List<Cell> _shape(List<String> rows) => [
 
 /// Every shape the game can deal, with a relative weight.
 ///
-/// Small shapes are a little more common so the board rarely feels hopeless,
-/// which keeps the game relaxing rather than punishing.
+/// Small shapes are a little more common so the board rarely feels hopeless.
+/// The dealer shifts these weights with the difficulty (see Dealer.piece).
 final List<(List<Cell>, int)> kShapes = [
   (_shape(['#']), 3),
   (_shape(['##']), 4),
@@ -84,26 +84,3 @@ final List<(List<Cell>, int)> kShapes = [
   (_shape(['##.', '.##']), 1),
   (_shape(['.##', '##.']), 1),
 ];
-
-/// Deals random pieces using [kShapes] weights.
-class PieceGenerator {
-  PieceGenerator([Random? random]) : _random = random ?? Random();
-
-  final Random _random;
-  late final int _totalWeight = kShapes.fold(0, (sum, s) => sum + s.$2);
-
-  Piece next({int maxSize = 99}) {
-    while (true) {
-      var roll = _random.nextInt(_totalWeight);
-      for (final (cells, weight) in kShapes) {
-        roll -= weight;
-        if (roll < 0) {
-          if (cells.length <= maxSize) {
-            return Piece(cells, _random.nextInt(7));
-          }
-          break;
-        }
-      }
-    }
-  }
-}

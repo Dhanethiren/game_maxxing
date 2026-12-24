@@ -46,9 +46,18 @@ class L10nJa extends L10n {
   String get reviveCloseTitle => 'あと少し！';
 
   @override
-  String reviveCloseBody(int percent, int best) {
-    return 'ベストスコア（$best）の$percent%まで来ています。短い広告を見て、このゲームを続けましょう。';
+  String reviveCloseBody(int points, int best) {
+    return 'ベストスコア（$best）まであと$points点です。短い広告を見て、このゲームを続けましょう。';
   }
+
+  @override
+  String get reviveFreeTitle => 'プレゼントです';
+
+  @override
+  String get reviveFreeBody => '広告なしの無料チャンスです。スペースを空けるので、そのまま続けられます。';
+
+  @override
+  String get reviveFreeButton => '続ける';
 
   @override
   String reviveLevelBody(int percent) {

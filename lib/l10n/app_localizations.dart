@@ -187,8 +187,26 @@ abstract class L10n {
   /// No description provided for @reviveCloseBody.
   ///
   /// In en, this message translates to:
-  /// **'You\'re {percent}% of the way to your best ({best}). Watch a short ad to keep this run going.'**
-  String reviveCloseBody(int percent, int best);
+  /// **'{points, plural, one{1 point} other{{points} points}} to your best ({best}). Watch a short ad to keep this run going.'**
+  String reviveCloseBody(int points, int best);
+
+  /// No description provided for @reviveFreeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This one\'s on us'**
+  String get reviveFreeTitle;
+
+  /// No description provided for @reviveFreeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A free second chance, no ad: we clear some space and you play on.'**
+  String get reviveFreeBody;
+
+  /// No description provided for @reviveFreeButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Play on'**
+  String get reviveFreeButton;
 
   /// No description provided for @reviveLevelBody.
   ///

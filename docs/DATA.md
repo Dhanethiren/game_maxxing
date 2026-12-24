@@ -26,10 +26,11 @@ too (`GameStats.start`) and get advice about players under 18.
 
 | Event | When | Facts |
 |---|---|---|
-| `game_start` | a game begins or a saved one goes on | `mode` (classic, journey), `level`, `saved`, `help` (0 to 2), `pause_s` (seconds since the last game ended), `ad_before` (none, reward, full) |
-| `game_end` | lost, won (Journey) or given up | `mode`, `level`, `how` (lost, won, given_up), `score`, `moves`, `seconds` (playing time), `lines`, `best_combo`, `most_lines` (most lines with one block), `big_clears` (3 or more lines), `perfect`, `revived`, `help`; Classic: `best_before`, `pct_of_best`, `new_best`; Journey: `pct_of_goal`, `stars` |
+| `game_start` | a game begins or a saved one goes on | `mode` (classic, journey), `level`, `saved`, `help` (0 to 2), `skill` (0 new to 100 strong), `group` (0 or 1, see below), `pause_s` (seconds since the last game ended), `ad_before` (none, reward, full) |
+| `game_end` | lost, won (Journey) or given up | `mode`, `level`, `how` (lost, won, given_up), `score`, `moves`, `seconds` (playing time), `lines`, `best_combo`, `most_lines` (most lines with one block), `big_clears` (3 or more lines), `perfect`, `revived`, `help`, `group`; Classic: `skill`, `challenge` (how hard the last hands were, 0 to 100), `best_before`, `pct_of_best`, `new_best`; Journey: `pct_of_goal`, `stars` |
 | `offer_answer` | the player answers a "watch an ad" offer | `place` (revive, doubleCoins, dailyBonus), `style` (wording), `yes`, `pct` (how close to the best score or the goal) |
 | `offer_missed` | the revive offer could not be made | `place`, `why` (`no_ad`: none loaded; `rested`: they usually say no) |
+| `free_revive` | the present after a losing streak was offered | `yes` |
 | `reward_ad` | a rewarded ad was opened | `place` (also spin, freeCoins), `finished` |
 | `full_ad` | a full-screen ad was shown | `games` (games played so far) |
 | `daily_reward` | claimed | `day` (1 to 7) |
@@ -45,8 +46,8 @@ and their length, app version, phone model, system version, language and country
 
 1. Numbers in reports: Analytics → Admin → **Custom definitions** → Create
    custom dimension (scope: Event) for `mode`, `how`, `place`, `style`, `why`,
-   `ad_before`, `yes`, `finished`, `level`. As custom **metrics**: `score`,
-   `seconds`, `pct_of_best`, `pct`. They count only from the day you add them.
+   `ad_before`, `yes`, `finished`, `level`, `group`. As custom **metrics**: `score`,
+   `seconds`, `pct_of_best`, `pct`, `skill`, `challenge`. They count only from the day you add them.
 2. Analytics → Admin → **Data retention** → 14 months. The privacy policy
    promises no more than that.
 3. Don't switch on **Google signals** or link Google Ads audiences: the privacy
@@ -72,6 +73,7 @@ adb shell setprop debug.firebase.analytics.app com.gamemaxxing.blocks
 | When do people say yes? | `offer_answer`: `yes` by `pct` |
 | Do ads drive people away? | `game_start`: is there a next game after `ad_before` = full as often as after none? |
 | Are we losing ad income? | `offer_missed` with `why` = no_ad |
+| Is the second revive good? | Compare `group` 0 and 1: share of `yes` for `place` = revive, **and** share of `game_end` followed by a `game_start` with `pause_s` under 900. Keep it only if the second one doesn't fall |
 
 Wait for a few hundred players before changing anything: small numbers mislead.
 

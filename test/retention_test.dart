@@ -66,11 +66,11 @@ void main() {
 
   group('Gentle dealer after poor games', () {
     test('assist rises after poor games and resets on a good one', () async {
-      final p = PlayerProfile(MemoryStore({'bestScore': 1000}));
+      final p = PlayerProfile(MemoryStore({'bestScore': 4000}));
       expect(p.assistLevel, 0);
       await p.recordClassicResult(200);
       expect(p.assistLevel, 0);
-      await p.recordClassicResult(300);
+      await p.recordClassicResult(200);
       expect(p.assistLevel, 1);
       await p.recordClassicResult(100);
       await p.recordClassicResult(100);
@@ -81,7 +81,7 @@ void main() {
       expect(p.assistLevel, 0);
     });
 
-    test('new players (no real best yet) get no assist', () async {
+    test('new players (no usual score yet) get no assist', () async {
       final p = PlayerProfile(MemoryStore({'bestScore': 120}));
       for (var i = 0; i < 4; i++) {
         await p.recordClassicResult(10);

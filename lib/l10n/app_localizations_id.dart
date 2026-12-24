@@ -47,9 +47,19 @@ class L10nId extends L10n {
   String get reviveCloseTitle => 'Sedikit lagi!';
 
   @override
-  String reviveCloseBody(int percent, int best) {
-    return 'Kamu sudah mencapai $percent% dari rekormu ($best). Tonton iklan singkat untuk melanjutkan permainan ini.';
+  String reviveCloseBody(int points, int best) {
+    return 'Tinggal $points poin lagi ke rekormu ($best). Tonton iklan singkat untuk melanjutkan permainan ini.';
   }
+
+  @override
+  String get reviveFreeTitle => 'Hadiah dari kami';
+
+  @override
+  String get reviveFreeBody =>
+      'Kesempatan kedua gratis, tanpa iklan: kami kosongkan sebagian papan dan kamu lanjut bermain.';
+
+  @override
+  String get reviveFreeButton => 'Lanjut main';
 
   @override
   String reviveLevelBody(int percent) {

@@ -47,9 +47,25 @@ class L10nEn extends L10n {
   String get reviveCloseTitle => 'So close!';
 
   @override
-  String reviveCloseBody(int percent, int best) {
-    return 'You\'re $percent% of the way to your best ($best). Watch a short ad to keep this run going.';
+  String reviveCloseBody(int points, int best) {
+    String _temp0 = intl.Intl.pluralLogic(
+      points,
+      locale: localeName,
+      other: '$points points',
+      one: '1 point',
+    );
+    return '$_temp0 to your best ($best). Watch a short ad to keep this run going.';
   }
+
+  @override
+  String get reviveFreeTitle => 'This one\'s on us';
+
+  @override
+  String get reviveFreeBody =>
+      'A free second chance, no ad: we clear some space and you play on.';
+
+  @override
+  String get reviveFreeButton => 'Play on';
 
   @override
   String reviveLevelBody(int percent) {

@@ -48,10 +48,7 @@ Future<bool> showReviveOffer(
     ),
     OfferVariant.progress
         when score >= bestScore * RewardOffers.highStakes && score > 0 =>
-      (
-        l.reviveCloseTitle,
-        l.reviveCloseBody(score * 100 ~/ bestScore, bestScore),
-      ),
+      (l.reviveCloseTitle, l.reviveCloseBody(bestScore - score, bestScore)),
     OfferVariant.calm => (l.reviveCalmTitle, l.reviveCalmBody),
     _ => (l.reviveQuickTitle, l.reviveQuickBody),
   };
@@ -67,6 +64,34 @@ Future<bool> showReviveOffer(
         SoftButton(
           label: l.watchAdContinue,
           kind: ButtonKind.reward,
+          large: true,
+          onPressed: () => Navigator.pop(context, true),
+        ),
+        SizedBox(height: 6 * uiScale(context)),
+        QuietButton(
+          label: l.noThanks,
+          onPressed: () => Navigator.pop(context, false),
+        ),
+      ],
+    ),
+  );
+  return result ?? false;
+}
+
+/// After a losing streak: a second chance as a present, without an ad.
+Future<bool> showFreeRevive(BuildContext context) async {
+  final l = context.l10n;
+  final result = await showSoftDialog<bool>(
+    context,
+    dismissible: false,
+    (context) => DialogFrame(
+      title: l.reviveFreeTitle,
+      picture: GameIcon.heart,
+      children: [
+        _body(context, l.reviveFreeBody),
+        SizedBox(height: 22 * uiScale(context)),
+        SoftButton(
+          label: l.reviveFreeButton,
           large: true,
           onPressed: () => Navigator.pop(context, true),
         ),

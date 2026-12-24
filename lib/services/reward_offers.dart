@@ -19,7 +19,7 @@ enum OfferPlacement {
 
 /// Ways an offer can be worded. Each placement words them in its own way
 /// (see the UI), e.g. for revive: quick = "Continue?", progress = "You're
-/// 90% of the way to your best", calm = a short pause, then "Take a breath".
+/// 120 points from your best", calm = a short pause, then "Take a breath".
 enum OfferVariant { quick, progress, calm }
 
 /// An offer as it was shown, kept so the player's answer can be recorded.
@@ -107,15 +107,26 @@ class RewardOffers {
     );
   }
 
+  /// A long game is worth saving, whatever its score.
+  static const longGame = Duration(minutes: 5);
+
+  /// Being tried out with half the players: a second revive in a Classic game
+  /// that has already beaten the best score.
+  bool secondRevive(GameState game) =>
+      profile.testGroup == 1 &&
+      game.level == null &&
+      (game.bestBefore ?? 0) >= 200 &&
+      game.score > game.bestBefore!;
+
   /// Whether to show the revive pop-up for this game over. It always appears
-  /// at high-stakes moments; for a player who keeps declining it sits out up
-  /// to two low-stakes game overs in a row.
+  /// at high-stakes moments and after a long game; for a player who keeps
+  /// declining it sits out up to two other game overs in a row.
   bool shouldOfferRevive(GameState game) {
     final mood = moodFor(game);
     final rest = _pacer.rest(
       OfferPlacement.revive.index,
       mood,
-      highStakes: (mood & 1) == 1,
+      highStakes: (mood & 1) == 1 || game.played >= longGame,
       skip: _unfit(OfferPlacement.revive, mood),
     );
     if (rest) {

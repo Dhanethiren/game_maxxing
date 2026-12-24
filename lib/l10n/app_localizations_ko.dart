@@ -46,9 +46,18 @@ class L10nKo extends L10n {
   String get reviveCloseTitle => '거의 다 왔어요!';
 
   @override
-  String reviveCloseBody(int percent, int best) {
-    return '최고 기록($best)의 $percent%까지 왔어요. 짧은 광고를 보고 이번 판을 이어가세요.';
+  String reviveCloseBody(int points, int best) {
+    return '최고 기록($best)까지 $points점 남았어요. 짧은 광고를 보고 이번 판을 이어가세요.';
   }
+
+  @override
+  String get reviveFreeTitle => '선물이에요';
+
+  @override
+  String get reviveFreeBody => '광고 없는 무료 기회예요. 자리를 비워 드릴 테니 계속하세요.';
+
+  @override
+  String get reviveFreeButton => '계속하기';
 
   @override
   String reviveLevelBody(int percent) {

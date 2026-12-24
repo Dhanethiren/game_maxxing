@@ -21,8 +21,9 @@ To see what to improve, the app can send simple facts about how it is played
 through **Google Analytics for Firebase**, and crash reports through **Firebase
 Crashlytics**:
 
-* games: mode, level, score, moves, lines, length, how the game ended and
-  whether it was continued,
+* games: mode, level, score, moves, lines, length, how the game ended, whether
+  it was continued, how difficult it was and which version of a game test (drawn
+  at random) you have,
 * optional ads: which offer was shown, whether you accepted it and whether the
   ad was watched to the end; full-screen ads shown,
 * daily reward, spins and themes unlocked,

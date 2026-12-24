@@ -47,9 +47,19 @@ class L10nTr extends L10n {
   String get reviveCloseTitle => 'Çok yaklaştın!';
 
   @override
-  String reviveCloseBody(int percent, int best) {
-    return 'Rekorunun %$percent kadarına ulaştın ($best). Bu oyuna devam etmek için kısa bir reklam izle.';
+  String reviveCloseBody(int points, int best) {
+    return 'Rekoruna ($best) $points puan kaldı. Bu oyuna devam etmek için kısa bir reklam izle.';
   }
+
+  @override
+  String get reviveFreeTitle => 'Bu bizden';
+
+  @override
+  String get reviveFreeBody =>
+      'Reklamsız, ücretsiz ikinci şans: biraz yer açıyoruz, sen oynamaya devam ediyorsun.';
+
+  @override
+  String get reviveFreeButton => 'Devam et';
 
   @override
   String reviveLevelBody(int percent) {

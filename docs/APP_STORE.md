@@ -97,7 +97,9 @@ Apple's own developer pages:
    **Decline** on the start screen explains and leads back. It doesn't close the
    app on iPhone, because Apple doesn't want apps that quit by themselves.
    Saving progress with Google Play Games exists on Android only; a later
-   version could use iCloud here.
+   version could use iCloud here. The same goes for keeping the game's music
+   silent while the player listens to their own (`Phone.othersPlay`): on iPhone
+   `secondaryAudioShouldBeSilencedHint` would tell.
    **License agreement** (App Information): paste `TERMS.md` there as your own
    agreement. It has the points Apple asks for. Apple also wants your address
    and phone number in it, so add them under *Contact* before you do.

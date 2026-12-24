@@ -59,7 +59,19 @@ loudness (`lib/audio/sound_service.dart`). 1.0 means the file plays as is.
 | 10 | `coin.wav` | 1.1 s | Small rewards:<br>• a **daily goal completes** (once per goal, with the pop-up)<br>• a **gem is collected** in Journey (0.24 s after the clear, at ×0.55)<br>• **coins are doubled** after the ad on the game-over screen<br>• **free coins** arrive in Themes<br>• a **Daily Spin prize under 100 coins** | 0.8 |
 | 11 | `levelup.wav` | 2.5 s | Big rewards:<br>• your **player level goes up** (0.9 s after the game-over panel appears)<br>• a **Journey level is completed** (0.9 s after `perfect`, as the stars pop in)<br>• the **daily reward is claimed**<br>• a **theme is bought**<br>• a **Daily Spin prize of 100+ coins** | 1.0 |
 | 12 | `tap.wav` | 0.07 s | **Any button or icon is pressed** (menus, dialogs, settings toggles). | 0.7 |
-| 13 | `music_loop.wav` | 96.0 s | **Background music.** Starts once the app has loaded (if Music is on), **loops seamlessly every 96 s**, pauses when the app goes to the background and resumes when you return. It can be switched off in Settings or the Pause menu. | 0.35 |
+| 13 | `music_loop.wav` | 96.0 s | **Background music.** Starts once the app has loaded (if Music is on), **loops seamlessly every 96 s**, pauses when the app goes to the background and during ads, and resumes afterwards. It stays silent while the player listens to their own music or is on the phone (Android). It can be switched off in Settings or the Pause menu. | 0.35 |
+
+### Where the sound comes out
+
+The phone treats it as the sound of a **game** (`AudioplayersSoundService.phone`):
+
+- it follows the media volume, like other games, music and videos,
+- with headphones, on cable or Bluetooth, it is only on the headphones,
+- on Android it also plays while the phone is on vibrate, unless the media volume
+  is at zero; on iPhone the mute switch silences it.
+
+Up to version 2.8.0 it was sent as a *ringtone*. Android plays those on the phone
+and on Bluetooth headphones at the same time, so that nobody misses a call.
 
 ### How a clear grows with the number of lines
 
